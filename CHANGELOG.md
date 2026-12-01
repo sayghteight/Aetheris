@@ -7,6 +7,104 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.0] — November 22, 2026
+
+### Added
+
+- **End User Licence (EULA).** The application now asks for acceptance of the terms of use the
+  first time it is opened, in Spanish or English, and it cannot be used until they are accepted.
+  The acceptance is stored with the application settings, together with the version of the
+  document, so a new version of the licence is accepted again. The text can be read at any
+  time from the application settings, in the new **Legal** section.
+- The licence lives in `src/content/eula.es.md` and `src/content/eula.en.md` and is packaged with
+  the application, exactly like the changelog: what the user reads is the same document that
+  is published in the repository.
+- **Text alignment in TipTap**. Added text alignment options to the TipTap editor, allowing users to justify text or align it to the left, right, or centre.
+
+### Changed
+
+- The version is now **0.2.0** in `package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`,
+  `tauri.conf.json` and `src/utils/version.ts`.
+- The **About** panel has a new **Dedication** section for the people whose ideas became features
+  of Aetheria, and for the whole community of CultoDePapel.com, with a link to the site. Each
+  person has their own card with a personal dedication. The credits now link to the end user
+  licence as well, and they mention TipTap instead of the editor the application no longer uses.
+- **Text revisions in Manuscripts.** A scene can now save as many revisions as the writer needs.
+  Each revision is an independent copy of the text at the moment it was saved, so creating a new
+  one never overwrites the previous ones. Revisions are numbered per scene, can be given an
+  optional name to tell them apart, and are kept in the project database, so they survive
+  closing and reopening the application.
+- The revision history is available from the editor itself: **Save revision** stores the current
+  text (the pending changes are saved first, so the copy is exactly what is on screen) and
+  **History** lists the saved revisions, which can be opened in read-only mode.
+- **Differences between revisions, like in git.** A revision can now be viewed as a diff: what was
+  removed is shown in red and struck through, what was added or changed in blue, word by word. The
+  diff can be taken against the current text of the scene —what has changed since that revision—
+  or against the previous revision —what that revision changed—. A summary shows how many words
+  were added and removed.
+- Revisions can also be **restored** and **deleted** from the history. Restoring a revision brings
+  its text back as the working text, so the writer can continue from that approach; the text that
+  is being replaced can optionally be saved as a new revision first, so nothing is lost. Deleting a
+  revision removes it from the history without renumbering the remaining ones, and the revision
+  whose content matches the text currently in the scene is marked as the current text.
+- **Exporting with the revision you want.** In the export panel, each scene that has revisions can
+  be exported from a specific one instead of its current text, and the choice can be made for a
+  whole chapter at once. This is useful to export a draft where everything is current except the
+  chapter you are still rewriting. The preview uses the same selection, so what you see is what
+  gets saved.
+
+### Fixed
+
+- **Content cut off on low resolutions.** On a 1280×800 window the new entry wizard and the
+  project settings panel had no scrollbar, so the bottom of their content could not be reached:
+  in the wizard the category selector and the last step were out of sight, and in the settings
+  panel the final section was simply cut off. Both panels now bring their own scroll area. In the
+  wizard the header, the progress bar and the buttons stay fixed while only the content moves;
+  the settings panel scrolls as a whole. The export panel and the Word import panel were cut in
+  the same way and have been fixed too.
+- **The tab bar disappeared when editing a universe entry.** Opening an entry of the Universe in
+  edit mode pushed the tab bar out of sight: the workspace gave its whole height to the entry and
+  the bar was squeezed down to nothing, so you could not go back to another tab without using the
+  sidebar. The tab bar now keeps its height and the content of the tab scrolls inside its own
+  area, in every panel and at any window size.
+- **The text of the universe entries could not be formatted.** The text blocks of an entry were
+  plain editable areas with no formatting at all. They now use the same editor as the scenes of
+  Manuscripts: bold, italic, underline, strikethrough, dialogue dash, angle quotes, ellipsis,
+  scene break, character mentions, undo and redo, plus the keyboard shortcuts and the spell
+  checker. The formatting bar appears when the cursor is inside a block, so an entry with several
+  blocks does not turn into a list of toolbars.
+- **Clicking a button of the formatting bar threw away the selection.** The buttons took the
+  focus from the editor and the selected text was forgotten, so the format was applied to nothing.
+  Now the buttons keep the focus in the editor and the format is applied to the text you had
+  chosen.
+
+### Internal
+
+- New `scene_revisions` table in the project database: each row is an immutable copy of the
+  content of a scene, with its own numbering per scene, an optional label, the word count and
+  the plain-text version of the text. The live text of the scene stays in `scene_contents`:
+  the revisions are history, not a checkpoint.
+- New commands: `create_scene_revision`, `list_scene_revisions`, `get_scene_revision`,
+  `restore_scene_revision` and `delete_scene_revision`.
+- New command `list_project_scene_revisions`, which returns the history of every scene of the
+  project at once, so the export panel can offer the revision of each scene without asking for
+  them one by one. The export commands `export_manuscript` and `export_preview` now accept that
+  choice, which they already knew how to resolve through `resolve_scene_content`.
+- New `revisionStore` (Zustand) for the state of the history, and the `RevisionsControl` component
+  in the editor of Manuscripts, with its translations in English and Spanish.
+- The export pipeline resolves the content of a scene through a single entry point
+  (`resolve_scene_content`) that already accepts a revision, so choosing which revision of each
+  chapter is used when exporting will not require rewriting the exporter.
+- The main area of the workspace does not scroll on its own: every panel that can grow has to
+  provide its own scroll area, and that is what the wizard and the panels that were cut now do.
+- `TiptapEditor` gained an `inline` variant, used by the text blocks of the universe entries: the
+  same editor, extensions and spell checker as the scenes, but without the card, without its own
+  scroll area and with the formatting bar only while the cursor is inside the block.
+- The titles of the formatting bar of the editor are now translated instead of being fixed in
+  Spanish, so the bar reads correctly in both languages.
+
+---
+
 ## [0.1.9] — November 5, 2026
 
 ### Added
