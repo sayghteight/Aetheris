@@ -749,6 +749,7 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
                   <option value="left">{t('appSettings.alignLeft')}</option>
                   <option value="justify">{t('appSettings.alignJustify')}</option>
                   <option value="center">{t('appSettings.alignCenter')}</option>
+                  <option value="right">{t('appSettings.alignRight')}</option>
                 </select>
               </div>
             </div>

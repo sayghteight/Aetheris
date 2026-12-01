@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The licence lives in `src/content/eula.es.md` and `src/content/eula.en.md` and is packaged with
   the application, exactly like the changelog: what the user reads is the same document that
   is published in the repository.
+- **Text alignment in TipTap**. Added text alignment options to the TipTap editor, allowing users to justify text or align it to the left, right, or centre.
 
 ### Changed
 

@@ -5,7 +5,7 @@ export type AppTheme = 'midnight' | 'aurora' | 'noir' | 'light';
 /** Tipografia disponible para el editor. */
 export type EditorFontFamily = 'serif' | 'sans' | 'mono';
 /** Alineacion del parrafo en el editor. */
-export type EditorTextAlign = 'left' | 'justify' | 'center';
+export type EditorTextAlign = 'left' | 'justify' | 'center' | 'right';
 
 export interface AppSettings {
   /** Tema de la interfaz. */

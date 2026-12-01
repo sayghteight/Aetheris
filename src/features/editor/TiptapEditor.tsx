@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useI18n } from '../../i18n';
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, EditorContent, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import Typography from '@tiptap/extension-typography';
@@ -19,9 +19,13 @@ import {
   User,
   Search,
   X,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
-import { useAppSettingsStore } from '../../store/appSettingsStore';
+import { useAppSettingsStore, type EditorTextAlign } from '../../store/appSettingsStore';
 import { useCenteredWriting } from '../../hooks/useCenteredWriting';
 import { CharacterMention } from './extensions/CharacterMention';
 import { MentionTooltip } from './extensions/MentionTooltip';
@@ -38,6 +42,9 @@ interface UniverseCategory {
   name: string;
   entries: UniverseEntry[];
 }
+
+/** Alineaciones que ofrece la barra de formato. */
+const TEXT_ALIGNMENTS: EditorTextAlign[] = ['left', 'center', 'right', 'justify'];
 
 interface UniverseEntry {
   id: string;
@@ -383,6 +390,26 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
     ? `calc(${100 - (appSettings.centeredWritingPosition ?? 50)}vh + 20vh)`
     : '0';
 
+  // Alineacion vigente del parrafo o del titulo donde esta el cursor: la que
+  // tenga el propio texto o, si no tiene ninguna, la de los ajustes de la
+  // aplicacion (en los bloques del universo manda la de la lectura: izquierda).
+  // `useEditorState` mantiene el estado al dia al mover el cursor: el editor
+  // ya no vuelve a renderizar el componente en cada transaccion.
+  const activeAlign = useEditorState({
+    editor,
+    selector: ({ editor: instance }) =>
+      TEXT_ALIGNMENTS.find((align) => instance.isActive({ textAlign: align })) ?? null,
+  });
+  const currentAlign: EditorTextAlign =
+    activeAlign ?? (inline ? 'left' : appSettings.textAlign || 'left');
+
+  // El comando de la extension decide: si la alineacion ya esta puesta la
+  // quita y el texto vuelve a la alineacion general de los ajustes.
+  const toggleAlign = (align: EditorTextAlign) => {
+    if (!editor) return;
+    editor.chain().focus().toggleTextAlign(align).run();
+  };
+
   if (!editor) {
     return (
       <div className={inline ? 'min-h-[60px]' : 'flex items-center justify-center h-full text-[var(--color-text-muted)]'}>
@@ -474,6 +501,38 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
           title={t('ui.sceneBreak')}
         >
           <span className="text-sm font-semibold">⁂</span>
+        </ToolbarButton>
+
+        <Divider />
+
+        {/* Alineacion del parrafo o del titulo */}
+        <ToolbarButton
+          onClick={() => toggleAlign('left')}
+          isActive={currentAlign === 'left'}
+          title={t('editor.alignLeft')}
+        >
+          <AlignLeft className="w-4 h-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => toggleAlign('center')}
+          isActive={currentAlign === 'center'}
+          title={t('editor.alignCenter')}
+        >
+          <AlignCenter className="w-4 h-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => toggleAlign('right')}
+          isActive={currentAlign === 'right'}
+          title={t('editor.alignRight')}
+        >
+          <AlignRight className="w-4 h-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => toggleAlign('justify')}
+          isActive={currentAlign === 'justify'}
+          title={t('editor.alignJustify')}
+        >
+          <AlignJustify className="w-4 h-4" />
         </ToolbarButton>
 
         <Divider />
