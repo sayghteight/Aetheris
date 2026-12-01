@@ -1115,6 +1115,48 @@ pub fn list_scene_revisions(
     Ok(result)
 }
 
+/// Lista las revisiones de todas las escenas del proyecto.
+///
+/// Es lo que necesita la exportacion para ofrecer elegir una revision por
+/// escena: el panel de exportacion no puede pedir el historial escena a
+/// escena, asi que se trae todo de una vez.
+#[tauri::command]
+pub fn list_project_scene_revisions(
+    state: State<'_, AppState>,
+) -> Result<Vec<SceneRevisionMeta>, String> {
+    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+
+    let mut stmt = conn
+        .prepare(
+            "SELECT r.id, r.node_id, r.revision_number, r.label, r.word_count, r.created_at,
+                    (r.content = COALESCE((SELECT content FROM scene_contents WHERE node_id = r.node_id), '')) AS is_current
+             FROM scene_revisions r ORDER BY r.node_id ASC, r.revision_number DESC;",
+        )
+        .map_err(|e| e.to_string())?;
+
+    let revisions = stmt
+        .query_map([], |row| {
+            Ok(SceneRevisionMeta {
+                id: row.get(0)?,
+                node_id: row.get(1)?,
+                revision_number: row.get(2)?,
+                label: row.get(3)?,
+                word_count: row.get(4)?,
+                created_at: row.get(5)?,
+                is_current: row.get(6)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+
+    let mut result = Vec::new();
+    for revision in revisions {
+        result.push(revision.map_err(|e| e.to_string())?);
+    }
+
+    Ok(result)
+}
+
 /// Devuelve una revision completa, con su contenido.
 #[tauri::command]
 pub fn get_scene_revision(
@@ -3360,9 +3402,8 @@ fn build_chapter(
 /// Construye la escena que se va a exportar.
 ///
 /// `revisions` permite elegir, para cada escena, una revision concreta en
-/// lugar del contenido vivo. Todavia no se usa desde la interfaz: la
-/// seleccion de revisiones durante la exportacion es una fase posterior, pero
-/// el punto de entrada ya esta preparado para ella.
+/// lugar del contenido vivo. Si la escena no aparece en el mapa, o la revision
+/// ya no existe, se exporta su texto actual.
 fn build_scene(
     scene_node: &ManuscriptNode,
     conn: &Connection,
@@ -3382,14 +3423,18 @@ fn build_scene(
 }
 
 #[tauri::command]
-pub fn export_manuscript(state: State<'_, AppState>, format: String, scene_ids: Option<Vec<String>>) -> Result<Vec<u8>, String> {
+pub fn export_manuscript(
+    state: State<'_, AppState>,
+    format: String,
+    scene_ids: Option<Vec<String>>,
+    revisions: Option<std::collections::HashMap<String, String>>,
+) -> Result<Vec<u8>, String> {
     let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
     let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
 
-    // `revisions` es None: hoy se exporta siempre el contenido vivo. En la
-    // fase de seleccion de revisions se enviara aqui el mapa escena -> revision
-    // elegida por el escritor.
-    let manuscript = build_export_manuscript(conn, scene_ids, None)?;
+    // `revisions` es el mapa escena -> revision elegida por el escritor. Si no
+    // viene, se exporta el contenido vivo de cada escena.
+    let manuscript = build_export_manuscript(conn, scene_ids, revisions.as_ref())?;
 
     match format.as_str() {
         "html" => Ok(export_as_html(&manuscript).into_bytes()),
@@ -3402,11 +3447,19 @@ pub fn export_manuscript(state: State<'_, AppState>, format: String, scene_ids: 
 }
 
 #[tauri::command]
-pub fn export_preview(state: State<'_, AppState>, format: String, scene_ids: Option<Vec<String>>, options: ExportOptions) -> Result<Vec<u8>, String> {
+pub fn export_preview(
+    state: State<'_, AppState>,
+    format: String,
+    scene_ids: Option<Vec<String>>,
+    options: ExportOptions,
+    revisions: Option<std::collections::HashMap<String, String>>,
+) -> Result<Vec<u8>, String> {
     let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
     let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
 
-    let manuscript = build_export_manuscript(conn, scene_ids, None)?;
+    // La vista previa usa el mismo mapa de revisiones que la exportacion, para
+    // que lo que se ve sea exactamente lo que se guarda.
+    let manuscript = build_export_manuscript(conn, scene_ids, revisions.as_ref())?;
 
     match format.as_str() {
         "html" => Ok(export_preview_as_html(&manuscript, &options).into_bytes()),

@@ -46,6 +46,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is being replaced can optionally be saved as a new revision first, so nothing is lost. Deleting a
   revision removes it from the history without renumbering the remaining ones, and the revision
   whose content matches the text currently in the scene is marked as the current text.
+- **Exporting with the revision you want.** In the export panel, each scene that has revisions can
+  be exported from a specific one instead of its current text, and the choice can be made for a
+  whole chapter at once. This is useful to export a draft where everything is current except the
+  chapter you are still rewriting. The preview uses the same selection, so what you see is what
+  gets saved.
+
+### Fixed
+
+- **Content cut off on low resolutions.** On a 1280×800 window the new entry wizard and the
+  project settings panel had no scrollbar, so the bottom of their content could not be reached:
+  in the wizard the category selector and the last step were out of sight, and in the settings
+  panel the final section was simply cut off. Both panels now bring their own scroll area. In the
+  wizard the header, the progress bar and the buttons stay fixed while only the content moves;
+  the settings panel scrolls as a whole. The export panel and the Word import panel were cut in
+  the same way and have been fixed too.
 
 ### Internal
 
@@ -55,11 +70,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the revisions are history, not a checkpoint.
 - New commands: `create_scene_revision`, `list_scene_revisions`, `get_scene_revision`,
   `restore_scene_revision` and `delete_scene_revision`.
+- New command `list_project_scene_revisions`, which returns the history of every scene of the
+  project at once, so the export panel can offer the revision of each scene without asking for
+  them one by one. The export commands `export_manuscript` and `export_preview` now accept that
+  choice, which they already knew how to resolve through `resolve_scene_content`.
 - New `revisionStore` (Zustand) for the state of the history, and the `RevisionsControl` component
   in the editor of Manuscripts, with its translations in English and Spanish.
 - The export pipeline resolves the content of a scene through a single entry point
   (`resolve_scene_content`) that already accepts a revision, so choosing which revision of each
   chapter is used when exporting will not require rewriting the exporter.
+- The main area of the workspace does not scroll on its own: every panel that can grow has to
+  provide its own scroll area, and that is what the wizard and the panels that were cut now do.
 
 ---
 

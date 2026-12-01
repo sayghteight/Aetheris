@@ -98,7 +98,11 @@ export const ProjectSettings: React.FC = () => {
   ];
 
   return (
-    <div className="w-full max-w-5xl mx-auto pt-6 space-y-6">
+    // El area principal de la aplicacion no tiene scroll propio, asi que el
+    // panel aporta el suyo: si no, en pantallas bajas el contenido de abajo
+    // se queda cortado sin scrollbar.
+    <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="w-full max-w-5xl mx-auto pt-6 pb-12 space-y-6">
       <div>
         <h2 className="text-2xl font-extrabold tracking-tight text-[var(--color-text-primary)] flex items-center gap-3">
           <Settings2 className="w-6 h-6 text-[var(--color-brand)]" />
@@ -276,7 +280,8 @@ export const ProjectSettings: React.FC = () => {
         </>
       )}
 
-      <AppSettingsDialog open={appSettingsOpen} onClose={() => setAppSettingsOpen(false)} />
-    </div>
+          <AppSettingsDialog open={appSettingsOpen} onClose={() => setAppSettingsOpen(false)} />
+        </div>
+      </div>
   );
 };

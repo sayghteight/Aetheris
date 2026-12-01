@@ -228,6 +228,10 @@
     "title": "Exportar manuscrito",
     "preview": "Vista previa",
     "content": "Contenido",
+    "revisionCurrent": "texto actual",
+    "revisionMixed": "mixto",
+    "revisionsHint": "Elige con qué versión de cada escena se hace la exportación",
+    "scenesWithRevision": "{{count}} escenas se exportarán con una revisión anterior al texto actual",
     "options": "Opciones",
     "exportFormat": "Formato de exportación"
   },

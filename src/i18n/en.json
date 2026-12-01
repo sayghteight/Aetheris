@@ -228,6 +228,10 @@
     "title": "Export Manuscript",
     "preview": "Preview",
     "content": "Content",
+    "revisionCurrent": "current text",
+    "revisionMixed": "mixed",
+    "revisionsHint": "Choose which version of each scene is exported",
+    "scenesWithRevision": "{{count}} scenes will be exported from an earlier revision instead of the current text",
     "options": "Options",
     "exportFormat": "Export Format"
   },

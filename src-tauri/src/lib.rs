@@ -154,6 +154,7 @@ pub fn run() {
             commands::update_scene_content,
             commands::create_scene_revision,
             commands::list_scene_revisions,
+            commands::list_project_scene_revisions,
             commands::get_scene_revision,
             commands::restore_scene_revision,
             commands::delete_scene_revision,
