@@ -1,6 +1,7 @@
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
 import type { UniverseBlock, BlockContent } from '../../types';
 import { useI18n } from '../../../../i18n';
+import { TiptapEditor } from '../../../editor/TiptapEditor';
 
 interface RichTextBlockProps {
   block: UniverseBlock;
@@ -11,52 +12,6 @@ interface RichTextBlockProps {
 export const RichTextBlock: React.FC<RichTextBlockProps> = ({ block, onUpdate, isEditing }) => {
   const { t } = useI18n();
   const content = block.content as { type: 'rich-text'; html: string };
-  const editorRef = useRef<HTMLDivElement>(null);
-  const isComposingRef = useRef(false);
-  const isUpdatingRef = useRef(false);
-
-  // Sync local state when content changes externally (e.g., loading from DB)
-  useEffect(() => {
-    if (!isEditing || isUpdatingRef.current) return;
-    if (editorRef.current && editorRef.current.innerHTML !== content.html) {
-      editorRef.current.innerHTML = content.html || '';
-    }
-  }, [content.html, isEditing]);
-
-  // Handle input from the user
-  const handleInput = () => {
-    if (isComposingRef.current || !editorRef.current) return;
-    isUpdatingRef.current = true;
-    const newHtml = editorRef.current.innerHTML;
-    onUpdate({
-      type: 'rich-text',
-      html: newHtml,
-    });
-    isUpdatingRef.current = false;
-  };
-
-  // Handle composition events for IME (international input)
-  const handleCompositionStart = () => {
-    isComposingRef.current = true;
-  };
-
-  const handleCompositionEnd = () => {
-    isComposingRef.current = false;
-    if (editorRef.current) {
-      const newHtml = editorRef.current.innerHTML;
-      onUpdate({
-        type: 'rich-text',
-        html: newHtml,
-      });
-    }
-  };
-
-  // Focus editor when entering edit mode
-  useEffect(() => {
-    if (isEditing && editorRef.current) {
-      editorRef.current.focus();
-    }
-  }, [isEditing]);
 
   if (!isEditing) {
     return (
@@ -67,16 +22,14 @@ export const RichTextBlock: React.FC<RichTextBlockProps> = ({ block, onUpdate, i
     );
   }
 
+  // El bloque usa el mismo editor que las escenas de Manuscritos, asi que el
+  // formato, los atajos y el corrector son los de siempre.
   return (
-    <div
-      ref={editorRef}
-      contentEditable
-      suppressContentEditableWarning
-      onInput={handleInput}
-      onCompositionStart={handleCompositionStart}
-      onCompositionEnd={handleCompositionEnd}
-      className="min-h-[60px] text-sm leading-relaxed text-slate-300 outline-none"
-      data-placeholder={t('editor.dialogue')}
+    <TiptapEditor
+      variant="inline"
+      content={content.html || ''}
+      onChange={(html) => onUpdate({ type: 'rich-text', html })}
+      placeholder={t('universe.blocks.noContent')}
     />
   );
 };

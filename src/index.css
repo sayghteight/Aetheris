@@ -202,6 +202,16 @@ body {
   text-underline-offset: 3px;
 }
 
+/* Texto de ejemplo del editor cuando el bloque esta vacio (bloques del
+   universo). */
+.editor-inline .is-editor-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-text-muted);
+}
+
 /* Markdown renderizado: lo usan el registro de cambios y la licencia de uso. */
 .changelog-body {
   font-size: 0.9375rem;

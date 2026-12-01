@@ -64,6 +64,13 @@ interface TiptapEditorProps {
   onOpenInWorldbuilding?: (entityId: string) => void;
   /** Cuando es false el editor es de solo lectura y no muestra la barra de herramientas. */
   editable?: boolean;
+  /**
+   * 'full' es el editor de escena: tarjeta, scroll propio y contador de
+   * palabras. 'inline' es el mismo editor dentro de un bloque de texto del
+   * universo: sin tarjeta, sin scroll propio (crece con el texto) y la barra de
+   * formato solo aparece cuando el cursor esta en el bloque.
+   */
+  variant?: 'full' | 'inline';
 }
 
 // Toolbar Button Component
@@ -85,6 +92,7 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({
   <button
     type="button"
     onClick={onClick}
+    onMouseDown={(e) => e.preventDefault()}
     disabled={disabled}
     title={title}
     className={`p-2 rounded-lg transition-all ${
@@ -109,13 +117,16 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   onSelectionChange,
   onOpenInWorldbuilding,
   editable = true,
+  variant = 'full',
 }) => {
   const { t } = useI18n();
   const { settings: appSettings } = useAppSettingsStore();
   const { registerScope } = useContextMenuScope();
   const placeholderText = placeholder || t('ui.scenePlaceholder');
   const [wordCount, setWordCount] = useState(0);
+  const [focused, setFocused] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const inline = variant === 'inline';
 
   // Tooltip state for character mentions
   const [hoveredMention, setHoveredMention] = useState<MentionEntity | null>(null);
@@ -249,9 +260,14 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
     },
     editorProps: {
       attributes: {
-        class:
-          'prose prose-lg max-w-none focus:outline-none min-h-[60vh] text-[var(--color-text-primary)] leading-relaxed',
-        style: `font-family: ${appSettings.fontFamily === 'serif' ? 'Georgia, Iowan Old Style, Palatino Linotype, serif' : appSettings.fontFamily === 'mono' ? 'ui-monospace, monospace' : 'Inter, system-ui, sans-serif'}; font-size: ${appSettings.fontSize || 18}px; line-height: ${appSettings.lineHeight || 1.75}; text-align: ${appSettings.textAlign || 'left'};`,
+        class: inline
+          ? 'prose prose-invert prose-sm max-w-none focus:outline-none min-h-[60px] text-[var(--color-text-primary)] leading-relaxed'
+          : 'prose prose-lg max-w-none focus:outline-none min-h-[60vh] text-[var(--color-text-primary)] leading-relaxed',
+        // En la variante inline la tipografia es la de la lectura del universo
+        // (la de las entradas), no la del editor de escenas.
+        style: inline
+          ? ''
+          : `font-family: ${appSettings.fontFamily === 'serif' ? 'Georgia, Iowan Old Style, Palatino Linotype, serif' : appSettings.fontFamily === 'mono' ? 'ui-monospace, monospace' : 'Inter, system-ui, sans-serif'}; font-size: ${appSettings.fontSize || 18}px; line-height: ${appSettings.lineHeight || 1.75}; text-align: ${appSettings.textAlign || 'left'};`,
         // Desactiva el corrector ortografico nativo de WebView2: el menu
         // contextual nativo ya esta desactivado en la capa de Rust y el
         // corrector lo controla Aetheris con su propio motor.
@@ -282,6 +298,23 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       editor.commands.setContent(content);
     }
   }, [content, editor]);
+
+  // En la variante inline la barra de formato solo aparece cuando el cursor
+  // esta en el bloque: asi el formulario no parece una lista de barras.
+  useEffect(() => {
+    if (!editor) return;
+
+    const handleFocus = () => setFocused(true);
+    const handleBlur = () => setFocused(false);
+
+    editor.on('focus', handleFocus);
+    editor.on('blur', handleBlur);
+
+    return () => {
+      editor.off('focus', handleFocus);
+      editor.off('blur', handleBlur);
+    };
+  }, [editor]);
 
   // Word count display
   useEffect(() => {
@@ -352,43 +385,49 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
 
   if (!editor) {
     return (
-      <div className="flex items-center justify-center h-full text-[var(--color-text-muted)]">
-        Cargando editor...
+      <div className={inline ? 'min-h-[60px]' : 'flex items-center justify-center h-full text-[var(--color-text-muted)]'}>
+        {inline ? '' : 'Cargando editor...'}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-[var(--color-bg-secondary)] rounded-3xl border border-[var(--color-border)] overflow-hidden">
+    <div
+      className={
+        inline
+          ? 'flex flex-col min-h-0 w-full editor-inline'
+          : 'flex flex-col h-full bg-[var(--color-bg-secondary)] rounded-3xl border border-[var(--color-border)] overflow-hidden'
+      }
+    >
       {/* Toolbar */}
-      {editable && (
+      {editable && (!inline || focused) && (
       <div className="flex flex-wrap items-center gap-1 p-3 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]">
         {/* Text Formatting */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           isActive={editor.isActive('bold')}
-          title="Negrita (Ctrl+B)"
+          title={`${t('editor.bold')} (Ctrl+B)`}
         >
           <Bold className="w-4 h-4" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
           isActive={editor.isActive('italic')}
-          title="Cursiva (Ctrl+I)"
+          title={`${t('editor.italic')} (Ctrl+I)`}
         >
           <Italic className="w-4 h-4" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           isActive={editor.isActive('underline')}
-          title="Subrayado (Ctrl+U)"
+          title={`${t('editor.underline')} (Ctrl+U)`}
       >
           <UnderlineIcon className="w-4 h-4" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleStrike().run()}
           isActive={editor.isActive('strike')}
-          title="Tachado"
+          title={t('editor.strikethrough')}
         >
           <Strikethrough className="w-4 h-4" />
         </ToolbarButton>
@@ -400,7 +439,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
           onClick={() => {
             editor.chain().focus().insertContent('— ').run();
           }}
-          title="Diálogo (guión largo)"
+          title={t('editor.dialogue')}
         >
           <MessageCircle className="w-4 h-4" />
         </ToolbarButton>
@@ -409,7 +448,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
           onClick={() => {
             editor.chain().focus().insertContent('«').run();
           }}
-          title="Abrir comillas angulares"
+          title={t('editor.openQuotes')}
         >
           <span className="text-sm font-semibold">«</span>
         </ToolbarButton>
@@ -418,7 +457,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
           onClick={() => {
             editor.chain().focus().insertContent('»').run();
           }}
-          title="Close angle quotes"
+          title={t('editor.closeQuotes')}
         >
           <span className="text-sm font-semibold">»</span>
         </ToolbarButton>
@@ -442,7 +481,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
         {/* Mention Insert Button */}
         <ToolbarButton
           onClick={handleShowMentionPanel}
-          title="Insert character mention"
+          title={t('editor.mention')}
         >
           <User className="w-4 h-4" />
         </ToolbarButton>
@@ -453,14 +492,14 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
           disabled={!editor.can().undo()}
-          title="Undo (Ctrl+Z)"
+          title={`${t('editor.undo')} (Ctrl+Z)`}
         >
           <Undo className="w-4 h-4" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().redo().run()}
           disabled={!editor.can().redo()}
-          title="Redo (Ctrl+Y)"
+          title={`${t('editor.redo')} (Ctrl+Y)`}
         >
           <Redo className="w-4 h-4" />
         </ToolbarButton>
@@ -468,19 +507,25 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       )}
 
       {/* Editor Content */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-8 py-6">
-        <div
-          className="min-h-full"
-          style={{
-            paddingBottom: centeredWritingPadding,
-          }}
-        >
-          <EditorContent editor={editor} className="min-h-full" />
+      {inline ? (
+        <div className="min-h-0">
+          <EditorContent editor={editor} />
         </div>
-      </div>
+      ) : (
+        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-8 py-6">
+          <div
+            className="min-h-full"
+            style={{
+              paddingBottom: centeredWritingPadding,
+            }}
+          >
+            <EditorContent editor={editor} className="min-h-full" />
+          </div>
+        </div>
+      )}
 
       {/* Footer with word count */}
-      {appSettings.showWordCount && (
+      {!inline && appSettings.showWordCount && (
         <div className="flex items-center justify-end px-4 py-2 border-t border-[var(--color-border)] bg-[var(--color-bg-primary)] text-xs text-[var(--color-text-muted)]">
           <span>{wordCount} {t('editor.words')}</span>
         </div>
@@ -517,7 +562,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)]">
               <div className="flex items-center gap-2">
                 <User className="w-5 h-5 text-violet-400" />
-                <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Insert mention</h3>
+                <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('editor.insertMention')}</h3>
               </div>
               <button
                 onClick={() => setShowMentionPanel(false)}
@@ -536,7 +581,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
                   type="text"
                   value={mentionSearch}
                   onChange={e => setMentionSearch(e.target.value)}
-                  placeholder="Search characters..."
+                  placeholder={t('editor.searchCharacters')}
                   className="w-full bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-lg pl-10 pr-4 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-violet-500"
                 />
               </div>
@@ -547,11 +592,11 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
               {mentionLoading ? (
                 <div className="flex items-center justify-center py-8 text-[var(--color-text-muted)]">
                   <div className="animate-spin w-5 h-5 border-2 border-violet-500 border-t-transparent rounded-full mr-2" />
-                  Cargando...
+                  {t('common.loading')}
                 </div>
               ) : filteredEntities.length === 0 ? (
                 <div className="text-center py-8 text-[var(--color-text-muted)] text-sm">
-                  No se encontraron entidades
+                  {t('editor.noEntitiesFound')}
                 </div>
               ) : (
                 <div className="space-y-1">
@@ -585,7 +630,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
 
             {/* Footer hint */}
             <div className="px-4 py-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)] text-center">
-              Click on a character to insert the mention
+              {t('editor.clickToInsertMention')}
             </div>
           </div>
         </div>

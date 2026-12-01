@@ -171,8 +171,7 @@ const App: React.FC = () => {
     <div className={`min-h-screen ${appShellClass}`}>
       <div className={`absolute inset-0 pointer-events-none ${themeOverlayClass}`} />
       <div className="relative z-10 h-screen">
-        <WorkspaceLayout wordCount={wordCount} readTime={readTime}>
-          <TabBar />
+        <WorkspaceLayout wordCount={wordCount} readTime={readTime} tabBar={<TabBar />}>
           <TabContent
             onStatsUpdate={(words, read) => {
               setWordCount(words);

@@ -61,6 +61,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wizard the header, the progress bar and the buttons stay fixed while only the content moves;
   the settings panel scrolls as a whole. The export panel and the Word import panel were cut in
   the same way and have been fixed too.
+- **The tab bar disappeared when editing a universe entry.** Opening an entry of the Universe in
+  edit mode pushed the tab bar out of sight: the workspace gave its whole height to the entry and
+  the bar was squeezed down to nothing, so you could not go back to another tab without using the
+  sidebar. The tab bar now keeps its height and the content of the tab scrolls inside its own
+  area, in every panel and at any window size.
+- **The text of the universe entries could not be formatted.** The text blocks of an entry were
+  plain editable areas with no formatting at all. They now use the same editor as the scenes of
+  Manuscripts: bold, italic, underline, strikethrough, dialogue dash, angle quotes, ellipsis,
+  scene break, character mentions, undo and redo, plus the keyboard shortcuts and the spell
+  checker. The formatting bar appears when the cursor is inside a block, so an entry with several
+  blocks does not turn into a list of toolbars.
+- **Clicking a button of the formatting bar threw away the selection.** The buttons took the
+  focus from the editor and the selected text was forgotten, so the format was applied to nothing.
+  Now the buttons keep the focus in the editor and the format is applied to the text you had
+  chosen.
 
 ### Internal
 
@@ -81,6 +96,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   chapter is used when exporting will not require rewriting the exporter.
 - The main area of the workspace does not scroll on its own: every panel that can grow has to
   provide its own scroll area, and that is what the wizard and the panels that were cut now do.
+- `TiptapEditor` gained an `inline` variant, used by the text blocks of the universe entries: the
+  same editor, extensions and spell checker as the scenes, but without the card, without its own
+  scroll area and with the formatting bar only while the cursor is inside the block.
+- The titles of the formatting bar of the editor are now translated instead of being fixed in
+  Spanish, so the bar reads correctly in both languages.
 
 ---
 

@@ -266,7 +266,12 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         {/* Central Work Area */}
         <main className="flex-1 flex flex-col min-h-0 bg-[var(--color-bg-primary)] overflow-hidden">
           {tabBar}
-          {children}
+          {/* El contenido de la pestana se recorta en su propia caja: si no,
+              un panel alto (por ejemplo el editor de una entrada del universo)
+              empuja a la barra de pestanas hasta dejarla con cero de alto. */}
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {children}
+          </div>
         </main>
       </div>
 
