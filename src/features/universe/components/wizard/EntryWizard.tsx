@@ -147,9 +147,13 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
       />
 
       {/* Modal */}
-      <div className="relative z-10 w-full max-w-2xl mx-4 rounded-2xl border border-slate-800/80 bg-slate-900/95 shadow-2xl shadow-slate-950/50 overflow-hidden">
+      {/* Con `max-h` y `flex-col` la cabecera, la barra de progreso y los
+          botones se quedan fijos y solo el contenido se desplaza: sin esto, en
+          pantallas bajas el asistente se salia por abajo y no habia forma de
+          llegar al final. */}
+      <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col mx-4 rounded-2xl border border-slate-800/80 bg-slate-900/95 shadow-2xl shadow-slate-950/50 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800/60 bg-slate-900/50 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-800/60 bg-slate-900/50 px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold text-white">{t('universe.wizard.title')}</h2>
             <p className="text-xs text-slate-500">{t('universe.wizard.step', { step, max: 3 })}</p>
@@ -163,7 +167,7 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
         </div>
 
         {/* Progress Bar */}
-        <div className="h-1 bg-slate-800">
+        <div className="h-1 shrink-0 bg-slate-800">
           <div
             className="h-full bg-violet-600 transition-all duration-300"
             style={{ width: `${(step / 3) * 100}%` }}
@@ -171,7 +175,7 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-6">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6">
           {/* Step 1: Basic Info */}
           {step === 1 && (
             <div className="space-y-6">
@@ -382,7 +386,7 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-800/60 bg-slate-900/50 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-t border-slate-800/60 bg-slate-900/50 px-6 py-4">
           <button
             onClick={handleBack}
             disabled={step === 1}

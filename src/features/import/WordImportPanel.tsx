@@ -137,7 +137,10 @@ export const WordImportPanel: React.FC = () => {
     : 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pt-4">
+    // El area principal de la aplicacion no tiene scroll propio: el panel
+    // aporta el suyo, o en pantallas bajas el contenido se cortaba.
+    <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="mx-auto max-w-3xl space-y-6 pt-4 pb-12">
       {/* Header */}
       <div className="flex items-center gap-4">
         <button
@@ -283,6 +286,7 @@ export const WordImportPanel: React.FC = () => {
           <p className="text-sm">{importResult.message}</p>
         </div>
       )}
+      </div>
     </div>
   );
 };

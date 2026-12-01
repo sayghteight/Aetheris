@@ -70,7 +70,7 @@ export const UniversePanel: React.FC = () => {
   // Render based on view state
   if (viewState.mode === 'entry' && viewState.selectedEntryId) {
     return (
-      <div className="flex h-full flex-col">
+      <div className="flex h-full min-h-0 flex-col">
         <UniverseEntryView
           entryId={viewState.selectedEntryId}
           onBack={handleBackToCategory}
@@ -81,7 +81,7 @@ export const UniversePanel: React.FC = () => {
 
   if (viewState.mode === 'category' && viewState.selectedCategoryId) {
     return (
-      <div className="flex h-full flex-col">
+      <div className="flex h-full min-h-0 flex-col">
         <CategoryView
           categoryId={viewState.selectedCategoryId}
           onSelectEntry={handleSelectEntry}
@@ -100,7 +100,7 @@ export const UniversePanel: React.FC = () => {
 
   // Default: categories index view
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <UniverseIndex
         onSelectCategory={handleSelectCategory}
         onCreateEntry={() => setShowWizard(true)}

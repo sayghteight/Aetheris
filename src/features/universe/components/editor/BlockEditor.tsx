@@ -274,7 +274,6 @@ interface BlockContentProps {
 }
 
 const BlockContent: React.FC<BlockContentProps> = ({ block, onUpdate, isEditing }) => {
-  console.log('block.blockType:', JSON.stringify(block.blockType), 'length:', block.blockType.length);
   switch (block.blockType) {
     case 'rich-text':
       return <RichTextBlock block={block} onUpdate={onUpdate} isEditing={isEditing} />;
@@ -400,14 +399,11 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
     const filtered = entryBlocks
       .filter((b) => b.columnIndex === colIndex)
       .sort((a, b) => a.blockOrder - b.blockOrder);
-    console.log('[getBlocksByColumn] colIndex:', colIndex, 'blocks:', filtered.map(b => ({ id: b.id, order: b.blockOrder, type: b.blockType })));
     return filtered;
   };
 
   const handleAddBlock = async (columnIndex: 0 | 1 | 2, blockType: BlockType) => {
-    console.log('[handleAddBlock] before addBlock, entryBlocks count:', entryBlocks.length);
     await addBlock(entryId, columnIndex, blockType);
-    console.log('[handleAddBlock] after addBlock, should have re-rendered');
   };
 
   const handleUpdateBlock = async (blockId: string, content: BlockContent) => {
@@ -428,7 +424,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       {/* Editor Toolbar */}
       {isEditing && (
         <div className="flex items-center justify-between border-b border-slate-800/60 bg-slate-900/50 px-4 py-3">
