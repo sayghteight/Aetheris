@@ -148,10 +148,18 @@ pub fn backups_root() -> Result<PathBuf, String> {
 
 /// Carpeta propia de un proyecto dentro de la raiz de backups.
 pub fn project_backup_dir(ctx: &ProjectContext) -> Result<PathBuf, String> {
-    let dir = ctx.backups_root.join(sanitize_id(&ctx.project_id));
+    let dir = project_backup_path(ctx);
     fs::create_dir_all(&dir)
         .map_err(|e| format!("No se pudo crear la carpeta de copias de seguridad: {}", e))?;
     Ok(dir)
+}
+
+/// Ruta de la carpeta de backups de un proyecto, sin crearla.
+///
+/// El borrado del proyecto la necesita para comprobar si la carpeta existe
+/// antes de eliminarla: `project_backup_dir` la crea siempre.
+pub fn project_backup_path(ctx: &ProjectContext) -> PathBuf {
+    ctx.backups_root.join(sanitize_id(&ctx.project_id))
 }
 
 /// Subcarpeta de snapshots de un proyecto.

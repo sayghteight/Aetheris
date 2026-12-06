@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.1] — December 6, 2026
+
+### Added
+
+- **Deleting a project from the application.** The project settings panel now has a **Delete
+  project** button, next to the one that resets it. It closes the project, deletes its file
+  together with all of its backups and snapshots, and removes it from the list of recent
+  projects. Because it cannot be undone, the button asks to type the name of the project before
+  deleting it.
+
+### Internal
+
+- **The backend is now organised by area.** `src-tauri/src/commands/mod.rs` was a single file of
+  more than 5,000 lines with 74 commands, 33 data types and the whole test suite mixed together.
+  It has been split into one module per area —project, manuscript, scenes, revisions, universe,
+  lore, timeline, characters, assets, export, search, settings, backups and the personal
+  dictionary—, and the helpers shared by several of them live in `commands/common.rs`. No command
+  changed its name or its behaviour: the frontend calls exactly the same commands as before, and
+  the command registry in `lib.rs` is now grouped by area.
+- **The data types have their own place.** The structs that travel to the frontend live in
+  `src-tauri/src/domain/`, one file per area, and are re-exported from `domain/mod.rs`, so
+  `crate::domain::ProjectMetadata` works the same no matter which file defines it.
+- **The database layer is split in three.** `src-tauri/src/database/` now has `schema.rs` (the
+  tables and indexes), `migrations.rs` (the column upgrades) and `seed.rs` (the initial data),
+  with `initialize_database` only orchestrating them in the same order as before. The SQL
+  statements themselves are unchanged.
+- New tests for the database layer: the schema creates every table, the Universe starts with its
+  entry types and its categories, and the two migrations that rebuild a table keep the data they
+  already had.
+
+---
+
 ## [0.2.0] — November 22, 2026
 
 ### Added

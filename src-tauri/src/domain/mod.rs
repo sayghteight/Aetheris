@@ -1,18 +1,36 @@
-use serde::{Deserialize, Serialize};
+//! Tipos de dominio de Aetheria.
+//!
+//! Aqui viven las formas de los datos: las que viajan serializadas al
+//! frontend y las que comparten varios grupos de comandos. No hay logica ni
+//! SQL aqui, solo la forma de los datos.
+//!
+//! Cada area tiene su propio fichero y todos los tipos se re-exportan desde
+//! aqui, de modo que quien los use escriba `crate::domain::ProjectMetadata` en
+//! lugar de recordar en que submodulo viven.
 
-#[derive(Serialize, Deserialize, Clone)]
-pub struct ManuscriptNode {
-    pub id: String,
-    pub parent_id: Option<String>,
-    pub title: String,
-    pub r#type: String, // 'part', 'chapter', 'scene', 'folder'
-    pub sort_order: i32,
-    pub status: String, // 'draft', 'review', 'final'
-    pub color: Option<String>,
-    pub tags: Option<String>,
-    pub synopsis: Option<String>,
-    pub writing_goals: Option<String>,
-    pub author_notes: Option<String>,
-    pub created_at: Option<String>,
-    pub updated_at: Option<String>,
-}
+mod asset;
+mod character;
+mod dictionary;
+mod lore;
+mod manuscript;
+mod project;
+mod scene;
+mod search;
+mod settings;
+mod timeline;
+mod universe;
+
+pub use asset::ProjectAsset;
+pub use character::CharacterTrackingData;
+pub use dictionary::PersonalDictionaryWord;
+pub use lore::{EntityAppearance, LoreEntity, LoreForScene, LoreRelation};
+pub use manuscript::{ChapterInfo, ManuscriptNode, SceneInfo};
+pub use project::{ProjectMetadata, ProjectProgress, ProjectSettings, RecentProject};
+pub use scene::{SceneRevision, SceneRevisionMeta};
+pub use search::SearchResult;
+pub use settings::{AppSettings, TabState, WorkspaceState};
+pub use timeline::{CustomCalendar, TimelineEvent};
+pub use universe::{
+    UniverseCategory, WikiBlock, WikiCategory, WikiData, WikiEntry, WikiEntryType,
+    WikiEntryWithBlocks, WikiRelation,
+};
