@@ -394,3 +394,61 @@ fn borrar_un_proyecto_sin_proyecto_abierto_falla() {
     let state = AppState::new();
     assert!(delete_project_impl(&state).is_err());
 }
+
+#[test]
+fn al_exportar_las_menciones_salen_sin_arroba() {
+    let root = std::env::temp_dir().join(format!("aetheria-export-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = Connection::open(root.join("proyecto.aer")).unwrap();
+    crate::database::initialize_database(&conn).unwrap();
+
+    conn.execute(
+        "INSERT INTO project_metadata (id, title, author) VALUES ('p1', 'La novela', 'Darthar');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES ('c1', NULL, 'Capitulo I', 'chapter', 0);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES ('s1', 'c1', 'Escena 1', 'scene', 0);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO scene_contents (node_id, content, plain_text) VALUES ('s1', ?1, ?2);",
+        rusqlite::params![
+            r#"<p>Kael fue al <span data-character-mention data-id="1" data-name="Kael" data-type="character">@Kael</span> y volvio.</p>"#,
+            "Kael fue al @Kael y volvio."
+        ],
+    )
+    .unwrap();
+
+    let manuscrito = build_export_manuscript(&conn, None, None).unwrap();
+
+    // El contenido de la escena ya va limpio.
+    let contenido = &manuscrito.parts[0].chapters[0].scenes[0].content;
+    assert!(
+        !contenido.contains('@'),
+        "la exportacion no debe llevar arrobas: {}",
+        contenido
+    );
+    assert!(
+        contenido.contains("Kael fue al Kael y volvio."),
+        "el texto debe seguir ahi: {}",
+        contenido
+    );
+
+    // Y en todos los formatos finales tampoco quedan arrobas.
+    for (nombre, salida) in [
+        ("html", crate::export::export_as_html(&manuscrito)),
+        ("markdown", crate::export::export_as_markdown(&manuscrito)),
+        ("txt", crate::export::export_as_txt(&manuscrito)),
+    ] {
+        assert!(!salida.contains("@Kael"), "el {} lleva arrobas", nombre);
+    }
+
+    let _ = fs::remove_dir_all(&root);
+}

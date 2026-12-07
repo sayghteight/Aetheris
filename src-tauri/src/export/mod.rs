@@ -5,7 +5,7 @@ pub mod pdf;
 pub mod txt;
 pub mod utils;
 
-pub use utils::html_to_plain_text;
+pub use utils::{html_to_plain_text, strip_mentions};
 
 use serde::{Deserialize, Serialize};
 

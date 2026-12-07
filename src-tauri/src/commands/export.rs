@@ -2,9 +2,9 @@
 
 use super::*;
 
-use crate::export::{ExportManuscript, ExportPart, ExportChapter, ExportScene, ExportOptions, export_as_html, export_as_markdown, export_as_docx, export_as_pdf, export_as_txt, export_preview_as_html, export_preview_as_markdown, export_preview_as_txt};
+use crate::export::{ExportManuscript, ExportPart, ExportChapter, ExportScene, ExportOptions, export_as_html, export_as_markdown, export_as_docx, export_as_pdf, export_as_txt, export_preview_as_html, export_preview_as_markdown, export_preview_as_txt, strip_mentions};
 
-fn build_export_manuscript(
+pub(crate) fn build_export_manuscript(
     conn: &Connection,
     scene_ids: Option<Vec<String>>,
     revisions: Option<&std::collections::HashMap<String, String>>,
@@ -202,7 +202,10 @@ fn build_scene(
 ) -> Result<ExportScene, String> {
     let revision_id = revisions.and_then(|map| map.get(&scene_node.id));
 
-    let content = resolve_scene_content(conn, &scene_node.id, revision_id.map(|value| value.as_str()))?;
+    // Las menciones se guardan como `@Nombre` para poder escribirlas rapido en
+    // el editor, pero al exportar solo debe quedar el nombre: el manuscrito
+    // va a leerse, no a editarse.
+    let content = strip_mentions(&resolve_scene_content(conn, &scene_node.id, revision_id.map(|value| value.as_str()))?);
 
     Ok(ExportScene {
         id: scene_node.id.clone(),

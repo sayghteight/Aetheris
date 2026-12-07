@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   projects. Because it cannot be undone, the button asks to type the name of the project before
   deleting it.
 
+### Fixed
+
+- **Character mentions kept the `@` when exporting.** A mention is written as `@Name` in the
+  editor, and that is exactly what the exported manuscript contained. The exported file —and
+  the preview— now shows only the name, so a draft that goes to editorial does not carry the
+  editor's marks with it. The same applies to every format: HTML, Markdown, Word, PDF and TXT.
+
 ### Internal
 
 - **The backend is now organised by area.** `src-tauri/src/commands/mod.rs` was a single file of
