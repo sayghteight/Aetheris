@@ -24,6 +24,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { LoreMasterPanel } from '../loreMaster/LoreMasterPanel';
+import { useLoreStore } from '../loreMaster/loreStore';
+import { getEntryTypeColorSafe } from '../universe/types';
 import { useTabStore } from '../../store/tabStore';
 
 interface ManuscriptViewProps {
@@ -44,6 +46,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
   }, [setSelectedUniverse, openTab]);
   const { t } = useI18n();
   const { nodes, fetchNodes, createNode, updateNode, deleteNode, mergeScenes, splitSceneAtCursor, undo } = useManuscriptStore();
+  const { appearances, load: loadAppearances } = useLoreStore();
   const { activeSceneId, setActiveSceneId, selectedNodeId, setSelectedNodeId } = useNavigationStore();
   const {
     expandedNodeIds,
@@ -96,6 +99,13 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
   useEffect(() => {
     fetchNodes();
   }, []);
+
+  // Las entidades de cada escena (las etiquetas del arbol) se piden al
+  // backend: se recalculan al cambiar de escena, que es cuando el texto
+  // puede haber cambiado.
+  useEffect(() => {
+    loadAppearances();
+  }, [activeSceneId, loadAppearances]);
 
   useEffect(() => {
     if (isLoaded && treeScrollPosition > 0 && treeRef.current) {
@@ -286,6 +296,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
     const isExpanded = !!expandedMap[node.id];
     const isActive = selectedNodeId === node.id;
     const isEditing = editingNodeId === node.id;
+    const sceneTags = node.type === 'scene' ? appearances?.byScene[node.id] || [] : [];
 
     let Icon = FileText;
     let iconColor = 'text-slate-400';
@@ -333,6 +344,25 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
               />
             ) : (
               <span className="text-sm truncate font-medium">{node.title}</span>
+            )}
+
+            {/* Entidades que aparecen en la escena */}
+            {node.type === 'scene' && sceneTags.length > 0 && (
+              <div className="flex items-center gap-0.5 shrink-0">
+                {sceneTags.slice(0, 4).map((entity) => (
+                  <span
+                    key={entity.id}
+                    className="w-1.5 h-1.5 rounded-[2px]"
+                    style={{ backgroundColor: getEntryTypeColorSafe(entity.entryType) }}
+                    title={entity.name}
+                  />
+                ))}
+                {sceneTags.length > 4 && (
+                  <span className="text-[10px] text-[var(--color-text-muted)] ml-0.5">
+                    +{sceneTags.length - 4}
+                  </span>
+                )}
+              </div>
             )}
           </div>
 

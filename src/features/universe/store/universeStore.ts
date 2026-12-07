@@ -612,6 +612,8 @@ function getDefaultContent(blockType: BlockType): BlockContent {
       return { type: 'related-links', links: [] };
     case 'entry-reference':
       return { type: 'entry-reference', referenceId: '', displayMode: 'card' };
+    case 'arc':
+      return { type: 'arc', beats: [] };
     default:
       return { type: 'rich-text', html: '' };
   }

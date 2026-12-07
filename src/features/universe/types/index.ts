@@ -23,7 +23,8 @@ export type BlockType =
   | 'table'
   | 'divider'
   | 'related-links'
-  | 'entry-reference';
+  | 'entry-reference'
+  | 'arc';
 
 // ─── Category ─────────────────────────────────────────────────────────────────
 
@@ -149,6 +150,22 @@ export interface EntryReferenceBlockContent {
   note?: string;
 }
 
+/** Direccion de un beat del arco: subida, bajada o plateau. */
+export type ArcDirection = 'up' | 'down' | 'flat';
+
+/** Un beat del arco de personaje: el titulo y la nota que lo explican. */
+export interface ArcBeat {
+  id: string;
+  title: string;
+  note?: string;
+  direction: ArcDirection;
+}
+
+export interface ArcBlockContent {
+  type: 'arc';
+  beats: ArcBeat[];
+}
+
 export type BlockContent =
   | RichTextBlockContent
   | ImageBlockContent
@@ -159,7 +176,8 @@ export type BlockContent =
   | TableBlockContent
   | DividerBlockContent
   | RelatedLinksBlockContent
-  | EntryReferenceBlockContent;
+  | EntryReferenceBlockContent
+  | ArcBlockContent;
 
 // ─── Block ─────────────────────────────────────────────────────────────────────
 
@@ -270,6 +288,9 @@ export function createDefaultBlock(
     case 'entry-reference':
       content = { type: 'entry-reference', referenceId: '', displayMode: 'card' };
       break;
+    case 'arc':
+      content = { type: 'arc', beats: [] };
+      break;
     default:
       content = { type: 'rich-text', html: '' };
   }
@@ -299,6 +320,29 @@ export function getEntryTypeColor(type: EntryType): string {
     other: '#6ee7b7',
   };
   return colors[type];
+}
+
+/**
+ * Color del tipo de entidad.
+ *
+ * Acepta cualquier tipo, tambien los personalizados que haya creado el
+ * usuario: los que no estan en la lista caen en gris.
+ */
+export function getEntryTypeColorSafe(type: string): string {
+  const colors: Record<string, string> = {
+    character: '#e879f9',
+    race: '#e879f9',
+    location: '#4ade80',
+    faction: '#f59e0b',
+    organization: '#f59e0b',
+    kingdom: '#a78bfa',
+    creature: '#f87171',
+    item: '#38bdf8',
+    event: '#fbbf24',
+    concept: '#94a3b8',
+    other: '#6ee7b7',
+  };
+  return colors[type] ?? '#94a3b8';
 }
 
 export function getEntryTypeIcon(type: EntryType): string {

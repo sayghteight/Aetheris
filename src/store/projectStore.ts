@@ -38,6 +38,7 @@ interface ProjectState {
   createProject: (path: string, title: string, author: string, genre?: string, synopsis?: string) => Promise<ProjectMetadata>;
   openProject: (path: string) => Promise<ProjectMetadata>;
   closeProject: () => Promise<void>;
+  deleteProject: () => Promise<void>;
   clearError: () => void;
   loadRecentProjects: () => Promise<void>;
 }
@@ -94,8 +95,22 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }
   },
 
-  clearError: () => set({ error: null }),
+  deleteProject: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      // El backend borra el archivo, las copias de seguridad y los snapshots,
+      // y cierra la base de datos: no hace falta cerrar el proyecto antes.
+      await invoke('delete_project');
+      set({ currentProject: null, activePath: null, isOpen: false, isLoading: false });
+      get().loadRecentProjects();
+    } catch (e: any) {
+      const errMsg = typeof e === 'string' ? e : e.message || 'Error al borrar el proyecto';
+      set({ error: errMsg, isLoading: false });
+      throw new Error(errMsg);
+    }
+  },
 
+  clearError: () => set({ error: null }),
   loadRecentProjects: async () => {
     try {
       const projects = await invoke<RecentProject[]>('get_recent_projects');

@@ -17,6 +17,7 @@ import {
   TableBlock,
   RelatedLinksBlock,
   EntryReferenceBlock,
+  ArcBlock,
 } from '../blocks';
 
 // ─── Resize Handle ────────────────────────────────────────────────────────────
@@ -130,6 +131,7 @@ const AddBlockMenu: React.FC<AddBlockMenuProps> = ({ columnIndex: _columnIndex, 
     { type: 'divider', label: 'Divider', icon: '―' },
     { type: 'related-links', label: t('ui.relatedLinksLabel'), icon: '🔗' },
     { type: 'entry-reference', label: t('universe.blocks.entryReference'), icon: '↗' },
+    { type: 'arc', label: t('universe.blocks.arcBlock'), icon: '〰' },
   ];
 
   return (
@@ -295,6 +297,8 @@ const BlockContent: React.FC<BlockContentProps> = ({ block, onUpdate, isEditing 
       return <RelatedLinksBlock block={block} onUpdate={onUpdate} isEditing={isEditing} />;
     case 'entry-reference':
       return <EntryReferenceBlock block={block} onUpdate={onUpdate} isEditing={isEditing} />;
+    case 'arc':
+      return <ArcBlock block={block} onUpdate={onUpdate} isEditing={isEditing} />;
     default:
       return (
         <div className="rounded-lg border border-slate-700/50 bg-slate-800/30 p-4 text-center text-sm text-slate-500">

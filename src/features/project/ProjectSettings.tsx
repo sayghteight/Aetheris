@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -18,11 +18,12 @@ import {
   Keyboard,
   SlidersHorizontal,
   Archive,
+  Trash2,
 } from 'lucide-react';
 
 export const ProjectSettings: React.FC = () => {
   const { t } = useI18n();
-  const { currentProject: project } = useProjectStore();
+  const { currentProject: project, activePath, deleteProject } = useProjectStore();
   const { loadSettings } = useSettingsStore();
   const { fetchNodes } = useManuscriptStore();
   const { setActiveView } = useWorkspaceStore();
@@ -33,6 +34,10 @@ export const ProjectSettings: React.FC = () => {
   const [editingShortcut, setEditingShortcut] = useState<ShortcutAction | null>(null);
   const [conflictLabel, setConflictLabel] = useState<string | null>(null);
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Project info
   const [title, setTitle] = useState(project?.title ?? '');
@@ -79,6 +84,35 @@ export const ProjectSettings: React.FC = () => {
       console.error('No se pudo resetear el proyecto:', error);
     } finally {
       setIsResetting(false);
+    }
+  };
+
+  /**
+   * Texto que hay que escribir para confirmar el borrado. Es el titulo del
+   * proyecto; si no tiene titulo, el nombre de su archivo.
+   */
+  const deleteToken = useMemo(() => {
+    const titulo = (project?.title ?? '').trim();
+    if (titulo) return titulo;
+    const archivo = (activePath ?? '').split(/[\\/]/).pop() ?? '';
+    return archivo.replace(/\.aer$/i, '').trim() || 'Aetheria';
+  }, [project?.title, activePath]);
+
+  const deleteConfirmMatches = deleteConfirmText.trim() === deleteToken;
+
+  const handleDeleteProject = async () => {
+    if (!deleteConfirmMatches) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteProject();
+      setShowDeleteConfirm(false);
+      setDeleteConfirmText('');
+    } catch (error) {
+      const message = typeof error === 'string' ? error : (error as Error)?.message;
+      setDeleteError(message || t('settings.deleteError'));
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -199,6 +233,59 @@ export const ProjectSettings: React.FC = () => {
                       <RotateCcw className="w-4 h-4" />{isResetting ? t('settings.resetting') || 'Reseteando…' : t('common.confirm')}
                     </button>
                     <button onClick={() => setShowResetConfirm(false)} className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors">{t('common.cancel')}</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] p-6">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[var(--color-danger)]/20 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-[var(--color-danger)]" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-[var(--color-danger)]">{t('settings.deleteProject')}</h3>
+                <p className="text-sm text-[var(--color-text-secondary)] mt-1">{t('settings.deleteWarning')}</p>
+                {!showDeleteConfirm ? (
+                  <button onClick={() => setShowDeleteConfirm(true)} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] px-4 py-2 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger)]/20 transition-colors">
+                    <Trash2 className="w-4 h-4" />{t('settings.deleteButton')}
+                  </button>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    <p className="text-sm text-[var(--color-text-secondary)]">
+                      {t('settings.deleteConfirmPrompt')}
+                      <span className="ml-1 font-semibold text-[var(--color-text-primary)]">{deleteToken}</span>
+                    </p>
+                    <input
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder={t('settings.deleteConfirmPlaceholder')}
+                      autoComplete="off"
+                      spellCheck={false}
+                      className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-primary)]/60 px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-danger)]/60 transition-colors"
+                    />
+                    {deleteConfirmText.trim() !== '' && !deleteConfirmMatches && (
+                      <p className="text-xs text-[var(--color-text-muted)]">{t('settings.deleteConfirmMismatch')}</p>
+                    )}
+                    {deleteError && (
+                      <p className="text-xs text-[var(--color-danger)]">{deleteError}</p>
+                    )}
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={handleDeleteProject}
+                        disabled={isDeleting || !deleteConfirmMatches}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-danger)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--color-danger)]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />{isDeleting ? t('settings.deleting') : t('common.delete')}
+                      </button>
+                      <button
+                        onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(''); setDeleteError(null); }}
+                        className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
