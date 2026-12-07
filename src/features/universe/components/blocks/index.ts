@@ -8,3 +8,4 @@ export { GalleryBlock } from './GalleryBlock';
 export { TableBlock } from './TableBlock';
 export { RelatedLinksBlock } from './RelatedLinksBlock';
 export { EntryReferenceBlock } from './EntryReferenceBlock';
+export { ArcBlock } from './ArcBlock';

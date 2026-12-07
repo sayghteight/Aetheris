@@ -7,6 +7,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.1] — December 7, 2026
+
+### Added
+
+- **Deleting a project from the application.** The project settings panel now has a **Delete
+  project** button, next to the one that resets it. It closes the project, deletes its file
+  together with all of its backups and snapshots, and removes it from the list of recent
+  projects. Because it cannot be undone, the button asks to type the name of the project before
+  deleting it.
+- **The Lore Master, rebuilt as a reference panel.** The panel on the right of the manuscript used to
+  list only the entities found in the scene being edited, with a couple of tabs and a summary card.
+  It is now a full reference of the Universe, in the spirit of Penpoint's Minipen: a search box, one
+  tab per kind of entity (characters, places, objects, events…) with the number of each, the list of
+  entities, and a card per entity with its real description —the rich text of its Universe entry—,
+  its relationships with their descriptor, the timeline events that mention it and the scenes where
+  it appears. The card has a **Back** button to return to the list, and another one to open the
+  entity in the Universe.
+- **Character arcs.** A new **Character arc** block for the entries of the Universe, edited in the
+  same place as the other blocks. It is a list of beats, each one with a title, a note that explains
+  it and a direction (up, down or plateau), and the Lore Master shows them as the *Character arc*
+  section of the card. The beats can be reordered, and their titles and notes are written in
+  Spanish or English depending on the language of the application.
+- **The `@` shortcut in the scene editor.** Typing `@` in a scene now opens a list of the entities
+  of the Universe, with their type and category, so a character can be mentioned without leaving the
+  keyboard: the arrows move through the list and Enter or Tab inserts the mention. Escape closes it.
+  The list is drawn next to the cursor and its shortcuts are shown at the footer.
+- **Entity tags in the manuscript tree.** Every scene of the manuscript tree now carries the tags of
+  the entities that appear in it: one small coloured square per entity, coloured by its kind.
+  Hovering over a square says which entity it is, and no more than four tags are shown so that the
+  tree stays readable.
+
+### Changed
+
+- The Lore Master is fully translated now. Every string it shows —the tabs, the sections of the card,
+  the empty states and the footer— comes from the translation files, in Spanish and English.
+- The Lore Master finds the entities of a scene by name, so an entity shows up as soon as it is
+  written, whether it is a mention or plain text. The `@` shortcut is a quicker way of writing the
+  mention, not a condition for the panel to work.
+
+### Fixed
+
+- **Character mentions kept the `@` when exporting.** A mention is written as `@Name` in the
+  editor, and that is exactly what the exported manuscript contained. The exported file —and
+  the preview— now shows only the name, so a draft that goes to editorial does not carry the
+  editor's marks with it. The same applies to every format: HTML, Markdown, Word, PDF and TXT.
+
+### Internal
+
+- **The backend is now organised by area.** `src-tauri/src/commands/mod.rs` was a single file of
+  more than 5,000 lines with 74 commands, 33 data types and the whole test suite mixed together.
+  It has been split into one module per area —project, manuscript, scenes, revisions, universe,
+  lore, timeline, characters, assets, export, search, settings, backups and the personal
+  dictionary—, and the helpers shared by several of them live in `commands/common.rs`. No command
+  changed its name or its behaviour: the frontend calls exactly the same commands as before, and
+  the command registry in `lib.rs` is now grouped by area.
+- **The data types have their own place.** The structs that travel to the frontend live in
+  `src-tauri/src/domain/`, one file per area, and are re-exported from `domain/mod.rs`, so
+  `crate::domain::ProjectMetadata` works the same no matter which file defines it.
+- **The database layer is split in three.** `src-tauri/src/database/` now has `schema.rs` (the
+  tables and indexes), `migrations.rs` (the column upgrades) and `seed.rs` (the initial data),
+  with `initialize_database` only orchestrating them in the same order as before. The SQL
+  statements themselves are unchanged.
+- New tests for the database layer: the schema creates every table, the Universe starts with its
+  entry types and its categories, and the two migrations that rebuild a table keep the data they
+  already had.
+
+---
+
 ## [0.2.0] — November 22, 2026
 
 ### Added

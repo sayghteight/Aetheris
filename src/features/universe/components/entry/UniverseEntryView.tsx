@@ -17,13 +17,16 @@ import {
   ExternalLink,
   Loader2,
   BookOpen,
+  ArrowUp,
+  ArrowDown,
+  Circle,
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { useUniverseStore } from '../../store/universeStore';
 import { useManuscriptStore } from '../../../../store/manuscriptStore';
 import { useI18n } from '../../../../i18n';
 import { BlockEditor } from '../editor/BlockEditor';
-import type { UniverseEntry, LayoutType, EntryType, UniverseBlock } from '../../types';
+import type { UniverseEntry, LayoutType, EntryType, UniverseBlock, ArcBeat } from '../../types';
 import { getEntryTypeColor } from '../../types';
 
 interface ProjectAsset {
@@ -603,6 +606,30 @@ const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
             </li>
           ))}
         </ul>
+      );
+    }
+
+    case 'arc': {
+      const { beats } = content as { type: 'arc'; beats: ArcBeat[] };
+      if (!beats || beats.length === 0) return null;
+
+      return (
+        <ol className="mb-4 space-y-2">
+          {beats.map((beat, idx) => {
+            const DirectionIcon =
+              beat.direction === 'up' ? ArrowUp : beat.direction === 'down' ? ArrowDown : Circle;
+            return (
+              <li key={beat.id} className="flex items-start gap-3">
+                <span className="mt-0.5 w-4 shrink-0 text-right text-xs text-slate-500">{idx + 1}</span>
+                <DirectionIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-400" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-200">{beat.title}</p>
+                  {beat.note && <p className="text-xs text-slate-500">{beat.note}</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       );
     }
 

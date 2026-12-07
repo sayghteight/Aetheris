@@ -1,0 +1,518 @@
+//! Pruebas de los comandos: se montan proyectos reales en carpetas temporales.
+
+use super::*;
+
+// `backup` aqui es el modulo de copias de seguridad de la aplicacion,
+// no el submodulo de comandos que se llama igual.
+use crate::backup;
+
+/// Estado con un proyecto abierto en una carpeta temporal.
+fn estado_de_prueba(root: &Path) -> (AppState, PathBuf) {
+    let project = root.join("proyecto.aer");
+    let conn = Connection::open(&project).unwrap();
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS project_metadata (
+            id TEXT PRIMARY KEY, title TEXT, author TEXT, description TEXT,
+            genre TEXT, synopsis TEXT, created_at TEXT, updated_at TEXT);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO project_metadata
+            (id, title, author, description, genre, synopsis, created_at, updated_at)
+         VALUES ('proj-1', 'Proyecto de prueba', '', '', '', '', '', '');",
+        [],
+    )
+    .unwrap();
+    conn.execute("CREATE TABLE IF NOT EXISTS escenas (id TEXT);", [])
+        .unwrap();
+    conn.execute("INSERT INTO escenas VALUES ('a');", []).unwrap();
+
+    let state = AppState::new();
+    {
+        let mut db = state.db.lock().unwrap();
+        *db = Some(conn);
+    }
+    {
+        let mut project_guard = state.project.lock().unwrap();
+        *project_guard = Some(ProjectContext::with_root(
+            "proj-1".to_string(),
+            "Proyecto de prueba".to_string(),
+            project.clone(),
+            root.join("backups"),
+        ));
+    }
+
+    (state, project)
+}
+
+#[test]
+fn el_backup_automatico_solo_escribe_cuando_hay_cambios() {
+    let root = std::env::temp_dir().join(format!("aetheria-flush-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let (state, _project) = estado_de_prueba(&root);
+
+    // Al abrir el proyecto el estado actual aun no esta respaldado: el
+    // primer ciclo escribe el backup principal.
+    assert!(flush_pending_backup(&state).unwrap());
+
+    let main = {
+        let guard = state.project.lock().unwrap();
+        backup::main_backup_path(guard.as_ref().unwrap()).unwrap()
+    };
+    assert!(main.exists(), "el backup principal debe existir");
+
+    // Sin cambios nuevos no se vuelve a escribir.
+    assert!(!flush_pending_backup(&state).unwrap());
+
+    // Tras una escritura si hay backup nuevo.
+    {
+        let db = state.db.lock().unwrap();
+        db.as_ref()
+            .unwrap()
+            .execute("INSERT INTO escenas VALUES ('b');", [])
+            .unwrap();
+    }
+    assert!(flush_pending_backup(&state).unwrap());
+
+    // Y de nuevo, sin cambios, no se escribe.
+    assert!(!flush_pending_backup(&state).unwrap());
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn restaurar_un_snapshot_devuelve_el_proyecto_a_su_estado_anterior() {
+    let root = std::env::temp_dir().join(format!("aetheria-restore-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let (state, project) = estado_de_prueba(&root);
+
+    // Se crea un snapshot del estado actual.
+    let snapshot = {
+        let guard = state.db.lock().unwrap();
+        let conn = guard.as_ref().unwrap();
+        backup::create_snapshot(conn, state.project.lock().unwrap().as_ref().unwrap()).unwrap()
+    };
+
+    // Se cambia el contenido del proyecto.
+    {
+        let guard = state.db.lock().unwrap();
+        guard
+            .as_ref()
+            .unwrap()
+            .execute("UPDATE escenas SET id = 'cambiado';", [])
+            .unwrap();
+    }
+    assert_eq!(leer_escenas(&project), vec!["cambiado"]);
+
+    // Se restaura el snapshot.
+    restore_snapshot_impl(&state, &snapshot.id).unwrap();
+    assert_eq!(
+        leer_escenas(&project),
+        vec!["a"],
+        "el proyecto vuelve al estado del snapshot"
+    );
+
+    // El estado anterior tambien queda guardado, por si hay que volver atras.
+    let lista = {
+        let guard = state.project.lock().unwrap();
+        backup::list_snapshots(guard.as_ref().unwrap()).unwrap()
+    };
+    assert_eq!(lista.len(), 2, "se conserva el snapshot restaurado y el de seguridad");
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// Lee los identificadores de la tabla `escenas`.
+fn leer_escenas(path: &Path) -> Vec<String> {
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    let mut stmt = conn.prepare("SELECT id FROM escenas;").unwrap();
+    let ids = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    ids
+}
+
+#[test]
+fn abrir_un_proyecto_no_se_queda_bloqueado() {
+    let root = std::env::temp_dir().join(format!("aetheria-open-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let project = root.join("proyecto.aer");
+
+    // Base de datos de proyecto valida.
+    {
+        let conn = Connection::open(&project).unwrap();
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS project_metadata (
+                id TEXT PRIMARY KEY, title TEXT, author TEXT, description TEXT,
+                genre TEXT, synopsis TEXT, created_at TEXT, updated_at TEXT);",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO project_metadata
+                (id, title, author, description, genre, synopsis, created_at, updated_at)
+             VALUES (?1, 'Novela', '', '', '', '', '', '');",
+            [Uuid::new_v4().to_string()],
+        )
+        .unwrap();
+    }
+
+    let state = std::sync::Arc::new(AppState::new());
+    let ruta = project.to_string_lossy().to_string();
+
+    // La apertura se ejecuta en un hilo aparte con un tiempo maximo: si el
+    // mutex queda bloqueado, el test falla en lugar de colgarse.
+    let (tx, rx) = std::sync::mpsc::channel();
+    let estado_del_hilo = std::sync::Arc::clone(&state);
+    std::thread::spawn(move || {
+        let resultado = open_project_impl(&estado_del_hilo, &ruta);
+        let _ = tx.send(resultado);
+    });
+
+    let respuesta = rx.recv_timeout(std::time::Duration::from_secs(20));
+    assert!(
+        respuesta.is_ok(),
+        "abrir el proyecto se ha quedado bloqueado (deadlock)"
+    );
+
+    let meta = respuesta.unwrap().unwrap();
+    assert_eq!(meta.title, "Novela");
+
+    // El proyecto queda asociado a su carpeta de copias de seguridad.
+    let guard = state.project.lock().unwrap();
+    let ctx = guard.as_ref().unwrap();
+    assert!(backup::main_backup_path(ctx).unwrap().exists());
+    let carpeta = backup::project_backup_dir(ctx).unwrap();
+    drop(guard);
+
+    let _ = fs::remove_dir_all(&root);
+    let _ = fs::remove_dir_all(&carpeta);
+}
+
+/// El frontend consume el wiki en camelCase. Los campos de Rust son
+/// snake_case y el nombre en JSON lo decide `rename_all = "camelCase"`,
+/// asi que un renombrado accidental romperia el contrato en silencio.
+#[test]
+fn el_wiki_se_sigue_serializando_en_camel_case() {
+    let data = WikiData {
+        categories: vec![WikiCategory {
+            id: "cat-1".into(),
+            name: "Personajes".into(),
+            description: None,
+            icon: None,
+            color: None,
+            sort_order: 1,
+            created_at: "2026-01-01".into(),
+            updated_at: "2026-01-02".into(),
+        }],
+        entry_types: vec![WikiEntryType {
+            id: "type-1".into(),
+            name_es: "Personaje".into(),
+            name_en: "Character".into(),
+            icon: "user".into(),
+            color: "#fff".into(),
+        }],
+        entries: vec![WikiEntry {
+            id: "entry-1".into(),
+            category_id: "cat-1".into(),
+            entry_type: "type-1".into(),
+            name: "Ana".into(),
+            brief_description: Some("Protagonista".into()),
+            icon: None,
+            cover_image_id: None,
+            layout: "1-col".into(),
+            is_featured: true,
+            tags: vec![],
+            metadata: serde_json::Value::Null,
+            created_at: "2026-01-01".into(),
+            updated_at: "2026-01-02".into(),
+        }],
+        blocks: vec![WikiBlock {
+            id: "block-1".into(),
+            entry_id: "entry-1".into(),
+            column_index: 0,
+            block_order: 0,
+            block_type: "rich-text".into(),
+            content: serde_json::Value::Null,
+            created_at: "2026-01-01".into(),
+            updated_at: "2026-01-02".into(),
+        }],
+        relations: vec![WikiRelation {
+            id: "rel-1".into(),
+            source_entry_id: "entry-1".into(),
+            target_entry_id: "entry-2".into(),
+            relation_type: "ally".into(),
+            description: None,
+            created_at: "2026-01-01".into(),
+        }],
+    };
+
+    let json = serde_json::to_value(&data).unwrap();
+
+    // Categorias
+    let categoria = &json["categories"][0];
+    assert_eq!(categoria["sortOrder"], 1);
+    assert_eq!(categoria["createdAt"], "2026-01-01");
+    assert_eq!(categoria["updatedAt"], "2026-01-02");
+
+    // Tipos de entrada
+    assert_eq!(json["entryTypes"][0]["nameEs"], "Personaje");
+    assert_eq!(json["entryTypes"][0]["nameEn"], "Character");
+
+    // Entradas
+    let entrada = &json["entries"][0];
+    assert_eq!(entrada["categoryId"], "cat-1");
+    assert_eq!(entrada["entryType"], "type-1");
+    assert_eq!(entrada["briefDescription"], "Protagonista");
+    assert_eq!(entrada["coverImageId"], serde_json::Value::Null);
+    assert_eq!(entrada["isFeatured"], true);
+    assert_eq!(entrada["createdAt"], "2026-01-01");
+    assert_eq!(entrada["updatedAt"], "2026-01-02");
+
+    // Bloques
+    let bloque = &json["blocks"][0];
+    assert_eq!(bloque["entryId"], "entry-1");
+    assert_eq!(bloque["columnIndex"], 0);
+    assert_eq!(bloque["blockOrder"], 0);
+    assert_eq!(bloque["blockType"], "rich-text");
+    assert_eq!(bloque["createdAt"], "2026-01-01");
+    assert_eq!(bloque["updatedAt"], "2026-01-02");
+
+    // Relaciones
+    let relacion = &json["relations"][0];
+    assert_eq!(relacion["sourceEntryId"], "entry-1");
+    assert_eq!(relacion["targetEntryId"], "entry-2");
+    assert_eq!(relacion["relationType"], "ally");
+    assert_eq!(relacion["createdAt"], "2026-01-01");
+
+    // Ninguna clave en snake_case debe filtrarse al JSON.
+    let texto = json.to_string();
+    for clave_prohibida in [
+        "sort_order",
+        "created_at",
+        "updated_at",
+        "name_es",
+        "name_en",
+        "category_id",
+        "entry_type",
+        "brief_description",
+        "cover_image_id",
+        "is_featured",
+        "entry_id",
+        "column_index",
+        "block_order",
+        "block_type",
+        "source_entry_id",
+        "target_entry_id",
+        "relation_type",
+        "entry_types",
+    ] {
+        assert!(
+            !texto.contains(clave_prohibida),
+            "el JSON del wiki no debe exponer '{}'",
+            clave_prohibida
+        );
+    }
+}
+
+/// El diccionario personal guarda las palabras que el usuario anade para
+/// que el corrector no las marque, y las devuelve ordenadas.
+#[test]
+fn el_diccionario_personal_guarda_y_lista_las_palabras() {
+    let root = std::env::temp_dir().join(format!("aetheria-dict-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let (state, _project) = estado_de_prueba(&root);
+
+    {
+        let db = state.db.lock().unwrap();
+        let conn = db.as_ref().unwrap();
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS personal_dictionary (
+                word TEXT PRIMARY KEY,
+                language TEXT NOT NULL DEFAULT 'es',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP);",
+            [],
+        )
+        .unwrap();
+    }
+
+    {
+        let db = state.db.lock().unwrap();
+        let conn = db.as_ref().unwrap();
+
+        add_personal_dictionary_word_impl(conn, "Aelthirion", "es").unwrap();
+        add_personal_dictionary_word_impl(conn, "  Valquiria  ", "es").unwrap();
+
+        // Anadir dos veces la misma palabra no la duplica.
+        add_personal_dictionary_word_impl(conn, "Aelthirion", "es").unwrap();
+
+        let palabras = get_personal_dictionary_impl(conn).unwrap();
+        assert_eq!(palabras.len(), 2);
+        assert_eq!(palabras[0].word, "Aelthirion");
+        assert_eq!(palabras[1].word, "Valquiria");
+        assert_eq!(palabras[0].language, "es");
+
+        // Una palabra vacia se rechaza.
+        assert!(add_personal_dictionary_word_impl(conn, "   ", "es").is_err());
+
+        remove_personal_dictionary_word_impl(conn, "Aelthirion").unwrap();
+        let palabras = get_personal_dictionary_impl(conn).unwrap();
+        assert_eq!(palabras.len(), 1);
+        assert_eq!(palabras[0].word, "Valquiria");
+    }
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn borrar_un_proyecto_elimina_el_archivo_y_sus_copias() {
+    let root = std::env::temp_dir().join(format!("aetheria-borrar-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let (state, proyecto) = estado_de_prueba(&root);
+
+    // Las copias de seguridad y los snapshots viven en su propia carpeta.
+    let copias = root.join("backups").join("proj-1");
+    fs::create_dir_all(&copias).unwrap();
+    fs::write(copias.join("project_backup.aer"), b"copia").unwrap();
+    fs::create_dir_all(copias.join("snapshots")).unwrap();
+
+    delete_project_impl(&state).unwrap();
+
+    assert!(!proyecto.exists(), "el archivo del proyecto debe desaparecer");
+    assert!(!copias.exists(), "las copias de seguridad deben desaparecer");
+
+    // Y la aplicacion se queda sin proyecto abierto.
+    assert!(state.db.lock().unwrap().is_none());
+    assert!(state.project.lock().unwrap().is_none());
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn borrar_un_proyecto_sin_proyecto_abierto_falla() {
+    let state = AppState::new();
+    assert!(delete_project_impl(&state).is_err());
+}
+
+#[test]
+fn al_exportar_las_menciones_salen_sin_arroba() {
+    let root = std::env::temp_dir().join(format!("aetheria-export-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = Connection::open(root.join("proyecto.aer")).unwrap();
+    crate::database::initialize_database(&conn).unwrap();
+
+    conn.execute(
+        "INSERT INTO project_metadata (id, title, author) VALUES ('p1', 'La novela', 'Darthar');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES ('c1', NULL, 'Capitulo I', 'chapter', 0);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES ('s1', 'c1', 'Escena 1', 'scene', 0);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO scene_contents (node_id, content, plain_text) VALUES ('s1', ?1, ?2);",
+        rusqlite::params![
+            r#"<p>Kael fue al <span data-character-mention data-id="1" data-name="Kael" data-type="character">@Kael</span> y volvio.</p>"#,
+            "Kael fue al @Kael y volvio."
+        ],
+    )
+    .unwrap();
+
+    let manuscrito = build_export_manuscript(&conn, None, None).unwrap();
+
+    // El contenido de la escena ya va limpio.
+    let contenido = &manuscrito.parts[0].chapters[0].scenes[0].content;
+    assert!(
+        !contenido.contains('@'),
+        "la exportacion no debe llevar arrobas: {}",
+        contenido
+    );
+    assert!(
+        contenido.contains("Kael fue al Kael y volvio."),
+        "el texto debe seguir ahi: {}",
+        contenido
+    );
+
+    // Y en todos los formatos finales tampoco quedan arrobas.
+    for (nombre, salida) in [
+        ("html", crate::export::export_as_html(&manuscrito)),
+        ("markdown", crate::export::export_as_markdown(&manuscrito)),
+        ("txt", crate::export::export_as_txt(&manuscrito)),
+    ] {
+        assert!(!salida.contains("@Kael"), "el {} lleva arrobas", nombre);
+    }
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// El Lore Master necesita saber, para cada entidad, en que escenas aparece y
+/// para cada escena, que entidades contiene. Las dos vistas salen de la misma
+/// lectura del manuscrito.
+#[test]
+fn las_apariciones_del_lore_se_leen_en_las_dos_direcciones() {
+    let root = std::env::temp_dir().join(format!("aetheria-lore-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = Connection::open(root.join("proyecto.aer")).unwrap();
+    crate::database::initialize_database(&conn).unwrap();
+
+    conn.execute(
+        "INSERT INTO universe_entries (id, category_id, entry_type, name) VALUES
+            ('e-kael', 'cat-characters', 'character', 'Kael'),
+            ('e-taberna', 'cat-locations', 'location', 'La Taberna Dorada');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES
+            ('c1', NULL, 'Capitulo I', 'chapter', 0);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES
+            ('s1', 'c1', 'La taberna', 'scene', 0),
+            ('s2', 'c1', 'La huida', 'scene', 1);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO scene_contents (node_id, content, plain_text) VALUES
+            ('s1', ?1, ?2),
+            ('s2', ?3, ?4);",
+        rusqlite::params![
+            r#"<p>Kael entro en <span data-character-mention data-id="e-kael" data-name="Kael" data-type="character">@Kael</span> La Taberna Dorada.</p>"#,
+            "Kael entro en @Kael La Taberna Dorada.",
+            r#"<p>Kael salio corriendo.</p>"#,
+            "Kael salio corriendo."
+        ],
+    )
+    .unwrap();
+
+    let apariciones = lore_appearances_impl(&conn).unwrap();
+
+    // Por escena: que entidades hay en cada una.
+    let en_la_taberna = &apariciones.by_scene["s1"];
+    assert_eq!(en_la_taberna.len(), 2, "la escena tiene dos entidades");
+    assert!(en_la_taberna.iter().any(|e| e.id == "e-kael"));
+    assert!(en_la_taberna.iter().any(|e| e.id == "e-taberna"));
+
+    // Por entidad: en que escenas aparece.
+    let escenas_de_kael = &apariciones.by_entity["e-kael"];
+    assert_eq!(escenas_de_kael.len(), 2, "Kael aparece en las dos escenas");
+    assert_eq!(escenas_de_kael[0].scene_id, "s1");
+    assert_eq!(escenas_de_kael[0].chapter_title, "Capitulo I");
+    assert_eq!(escenas_de_kael[0].scene_title, "La taberna");
+
+    // Y una escena sin contenido no genera entidades.
+    assert!(!apariciones.by_scene.contains_key("s3"));
+
+    let _ = fs::remove_dir_all(&root);
+}
