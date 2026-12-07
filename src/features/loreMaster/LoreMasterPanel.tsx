@@ -1,239 +1,185 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import {
+  Sparkles,
+  Search,
+  X,
+  Loader2,
+  Layers,
+  ScrollText,
+} from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { useNavigationStore } from '../../store/navigationStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
-import {
-  Sparkles,
-  ChevronRight,
-  ChevronDown,
-  User,
-  MapPin,
-  Users,
-  Gem,
-  Calendar,
-  ArrowRightLeft,
-  ExternalLink,
-  BookOpen,
-  Clock,
-  Shield,
-  Swords,
-  X,
-  Loader2,
-} from 'lucide-react';
-
-// Types matching the Rust backend
-interface LoreEntity {
-  id: string;
-  name: string;
-  entryType: string;
-  briefDescription: string | null;
-  categoryName: string;
-}
-
-interface LoreRelation {
-  sourceId: string;
-  sourceName: string;
-  targetId: string;
-  targetName: string;
-  relationType: string;
-}
-
-interface EntityAppearance {
-  chapterTitle: string;
-  sceneTitle: string;
-  sceneId: string;
-}
-
-interface LoreForScene {
-  characters: LoreEntity[];
-  locations: LoreEntity[];
-  factions: LoreEntity[];
-  items: LoreEntity[];
-  events: LoreEntity[];
-  relations: LoreRelation[];
-  previousAppearances: Record<string, EntityAppearance[]>;
-}
-
-type TabType = 'context' | 'history';
-
-const ENTITY_COLORS: Record<string, string> = {
-  character: 'from-violet-500 to-purple-600',
-  race: 'from-violet-500 to-purple-600',
-  location: 'from-emerald-500 to-teal-600',
-  faction: 'from-amber-500 to-orange-600',
-  organization: 'from-amber-500 to-orange-600',
-  kingdom: 'from-amber-500 to-orange-600',
-  item: 'from-rose-500 to-pink-600',
-  event: 'from-indigo-500 to-blue-600',
-};
-
-const ENTITY_BG_COLORS: Record<string, string> = {
-  character: 'bg-violet-500/10 text-violet-400',
-  race: 'bg-violet-500/10 text-violet-400',
-  location: 'bg-emerald-500/10 text-emerald-400',
-  faction: 'bg-amber-500/10 text-amber-400',
-  organization: 'bg-amber-500/10 text-amber-400',
-  kingdom: 'bg-amber-500/10 text-amber-400',
-  item: 'bg-rose-500/10 text-rose-400',
-  event: 'bg-indigo-500/10 text-indigo-400',
-};
-
-interface EntitySectionProps {
-  title: string;
-  icon: React.ComponentType<{ className?: string }>;
-  entities: LoreEntity[];
-  onSelect: (entity: LoreEntity) => void;
-  selectedId: string | null;
-}
-
-const EntitySection: React.FC<EntitySectionProps> = ({ title, icon: Icon, entities, onSelect, selectedId }) => {
-  const [expanded, setExpanded] = useState(true);
-
-  if (entities.length === 0) return null;
-
-  return (
-    <div className="mb-4">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] hover:border-[var(--color-border-hover)] transition-all duration-150"
-      >
-        {expanded ? (
-          <ChevronDown className="w-4 h-4 text-[var(--color-text-muted)]" />
-        ) : (
-          <ChevronRight className="w-4 h-4 text-[var(--color-text-muted)]" />
-        )}
-        <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${ENTITY_BG_COLORS[entities[0]?.entryType] || 'bg-slate-500/10 text-slate-400'}`}>
-          <Icon className="w-4 h-4" />
-        </div>
-        <span className="flex-1 text-left text-sm font-semibold text-[var(--color-text-primary)]">{title}</span>
-        <span className="text-xs text-[var(--color-text-muted)] bg-[var(--color-bg-tertiary)] px-2 py-0.5 rounded-full">
-          {entities.length}
-        </span>
-      </button>
-
-      {expanded && (
-        <div className="mt-2 ml-4 pl-4 border-l-2 border-[var(--color-border)] space-y-1.5">
-          {entities.map((entity) => {
-            const colorClass = ENTITY_COLORS[entity.entryType] || 'from-slate-500 to-slate-600';
-            const isSelected = selectedId === entity.id;
-
-            return (
-              <button
-                key={entity.id}
-                onClick={() => onSelect(entity)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all duration-150 group ${
-                  isSelected
-                    ? 'bg-violet-500/10 border border-violet-500/40'
-                    : 'bg-[var(--color-bg-secondary)]/50 border border-transparent hover:bg-[var(--color-bg-secondary)] hover:border-[var(--color-border)]'
-                }`}
-              >
-                {/* Entity thumbnail */}
-                <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${colorClass} flex items-center justify-center text-white font-semibold text-sm shrink-0`}>
-                  {entity.name.charAt(0).toUpperCase()}
-                </div>
-
-                {/* Entity info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`text-sm font-medium text-[var(--color-text-primary)] ${isSelected ? 'text-violet-300' : ''}`}>
-                      {entity.name}
-                    </span>
-                    {/* Worldbuilding link indicator */}
-                    <div className="w-1.5 h-1.5 rounded-full bg-violet-500 opacity-60" title="Linked to Worldbuilding" />
-                  </div>
-                  {entity.briefDescription && (
-                    <p className="text-xs text-[var(--color-text-muted)] truncate mt-0.5">
-                      {entity.briefDescription}
-                    </p>
-                  )}
-                </div>
-
-                {/* Chevron */}
-                <ChevronRight className={`w-4 h-4 text-[var(--color-text-muted)] opacity-0 group-hover:opacity-100 transition-opacity ${isSelected ? 'opacity-100 text-violet-400' : ''}`} />
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-};
+import { useUniverseStore } from '../universe/store/universeStore';
+import { getEntryTypeColor, type UniverseEntry, type EntryType } from '../universe/types';
+import { useLoreStore } from './loreStore';
+import { LoreEntityDetail, TYPE_ICONS, mentionsName, normalizeText } from './LoreEntityDetail';
+import type { TimelineEvent } from './LoreEntityDetail';
 
 interface LoreMasterPanelProps {
   onOpenInWorldbuilding?: (entityId: string) => void;
 }
 
+type TypeFilter = EntryType | 'all';
+
+/**
+ * Lore Master: la ficha de todo lo que el universo sabe del manuscrito.
+ *
+ * Funciona en dos niveles: la lista de entidades (con buscador y pestañas por
+ * tipo) y la ficha de una entidad concreta (descripcion, arco, eventos,
+ * relaciones y apariciones). Es el mismo recorrido que hace Penpoint, pero
+ * con los datos reales del proyecto: bloques del universo, relaciones,
+ * eventos de la linea de tiempo y las escenas donde se menciona cada cosa.
+ */
 export const LoreMasterPanel: React.FC<LoreMasterPanelProps> = ({ onOpenInWorldbuilding }) => {
-  const { t } = useI18n();
-  const { activeSceneId } = useNavigationStore();
+  const { t, language } = useI18n();
+  const { activeSceneId, setActiveSceneId } = useNavigationStore();
   const { setRightPanelExpanded } = useWorkspaceStore();
-  const [activeTab, setActiveTab] = useState<TabType>('context');
-  const [loreData, setLoreData] = useState<LoreForScene | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [selectedEntity, setSelectedEntity] = useState<LoreEntity | null>(null);
+  const {
+    entries,
+    entryTypes,
+    categories,
+    relations,
+    blocks,
+    loadUniverse,
+    isLoading: isUniverseLoading,
+  } = useUniverseStore();
+  const { appearances, load: loadAppearances } = useLoreStore();
 
-  // Fetch lore data when scene changes
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [sceneOnly, setSceneOnly] = useState(false);
+  const [events, setEvents] = useState<TimelineEvent[]>([]);
+
+  // El universo es la fuente de las entidades: si no esta cargado, se carga.
   useEffect(() => {
-    if (!activeSceneId) {
-      setLoreData(null);
-      setSelectedEntity(null);
-      return;
+    if (entries.length === 0 && !isUniverseLoading) {
+      loadUniverse();
     }
+  }, [entries.length, isUniverseLoading, loadUniverse]);
 
-    const fetchLore = async () => {
-      setIsLoading(true);
+  // Las apariciones se recalculan al cambiar de escena: el panel y el arbol
+  // comparten el mismo dato.
+  useEffect(() => {
+    loadAppearances();
+  }, [activeSceneId, loadAppearances]);
+
+  // Eventos de la linea de tiempo: se usan para las fechas de las fichas.
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadEvents = async () => {
       try {
-        const data = await invoke<LoreForScene>('get_lore_for_scene', { sceneId: activeSceneId });
-        console.log('[LoreMaster] Received data:', JSON.stringify(data, null, 2));
-        setLoreData(data);
-        // Auto-select first character if available
-        if (data.characters.length > 0) {
-          setSelectedEntity(data.characters[0]);
-        } else if (data.locations.length > 0) {
-          setSelectedEntity(data.locations[0]);
-        } else if (data.items.length > 0) {
-          setSelectedEntity(data.items[0]);
-        }
-      } catch (e) {
-        console.error('Error fetching lore for scene:', e);
-      } finally {
-        setIsLoading(false);
+        const data = await invoke<TimelineEvent[]>('get_timeline_events');
+        if (!cancelled) setEvents(data);
+      } catch (error) {
+        console.error('Error cargando los eventos de la linea de tiempo:', error);
       }
     };
 
-    fetchLore();
+    loadEvents();
+    return () => {
+      cancelled = true;
+    };
   }, [activeSceneId]);
 
-  const handleEntitySelect = useCallback((entity: LoreEntity) => {
-    setSelectedEntity(entity);
-  }, []);
+  const categoryName = useCallback(
+    (entry: UniverseEntry) => categories.find((c) => c.id === entry.categoryId)?.name || '',
+    [categories]
+  );
 
-  const handleOpenInWorldbuilding = () => {
-    if (selectedEntity && onOpenInWorldbuilding) {
-      onOpenInWorldbuilding(selectedEntity.id);
-    }
-  };
+  const typeLabel = useCallback(
+    (entry: UniverseEntry) => {
+      const type = entryTypes.find((et) => et.id === entry.entryType);
+      if (!type) return entry.entryType;
+      return language === 'en' ? type.nameEn : type.nameEs;
+    },
+    [entryTypes, language]
+  );
 
-  const totalEntities = loreData
-    ? loreData.characters.length +
-      loreData.locations.length +
-      loreData.factions.length +
-      loreData.items.length +
-      loreData.events.length
-    : 0;
+  // Las entidades de la escena actual, para el filtro "en esta escena".
+  const sceneEntityIds = useMemo(() => {
+    if (!activeSceneId || !appearances) return null;
+    const ids = appearances.byScene[activeSceneId]?.map((entity) => entity.id) || [];
+    return new Set(ids);
+  }, [activeSceneId, appearances]);
+
+  const usedTypes = useMemo(() => {
+    const used = new Set(entries.map((entry) => entry.entryType));
+    return entryTypes.filter((type) => used.has(type.id));
+  }, [entries, entryTypes]);
+
+  const filteredEntries = useMemo(() => {
+    const needle = normalizeText(query);
+
+    return entries.filter((entry) => {
+      if (typeFilter !== 'all' && entry.entryType !== typeFilter) return false;
+      if (sceneOnly && sceneEntityIds && !sceneEntityIds.has(entry.id)) return false;
+      if (needle && !normalizeText(entry.name).includes(needle)) return false;
+      return true;
+    });
+  }, [entries, typeFilter, sceneOnly, sceneEntityIds, query]);
+
+  const selectedEntry = useMemo(
+    () => entries.find((entry) => entry.id === selectedId) || null,
+    [entries, selectedId]
+  );
+
+  const entityEvents = useMemo(() => {
+    if (!selectedEntry) return [];
+    return events.filter(
+      (event) =>
+        mentionsName(event.title, selectedEntry.name) ||
+        (event.description ? mentionsName(event.description, selectedEntry.name) : false)
+    );
+  }, [events, selectedEntry]);
+
+  const entityRelations = useMemo(() => {
+    if (!selectedEntry) return [];
+    return relations
+      .filter((rel) => rel.sourceEntryId === selectedEntry.id || rel.targetEntryId === selectedEntry.id)
+      .map((rel) => {
+        const otherId = rel.sourceEntryId === selectedEntry.id ? rel.targetEntryId : rel.sourceEntryId;
+        return {
+          id: rel.id,
+          otherId,
+          otherName: entries.find((entry) => entry.id === otherId)?.name || '',
+          relationType: rel.relationType,
+          description: rel.description,
+        };
+      });
+  }, [relations, entries, selectedEntry]);
+
+  const entityAppearances = useMemo(() => {
+    if (!selectedEntry || !appearances) return [];
+    return appearances.byEntity[selectedEntry.id] || [];
+  }, [appearances, selectedEntry]);
+
+  const entityBlocks = useMemo(() => {
+    if (!selectedEntry) return [];
+    return blocks.get(selectedEntry.id) || [];
+  }, [blocks, selectedEntry]);
+
+  const goToScene = useCallback(
+    (sceneId: string) => {
+      setActiveSceneId(sceneId);
+    },
+    [setActiveSceneId]
+  );
+
+  const isLoading = isUniverseLoading || (!appearances && entries.length > 0);
 
   return (
     <div className="h-full flex flex-col bg-[var(--color-bg-secondary)] border-l border-[var(--color-border)]">
-      {/* Header */}
-      <div className="px-5 pt-5 pb-4 border-b border-[var(--color-border)]">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/20 flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-violet-400" />
+      {/* Cabecera */}
+      <div className="px-4 py-3 border-b border-[var(--color-border)]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/20 flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-violet-400" />
           </div>
-          <div>
-            <h2 className="text-base font-bold text-[var(--color-text-primary)]">Lore Master</h2>
-          </div>
+          <h2 className="text-sm font-bold text-[var(--color-text-primary)]">{t('loreMaster.title')}</h2>
           <button
             onClick={() => setRightPanelExpanded(false)}
             className="ml-auto p-1.5 rounded-lg hover:bg-[var(--color-bg-hover)] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] transition-colors"
@@ -242,212 +188,158 @@ export const LoreMasterPanel: React.FC<LoreMasterPanelProps> = ({ onOpenInWorldb
             <X className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-xs text-[var(--color-text-muted)] italic">"Everything connected to this scene."</p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 px-4 pt-4">
-        {(['context', 'history', 'consistency'] as TabType[]).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 text-xs font-medium rounded-lg transition-all duration-150 ${
-              activeTab === tab
-                ? 'bg-violet-500/15 text-violet-400 shadow-sm'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]'
-            }`}
-          >
-            {tab.charAt(0).toUpperCase() + tab.slice(1)}
-          </button>
-        ))}
-      </div>
+      {/* Buscador y filtros: solo en la lista */}
+      {!selectedEntry && (
+        <div className="px-3 pt-3 pb-2 border-b border-[var(--color-border)]">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('loreMaster.searchPlaceholder')}
+              className="w-full bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-lg pl-8 pr-3 py-1.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-violet-500"
+            />
+          </div>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto px-4 py-4">
+          {/* Pestañas por tipo de entidad */}
+          <div className="mt-2 flex items-center gap-1 overflow-x-auto pb-1">
+            <button
+              onClick={() => setTypeFilter('all')}
+              title={t('loreMaster.allTypes')}
+              className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
+                typeFilter === 'all'
+                  ? 'bg-violet-500/15 text-violet-400'
+                  : 'text-[var(--color-text-muted)] hover:bg-[var(--color-bg-hover)]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{t('loreMaster.allTypes')}</span>
+            </button>
+
+            {usedTypes.map((type) => {
+              const Icon = TYPE_ICONS[type.id] || ScrollText;
+              const color = getEntryTypeColor(type.id);
+              const isActive = typeFilter === type.id;
+              const count = entries.filter((entry) => entry.entryType === type.id).length;
+
+              return (
+                <button
+                  key={type.id}
+                  onClick={() => setTypeFilter(isActive ? 'all' : type.id)}
+                  title={`${type.nameEs} (${count})`}
+                  className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
+                    isActive ? 'bg-violet-500/15' : 'hover:bg-[var(--color-bg-hover)]'
+                  }`}
+                  style={{ color: isActive ? color : 'var(--color-text-muted)' }}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Filtro por escena */}
+          {activeSceneId && (
+            <button
+              onClick={() => setSceneOnly(!sceneOnly)}
+              className={`mt-1.5 flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs transition-colors ${
+                sceneOnly
+                  ? 'bg-violet-500/15 text-violet-400'
+                  : 'text-[var(--color-text-muted)] hover:bg-[var(--color-bg-hover)]'
+              }`}
+            >
+              <ScrollText className="w-3.5 h-3.5" />
+              {t('loreMaster.inThisScene')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Contenido */}
+      <div className="flex-1 overflow-y-auto">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 text-violet-400 animate-spin" />
+            <Loader2 className="w-5 h-5 text-violet-400 animate-spin" />
           </div>
-        ) : !activeSceneId ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-[var(--color-bg-tertiary)] flex items-center justify-center mb-4">
-              <BookOpen className="w-8 h-8 text-slate-600" />
+        ) : selectedEntry ? (
+          <LoreEntityDetail
+            entry={selectedEntry}
+            typeLabel={typeLabel(selectedEntry)}
+            categoryName={categoryName(selectedEntry)}
+            blocks={entityBlocks}
+            relations={entityRelations}
+            appearances={entityAppearances}
+            events={entityEvents}
+            onBack={() => setSelectedId(null)}
+            onOpenInWorldbuilding={onOpenInWorldbuilding}
+            onGoToScene={goToScene}
+          />
+        ) : filteredEntries.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-[var(--color-bg-tertiary)] flex items-center justify-center mb-3">
+              <Sparkles className="w-6 h-6 text-[var(--color-text-muted)]" />
             </div>
-            <p className="text-sm text-[var(--color-text-muted)]">Select a scene to see its lore</p>
-          </div>
-        ) : loreData && totalEntities === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-[var(--color-bg-tertiary)] flex items-center justify-center mb-4">
-              <Sparkles className="w-8 h-8 text-slate-600" />
-            </div>
-            <p className="text-sm text-[var(--color-text-muted)]">No entities detected in this scene</p>
-            <p className="text-xs text-[var(--color-text-muted)] mt-1">Add character or location names to your text</p>
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              {entries.length === 0 ? t('loreMaster.emptyTitle') : t('loreMaster.noResults')}
+            </p>
+            <p className="text-xs text-[var(--color-text-muted)] mt-1">
+              {entries.length === 0 ? t('loreMaster.emptyHint') : t('loreMaster.noResultsHint')}
+            </p>
           </div>
         ) : (
-          <>
-            {activeTab === 'context' && loreData && (
-              <>
-                {/* Entity Sections */}
-                <EntitySection
-                  title="Characters"
-                  icon={User}
-                  entities={loreData.characters}
-                  onSelect={handleEntitySelect}
-                  selectedId={selectedEntity?.id || null}
-                />
-                <EntitySection
-                  title="Locations"
-                  icon={MapPin}
-                  entities={loreData.locations}
-                  onSelect={handleEntitySelect}
-                  selectedId={selectedEntity?.id || null}
-                />
-                <EntitySection
-                  title="Factions"
-                  icon={Users}
-                  entities={loreData.factions}
-                  onSelect={handleEntitySelect}
-                  selectedId={selectedEntity?.id || null}
-                />
-                <EntitySection
-                  title="Objects"
-                  icon={Gem}
-                  entities={loreData.items}
-                  onSelect={handleEntitySelect}
-                  selectedId={selectedEntity?.id || null}
-                />
-                <EntitySection
-                  title="Events"
-                  icon={Calendar}
-                  entities={loreData.events}
-                  onSelect={handleEntitySelect}
-                  selectedId={selectedEntity?.id || null}
-                />
+          <div className="p-2">
+            {filteredEntries.map((entry) => {
+              const Icon = TYPE_ICONS[entry.entryType] || ScrollText;
+              const color = getEntryTypeColor(entry.entryType);
+              const inScene = sceneEntityIds?.has(entry.id);
 
-                {/* Selected Entity Detail */}
-                {selectedEntity && (
-                  <div className="mt-6 p-4 rounded-xl bg-gradient-to-br from-[var(--color-bg-tertiary)] to-[var(--color-bg-secondary)] border border-[var(--color-border)]">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${ENTITY_COLORS[selectedEntity.entryType] || 'from-slate-500 to-slate-600'} flex items-center justify-center text-white font-bold text-lg`}>
-                        {selectedEntity.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <h3 className="text-base font-bold text-[var(--color-text-primary)]">{selectedEntity.name}</h3>
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${ENTITY_BG_COLORS[selectedEntity.entryType] || 'bg-slate-500/10 text-slate-400'}`}>
-                          {selectedEntity.categoryName}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Quick lore info */}
-                    <div className="space-y-2 text-sm">
-                      {selectedEntity.entryType === 'character' && (
-                        <>
-                          <div className="flex items-center gap-2 text-[var(--color-text-secondary)]">
-                            <Shield className="w-4 h-4 text-[var(--color-text-muted)]" />
-                            <span>Faction: <span className="text-[var(--color-text-primary)]">{selectedEntity.categoryName}</span></span>
-                          </div>
-                          {loreData.previousAppearances[selectedEntity.id] && (
-                            <div className="flex items-center gap-2 text-[var(--color-text-secondary)]">
-                              <Clock className="w-4 h-4 text-[var(--color-text-muted)]" />
-                              <span>Last: <span className="text-[var(--color-text-primary)]">Chapter 3, Scene 2</span></span>
-                            </div>
-                          )}
-                        </>
-                      )}
-                      {selectedEntity.entryType === 'item' && (
-                        <div className="flex items-center gap-2 text-[var(--color-text-secondary)]">
-                          <Swords className="w-4 h-4 text-[var(--color-text-muted)]" />
-                          <span>Type: <span className="text-[var(--color-text-primary)]">Weapon</span></span>
-                        </div>
-                      )}
-                      {selectedEntity.briefDescription && (
-                        <p className="text-xs text-[var(--color-text-muted)] pt-2 border-t border-[var(--color-border)]">
-                          {selectedEntity.briefDescription}
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      onClick={handleOpenInWorldbuilding}
-                      className="w-full mt-4 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-border)] text-violet-400 text-sm font-medium hover:bg-violet-500/10 hover:border-violet-500/30 transition-all duration-150"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      Open in Worldbuilding
-                    </button>
+              return (
+                <button
+                  key={entry.id}
+                  onClick={() => setSelectedId(entry.id)}
+                  className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[var(--color-bg-hover)] transition-colors"
+                >
+                  <div
+                    className="w-7 h-7 shrink-0 rounded-lg flex items-center justify-center border"
+                    style={{ borderColor: `${color}40`, backgroundColor: `${color}15` }}
+                  >
+                    <Icon className="w-3.5 h-3.5" color={color} />
                   </div>
-                )}
-
-                {/* Relationships */}
-                {loreData.relations.length > 0 && (
-                  <div className="mt-6 p-4 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)]">
-                    <h4 className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-3 flex items-center gap-2">
-                      <ArrowRightLeft className="w-4 h-4" />
-                      Relationships
-                    </h4>
-                    <div className="space-y-2">
-                      {loreData.relations.map((rel, idx) => (
-                        <div key={idx} className="flex items-center gap-2 py-1.5 border-b border-[var(--color-border)] last:border-0">
-                          <span className="text-sm font-medium text-[var(--color-text-primary)]">{rel.sourceName}</span>
-                          <span className="text-xs text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-full">{rel.relationType}</span>
-                          <span className="text-sm font-medium text-[var(--color-text-primary)]">{rel.targetName}</span>
-                        </div>
-                      ))}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-medium text-[var(--color-text-primary)] truncate">
+                        {entry.name}
+                      </span>
+                      {inScene && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"
+                          title={t('loreMaster.inThisScene')}
+                        />
+                      )}
                     </div>
+                    <p className="text-xs text-[var(--color-text-muted)] truncate">
+                      {t('loreMaster.typeAndCategory', {
+                        type: typeLabel(entry),
+                        category: categoryName(entry),
+                      })}
+                    </p>
                   </div>
-                )}
-              </>
-            )}
-
-            {activeTab === 'history' && loreData && (
-              <div className="space-y-4">
-                <h4 className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-3 flex items-center gap-2">
-                  <Clock className="w-4 h-4" />
-                  Previous appearances
-                </h4>
-                {Object.entries(loreData.previousAppearances).map(([entityId, appearances]) => {
-                  const entity = loreData.characters.find(c => c.id === entityId) ||
-                    loreData.locations.find(l => l.id === entityId) ||
-                    loreData.items.find(i => i.id === entityId);
-                  if (!entity || appearances.length === 0) return null;
-
-                  return (
-                    <div key={entityId} className="p-3 rounded-lg bg-[var(--color-bg-secondary)] border border-[var(--color-border)]">
-                      <h5 className="text-sm font-medium text-[var(--color-text-primary)] mb-2">{entity.name}</h5>
-                      <div className="space-y-1">
-                        {appearances.map((app, idx) => (
-                          <button
-                            key={idx}
-                            className="flex items-center gap-2 w-full text-left px-2 py-1.5 rounded hover:bg-[var(--color-bg-hover)] text-[var(--color-text-secondary)] hover:text-violet-400 transition-colors"
-                          >
-                            <ChevronRight className="w-3 h-3" />
-                            <span className="text-xs">{app.chapterTitle}</span>
-                            <span className="text-xs text-[var(--color-text-muted)]">·</span>
-                            <span className="text-xs">{app.sceneTitle}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-                {Object.keys(loreData.previousAppearances).length === 0 && (
-                  <p className="text-sm text-[var(--color-text-muted)] text-center py-8">
-                    No previous appearances found
-                  </p>
-                )}
-              </div>
-            )}
-          </>
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {/* Footer */}
-      <div className="px-4 py-3 border-t border-[var(--color-border)] bg-[var(--color-bg-primary)]/50 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-          <div className="w-2 h-2 rounded-full bg-emerald-500" />
-          <span>{totalEntities} entities linked</span>
-        </div>
-        <span className="text-xs text-[var(--color-text-muted)] italic">Updates as you write</span>
+      {/* Pie */}
+      <div className="px-4 py-2.5 border-t border-[var(--color-border)] bg-[var(--color-bg-primary)]/50">
+        <p className="text-[11px] font-medium tracking-wide text-[var(--color-text-muted)] uppercase">
+          {t('loreMaster.footer')}
+        </p>
       </div>
     </div>
   );

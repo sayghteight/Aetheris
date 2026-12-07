@@ -23,7 +23,9 @@ mod universe;
 pub use asset::ProjectAsset;
 pub use character::CharacterTrackingData;
 pub use dictionary::PersonalDictionaryWord;
-pub use lore::{EntityAppearance, LoreEntity, LoreForScene, LoreRelation};
+pub use lore::{
+    EntityAppearance, LoreAppearances, LoreEntity, LoreForScene, LoreRelation, SceneEntity,
+};
 pub use manuscript::{ChapterInfo, ManuscriptNode, SceneInfo};
 pub use project::{ProjectMetadata, ProjectProgress, ProjectSettings, RecentProject};
 pub use scene::{SceneRevision, SceneRevisionMeta};

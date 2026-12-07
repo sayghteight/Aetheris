@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useI18n } from '../../i18n';
 import { useEditor, EditorContent, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -29,6 +30,14 @@ import { useAppSettingsStore, type EditorTextAlign } from '../../store/appSettin
 import { useCenteredWriting } from '../../hooks/useCenteredWriting';
 import { CharacterMention } from './extensions/CharacterMention';
 import { MentionTooltip } from './extensions/MentionTooltip';
+import {
+  MentionSuggestionExtension,
+  type MentionSuggestionState,
+} from './extensions/MentionSuggestionExtension';
+import {
+  MentionSuggestionList,
+  type MentionSuggestionListRef,
+} from './extensions/MentionSuggestion';
 import { SpellCheck } from './spell/SpellCheckExtension';
 import { useContextMenuScope } from '../../components/context-menu/ContextMenuProvider';
 import {
@@ -57,7 +66,7 @@ interface UniverseEntry {
 interface MentionEntity {
   id: string;
   name: string;
-  characterType?: string;
+  characterType: string;
   briefDescription?: string | null;
   categoryName?: string;
 }
@@ -148,6 +157,11 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   const mentionPanelRef = useRef<HTMLDivElement>(null);
   const mentionInputRef = useRef<HTMLInputElement>(null);
 
+  // Desplegable de menciones con "@"
+  const [mentionSuggestion, setMentionSuggestion] = useState<MentionSuggestionState | null>(null);
+  const mentionListRef = useRef<MentionSuggestionListRef>(null);
+  const mentionSuggestionRef = useRef<MentionSuggestionState | null>(null);
+
   // Load universe entities for mention panel
   const loadMentionEntities = useCallback(async () => {
     setMentionLoading(true);
@@ -182,6 +196,14 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
     setTimeout(() => mentionInputRef.current?.focus(), 50);
   }, [loadMentionEntities]);
 
+  // Las entidades se cargan al montar para que el desplegable de "@" tenga
+  // datos sin necesidad de abrir antes el panel de insercion.
+  useEffect(() => {
+    if (!inline) {
+      loadMentionEntities();
+    }
+  }, [inline, loadMentionEntities]);
+
   const handleInsertMention = useCallback((entity: MentionEntity) => {
     editor?.chain().focus().insertContent([
       {
@@ -203,6 +225,36 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   const filteredEntities = mentionEntities.filter(e =>
     e.name.toLowerCase().includes(mentionSearch.toLowerCase())
   );
+
+  // ─── Desplegable de menciones con "@" ───────────────────────────────────────
+
+  // La extension avisa del estado del desplegable (se abre con "@" y lleva la
+  // consulta que se ha escrito). La lista y la insercion son de React.
+  const handleMentionStateChange = useCallback((state: MentionSuggestionState) => {
+    mentionSuggestionRef.current = state;
+    setMentionSuggestion(state.active ? state : null);
+  }, []);
+
+  const handleMentionKeyDown = useCallback((event: KeyboardEvent): boolean => {
+    const list = mentionListRef.current;
+    if (!list) return false;
+    return list.onKeyDown({ event });
+  }, []);
+
+  const suggestionItems = useMemo(() => {
+    if (!mentionSuggestion) return [];
+    const needle = mentionSuggestion.query.trim().toLowerCase();
+
+    return mentionEntities
+      .filter((entity) => {
+        if (!needle) return true;
+        return (
+          entity.name.toLowerCase().includes(needle) ||
+          (entity.categoryName || '').toLowerCase().includes(needle)
+        );
+      })
+      .slice(0, 12);
+  }, [mentionEntities, mentionSuggestion]);
 
   // Calculate stats
   const calculateStats = useCallback((text: string) => {
@@ -244,6 +296,10 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       }),
       CharacterCount,
       CharacterMention,
+      MentionSuggestionExtension.configure({
+        onStateChange: handleMentionStateChange,
+        onKeyDown: handleMentionKeyDown,
+      }),
       SpellCheck,
     ],
     content,
@@ -305,6 +361,38 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       editor.commands.setContent(content);
     }
   }, [content, editor]);
+
+  // Inserta la entidad elegida en el desplegable de "@": sustituye lo escrito
+  // (la "@" y la consulta) por la mencion.
+  const insertSuggestedMention = useCallback(
+    (entity: MentionEntity) => {
+      const state = mentionSuggestionRef.current;
+      if (!editor || !state) return;
+
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from: state.from, to: state.to })
+        .insertContent([
+          {
+            type: 'characterMention',
+            attrs: {
+              id: entity.id,
+              name: entity.name,
+              characterType: entity.characterType,
+              briefDescription: entity.briefDescription,
+              categoryName: entity.categoryName,
+            },
+          },
+          { type: 'text', text: ' ' },
+        ])
+        .run();
+
+      mentionSuggestionRef.current = null;
+      setMentionSuggestion(null);
+    },
+    [editor]
+  );
 
   // En la variante inline la barra de formato solo aparece cuando el cursor
   // esta en el bloque: asi el formulario no parece una lista de barras.
@@ -591,8 +679,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       )}
 
       {/* Mention Tooltip */}
-      {hoveredMention && mentionRect && (
-        <div
+      {hoveredMention && mentionRect && (        <div
           onMouseEnter={() => {
             if (tooltipTimeoutRef.current) clearTimeout(tooltipTimeoutRef.current);
           }}
@@ -694,6 +781,39 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
           </div>
         </div>
       )}
+
+      {/* Desplegable de menciones con "@": va al body para que el editor no
+          lo recorte con su propio overflow. */}
+      {mentionSuggestion &&
+        suggestionItems.length > 0 &&
+        createPortal(
+          <div
+            className="fixed z-[1000] w-72"
+            style={{
+              left: Math.max(8, Math.min(mentionSuggestion.coords.left, window.innerWidth - 296)),
+              top: Math.max(
+                8,
+                Math.min(mentionSuggestion.coords.bottom + 4, window.innerHeight - 320)
+              ),
+            }}
+          >
+            <MentionSuggestionList
+              ref={mentionListRef}
+              items={suggestionItems}
+              command={(entity) => insertSuggestedMention(entity)}
+              onClose={() => {
+                mentionSuggestionRef.current = null;
+                setMentionSuggestion(null);
+              }}
+              hints={{
+                navigate: t('editor.mentionNavigate'),
+                select: t('editor.mentionSelect'),
+                close: t('editor.mentionClose'),
+              }}
+            />
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

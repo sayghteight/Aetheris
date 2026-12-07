@@ -452,3 +452,67 @@ fn al_exportar_las_menciones_salen_sin_arroba() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+/// El Lore Master necesita saber, para cada entidad, en que escenas aparece y
+/// para cada escena, que entidades contiene. Las dos vistas salen de la misma
+/// lectura del manuscrito.
+#[test]
+fn las_apariciones_del_lore_se_leen_en_las_dos_direcciones() {
+    let root = std::env::temp_dir().join(format!("aetheria-lore-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = Connection::open(root.join("proyecto.aer")).unwrap();
+    crate::database::initialize_database(&conn).unwrap();
+
+    conn.execute(
+        "INSERT INTO universe_entries (id, category_id, entry_type, name) VALUES
+            ('e-kael', 'cat-characters', 'character', 'Kael'),
+            ('e-taberna', 'cat-locations', 'location', 'La Taberna Dorada');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES
+            ('c1', NULL, 'Capitulo I', 'chapter', 0);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES
+            ('s1', 'c1', 'La taberna', 'scene', 0),
+            ('s2', 'c1', 'La huida', 'scene', 1);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO scene_contents (node_id, content, plain_text) VALUES
+            ('s1', ?1, ?2),
+            ('s2', ?3, ?4);",
+        rusqlite::params![
+            r#"<p>Kael entro en <span data-character-mention data-id="e-kael" data-name="Kael" data-type="character">@Kael</span> La Taberna Dorada.</p>"#,
+            "Kael entro en @Kael La Taberna Dorada.",
+            r#"<p>Kael salio corriendo.</p>"#,
+            "Kael salio corriendo."
+        ],
+    )
+    .unwrap();
+
+    let apariciones = lore_appearances_impl(&conn).unwrap();
+
+    // Por escena: que entidades hay en cada una.
+    let en_la_taberna = &apariciones.by_scene["s1"];
+    assert_eq!(en_la_taberna.len(), 2, "la escena tiene dos entidades");
+    assert!(en_la_taberna.iter().any(|e| e.id == "e-kael"));
+    assert!(en_la_taberna.iter().any(|e| e.id == "e-taberna"));
+
+    // Por entidad: en que escenas aparece.
+    let escenas_de_kael = &apariciones.by_entity["e-kael"];
+    assert_eq!(escenas_de_kael.len(), 2, "Kael aparece en las dos escenas");
+    assert_eq!(escenas_de_kael[0].scene_id, "s1");
+    assert_eq!(escenas_de_kael[0].chapter_title, "Capitulo I");
+    assert_eq!(escenas_de_kael[0].scene_title, "La taberna");
+
+    // Y una escena sin contenido no genera entidades.
+    assert!(!apariciones.by_scene.contains_key("s3"));
+
+    let _ = fs::remove_dir_all(&root);
+}

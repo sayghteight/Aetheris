@@ -94,6 +94,9 @@
     "searchCharacters": "Search characters...",
     "noEntitiesFound": "No entities found",
     "clickToInsertMention": "Click on a character to insert the mention",
+    "mentionNavigate": "navigate",
+    "mentionSelect": "insert",
+    "mentionClose": "close",
     "openQuotes": "Open angle quotes",
     "closeQuotes": "Close angle quotes",
     "alignLeft": "Align left",
@@ -408,8 +411,39 @@
       "searchEntryPlaceholder": "Search entry...",
       "searchChapterPlaceholder": "Search chapter or scene...",
       "chapter": "Chapter",
-      "scene": "Scene"
+      "scene": "Scene",
+      "arcBlock": "Character arc",
+      "arcBeatTitle": "Beat title",
+      "arcBeatNote": "Note",
+      "arcAddBeat": "Add beat",
+      "arcMoveUp": "Move up",
+      "arcMoveDown": "Move down",
+      "arcDirection": {
+        "up": "Rises",
+        "down": "Falls",
+        "flat": "Plateau"
+      }
     }
+  },
+  "loreMaster": {
+    "title": "Lore Master",
+    "searchPlaceholder": "Search entities...",
+    "allTypes": "All",
+    "inThisScene": "In this scene",
+    "emptyTitle": "The universe is empty",
+    "emptyHint": "Create characters, places and items to consult them here",
+    "noResults": "No results",
+    "noResultsHint": "Try another name or change the tab",
+    "back": "Back",
+    "openInWorldbuilding": "Open in Worldbuilding",
+    "typeAndCategory": "{{type}} · {{category}}",
+    "noDescription": "No description",
+    "characterArc": "Character arc",
+    "events": "Events",
+    "details": "Details",
+    "relationships": "Relationships",
+    "appearances": "Appearances",
+    "footer": "Type @ and your characters are right there"
   },
   "characterTracking": {
     "title": "Character Tracking",

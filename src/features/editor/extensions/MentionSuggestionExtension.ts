@@ -1,87 +1,166 @@
 import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 
-export interface MentionSuggestionItem {
-  id: string;
-  name: string;
-  characterType: string;
-  briefDescription?: string | null;
-  categoryName?: string;
+/** Estado del desplegable de menciones. */
+export interface MentionSuggestionState {
+  /** El desplegable esta abierto. */
+  active: boolean;
+  /** Posicion del "@" en el documento. */
+  from: number;
+  /** Posicion del cursor (fin de la consulta). */
+  to: number;
+  /** Lo escrito despues del "@". */
+  query: string;
+  /** Coordenadas del cursor en la pantalla, para colocar el desplegable. */
+  coords: { left: number; top: number; bottom: number };
 }
 
-export interface MentionOptions {
-  suggestion: {
-    char: string;
-    pluginKey: PluginKey;
-    items: (query: string) => MentionSuggestionItem[];
-    command: (props: { editor: any; range: any; item: MentionSuggestionItem }) => void;
-  };
+export interface MentionSuggestionOptions {
+  /** Avisa al frontend del estado del desplegable. */
+  onStateChange: (state: MentionSuggestionState) => void;
+  /** Devuelve true si la tecla se ha consumido (flechas, Enter, Tab, Escape). */
+  onKeyDown: (event: KeyboardEvent) => boolean;
 }
 
-export const MentionExtension = Extension.create<MentionOptions>({
-  name: 'mention',
+interface MentionMeta {
+  type: 'start' | 'exit';
+  from?: number;
+}
+
+export const mentionSuggestionPluginKey = new PluginKey('mentionSuggestion');
+
+const EMPTY_STATE: MentionSuggestionState = {
+  active: false,
+  from: 0,
+  to: 0,
+  query: '',
+  coords: { left: 0, top: 0, bottom: 0 },
+};
+
+/**
+ * Desplegable de menciones del editor.
+ *
+ * Se abre al escribir "@" al principio de una palabra y se cierra en cuanto
+ * la consulta lleva un espacio o el cursor se va de rango. Solo se encarga de
+ * saber que hay una mencion a punto de escribirse y de pasarle al frontend
+ * las teclas: la lista y la insercion las lleva el componente de React.
+ */
+export const MentionSuggestionExtension = Extension.create<MentionSuggestionOptions>({
+  name: 'mentionSuggestion',
 
   addOptions() {
     return {
-      suggestion: {
-        char: '@',
-        pluginKey: new PluginKey('mention'),
-        items: () => [],
-        command: ({ editor, range, item }) => {
-          editor
-            .chain()
-            .focus()
-            .deleteRange(range)
-            .insertContent([
-              {
-                type: 'characterMention',
-                attrs: {
-                  id: item.id,
-                  name: item.name,
-                  characterType: item.characterType,
-                  briefDescription: item.briefDescription,
-                  categoryName: item.categoryName,
-                },
-              },
-              { type: 'text', text: ' ' },
-            ])
-            .run();
-        },
-      },
+      onStateChange: () => {},
+      onKeyDown: () => false,
     };
   },
 
   addProseMirrorPlugins() {
     const options = this.options;
-    const suggestionPluginKey = options.suggestion.pluginKey;
 
     return [
       new Plugin({
-        key: suggestionPluginKey,
-        props: {
-          handleTextInput: (view, from, _to, text) => {
-            if (text !== options.suggestion.char) {
-              return false;
+        key: mentionSuggestionPluginKey,
+        state: {
+          init: () => EMPTY_STATE,
+
+          apply: (tr, value, _oldState, newState) => {
+            const meta = tr.getMeta(mentionSuggestionPluginKey) as MentionMeta | undefined;
+
+            if (meta?.type === 'exit') {
+              return { ...EMPTY_STATE };
             }
 
-            // Dispatch event to show suggestion popup
-            const coords = view.coordsAtPos(from);
-            window.dispatchEvent(
-              new CustomEvent('mention-suggest-start', {
-                detail: {
-                  position: from,
-                  coords: { left: coords.left, top: coords.bottom },
-                  query: '',
-                },
-              })
-            );
+            if (meta?.type === 'start' && typeof meta.from === 'number') {
+              return {
+                ...EMPTY_STATE,
+                active: true,
+                from: meta.from,
+                to: newState.selection.head,
+              };
+            }
 
-            return false;
+            if (!value.active) return value;
+
+            const head = newState.selection.head;
+
+            // El cursor ha vuelto antes de la "@": el desplegable se cierra.
+            if (head < value.from) {
+              return { ...EMPTY_STATE };
+            }
+
+            const text = newState.doc.textBetween(value.from, head, '\n', '\ufffc');
+
+            // La consulta no admite espacios: "@Rurik " cierra el desplegable.
+            if (!text.startsWith('@') || /\s/.test(text.slice(1))) {
+              return { ...EMPTY_STATE };
+            }
+
+            return { ...value, to: head, query: text.slice(1) };
           },
         },
+
+        props: {
+          handleTextInput: (view, from, _to, text) => {
+            if (text !== '@') return false;
+
+            // La "@" solo cuenta cuando empieza una palabra.
+            const $from = view.state.doc.resolve(from);
+            const before =
+              $from.parentOffset > 0
+                ? $from.parent.textBetween($from.parentOffset - 1, $from.parentOffset)
+                : '';
+
+            if (before && /[\p{L}\p{N}]/u.test(before)) return false;
+
+            view.dispatch(
+              view.state.tr.setMeta(mentionSuggestionPluginKey, { type: 'start', from })
+            );
+
+            // Se devuelve false para que el "@" se inserte con normalidad.
+            return false;
+          },
+
+          handleKeyDown: (view, event) => {
+            const state = mentionSuggestionPluginKey.getState(view.state);
+            if (!state?.active) return false;
+            return options.onKeyDown(event);
+          },
+        },
+
+        view: () => ({
+          update: (view, prevState) => {
+            const state = mentionSuggestionPluginKey.getState(view.state);
+            const previous = mentionSuggestionPluginKey.getState(prevState);
+
+            if (!state) return;
+
+            const unchanged =
+              previous &&
+              previous.active === state.active &&
+              previous.from === state.from &&
+              previous.to === state.to &&
+              previous.query === state.query;
+
+            if (unchanged) return;
+
+            let coords = EMPTY_STATE.coords;
+
+            if (state.active) {
+              try {
+                const caret = view.coordsAtPos(state.to);
+                coords = { left: caret.left, top: caret.top, bottom: caret.bottom };
+              } catch {
+                coords = EMPTY_STATE.coords;
+              }
+            }
+
+            options.onStateChange({ ...state, coords });
+          },
+        }),
       }),
     ];
   },
 });
 
-export default MentionExtension;
+export default MentionSuggestionExtension;

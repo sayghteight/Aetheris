@@ -94,6 +94,9 @@
     "searchCharacters": "Buscar personajes...",
     "noEntitiesFound": "No se encontraron entidades",
     "clickToInsertMention": "Haz clic en un personaje para insertar la mención",
+    "mentionNavigate": "moverse",
+    "mentionSelect": "insertar",
+    "mentionClose": "cerrar",
     "openQuotes": "Abrir comillas angulares",
     "closeQuotes": "Cerrar comillas angulares",
     "alignLeft": "Alinear a la izquierda",
@@ -408,8 +411,39 @@
       "searchEntryPlaceholder": "Buscar entrada...",
       "searchChapterPlaceholder": "Buscar capítulo o escena...",
       "chapter": "Capítulo",
-      "scene": "Escena"
+      "scene": "Escena",
+      "arcBlock": "Arco de personaje",
+      "arcBeatTitle": "Título del beat",
+      "arcBeatNote": "Nota",
+      "arcAddBeat": "Añadir beat",
+      "arcMoveUp": "Subir",
+      "arcMoveDown": "Bajar",
+      "arcDirection": {
+        "up": "Sube",
+        "down": "Baja",
+        "flat": "Meseta"
+      }
     }
+  },
+  "loreMaster": {
+    "title": "Lore Master",
+    "searchPlaceholder": "Buscar entidades...",
+    "allTypes": "Todos",
+    "inThisScene": "En esta escena",
+    "emptyTitle": "El universo está vacío",
+    "emptyHint": "Crea personajes, lugares y objetos para consultarlos aquí",
+    "noResults": "Sin resultados",
+    "noResultsHint": "Prueba con otro nombre o cambia de pestaña",
+    "back": "Atrás",
+    "openInWorldbuilding": "Abrir en el Universo",
+    "typeAndCategory": "{{type}} · {{category}}",
+    "noDescription": "Sin descripción",
+    "characterArc": "Arco de personaje",
+    "events": "Eventos",
+    "details": "Detalles",
+    "relationships": "Relaciones",
+    "appearances": "Apariciones",
+    "footer": "Escribe @ y tus personajes están ahí"
   },
   "characterTracking": {
     "title": "Seguimiento de Personajes",
