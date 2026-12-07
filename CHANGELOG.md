@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [0.2.1] — December 6, 2026
+## [0.2.1] — December 7, 2026
 
 ### Added
 
@@ -16,6 +16,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   together with all of its backups and snapshots, and removes it from the list of recent
   projects. Because it cannot be undone, the button asks to type the name of the project before
   deleting it.
+- **The Lore Master, rebuilt as a reference panel.** The panel on the right of the manuscript used to
+  list only the entities found in the scene being edited, with a couple of tabs and a summary card.
+  It is now a full reference of the Universe, in the spirit of Penpoint's Minipen: a search box, one
+  tab per kind of entity (characters, places, objects, events…) with the number of each, the list of
+  entities, and a card per entity with its real description —the rich text of its Universe entry—,
+  its relationships with their descriptor, the timeline events that mention it and the scenes where
+  it appears. The card has a **Back** button to return to the list, and another one to open the
+  entity in the Universe.
+- **Character arcs.** A new **Character arc** block for the entries of the Universe, edited in the
+  same place as the other blocks. It is a list of beats, each one with a title, a note that explains
+  it and a direction (up, down or plateau), and the Lore Master shows them as the *Character arc*
+  section of the card. The beats can be reordered, and their titles and notes are written in
+  Spanish or English depending on the language of the application.
+- **The `@` shortcut in the scene editor.** Typing `@` in a scene now opens a list of the entities
+  of the Universe, with their type and category, so a character can be mentioned without leaving the
+  keyboard: the arrows move through the list and Enter or Tab inserts the mention. Escape closes it.
+  The list is drawn next to the cursor and its shortcuts are shown at the footer.
+- **Entity tags in the manuscript tree.** Every scene of the manuscript tree now carries the tags of
+  the entities that appear in it: one small coloured square per entity, coloured by its kind.
+  Hovering over a square says which entity it is, and no more than four tags are shown so that the
+  tree stays readable.
+
+### Changed
+
+- The Lore Master is fully translated now. Every string it shows —the tabs, the sections of the card,
+  the empty states and the footer— comes from the translation files, in Spanish and English.
+- The Lore Master finds the entities of a scene by name, so an entity shows up as soon as it is
+  written, whether it is a mention or plain text. The `@` shortcut is a quicker way of writing the
+  mention, not a condition for the panel to work.
 
 ### Fixed
 
