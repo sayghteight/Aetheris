@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.2] — December 13, 2026
+
+### Changed
+
+- The version is now **0.2.2** in `package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`,
+  `tauri.conf.json` and `src/utils/version.ts`.
+
+---
+
 ## [0.2.1] — December 7, 2026
 
 ### Added
