@@ -8,7 +8,7 @@
  * los cuatro runners, y ademas se puede probar en local sin bash.
  *
  * Variables de entorno:
- *   ETIQUETA        etiqueta que disparo la publicacion (app-v0.2.2)
+ *   ETIQUETA        etiqueta que disparo la publicacion (app-v0.2.3-beta.1)
  *   VERSION_MANUAL  version escrita a mano en la publicacion manual
  *   GITHUB_OUTPUT   fichero donde se escriben las salidas del paso
  */

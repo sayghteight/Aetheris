@@ -1,7 +1,7 @@
 name: 'publish'
 on:
-  # La publicacion la dispara la etiqueta: se sube `app-v0.2.2` y se construye
-  # esa version exacta. Un push a una rama ya no publica nada.
+  # La publicacion la dispara la etiqueta: se sube `app-v0.2.3-beta.1` y se
+  # construye esa version exacta. Un push a una rama ya no publica nada.
   push:
     tags:
       - 'app-v*'

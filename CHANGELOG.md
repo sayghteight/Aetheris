@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.3-beta.1] — December 15, 2026
+
+### Internal
+
+- The first beta of the 0.2.3, published from the `dev` branch. It carries the same features
+  as the 0.2.2 —metrics per novel and the update channels— with the version bumped so the
+  application offers it on the beta channel.
+- The version is now **0.2.3-beta.1** in `package.json`, `package-lock.json`, `Cargo.toml`,
+  `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
+
+---
+
 ## [0.2.2] — December 13, 2026
 
 ### Added
