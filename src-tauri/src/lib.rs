@@ -175,6 +175,9 @@ pub fn run() {
             // Métricas de escritura
             commands::get_writing_metrics,
             commands::set_daily_goal,
+            // Actualizaciones de la aplicación
+            commands::check_app_update,
+            commands::install_app_update,
             // Copias de seguridad
             commands::create_snapshot,
             commands::list_snapshots,

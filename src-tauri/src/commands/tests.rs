@@ -617,3 +617,89 @@ fn el_objetivo_diario_se_guarda_en_los_ajustes_de_la_novela() {    let root = st
 
     let _ = fs::remove_dir_all(&root);
 }
+
+// ─── Actualizaciones de la aplicación ─────────────────────────────────────────
+
+/// Release de GitHub para las pruebas del canal.
+fn release_de_prueba(etiqueta: &str, pre_release: bool) -> updater::GithubRelease {
+    updater::GithubRelease {
+        tag_name: etiqueta.to_string(),
+        prerelease: pre_release,
+        draft: false,
+        html_url: format!("https://github.com/sayghteight/Aetheris/releases/tag/{etiqueta}"),
+        published_at: Some("2026-12-13T10:00:00Z".to_string()),
+        body: Some("Notas de la version".to_string()),
+    }
+}
+
+#[test]
+fn cada_canal_elige_su_version() {
+    let releases = vec![
+        release_de_prueba("app-v0.2.3-beta.1", true),
+        release_de_prueba("app-v0.2.2", false),
+        release_de_prueba("app-v0.2.1", false),
+    ];
+
+    // El canal estable se queda con la ultima version que no es pre-release.
+    let estable = updater::pick_release(&releases, UpdateChannel::Stable).unwrap();
+    assert_eq!(estable.tag_name, "app-v0.2.2");
+
+    // El canal beta se queda con la ultima marcada como pre-release.
+    let beta = updater::pick_release(&releases, UpdateChannel::Beta).unwrap();
+    assert_eq!(beta.tag_name, "app-v0.2.3-beta.1");
+
+    // Sin pre-release publicadas no hay nada que instalar en el canal beta.
+    let solo_estables = vec![release_de_prueba("app-v0.2.2", false)];
+    assert!(updater::pick_release(&solo_estables, UpdateChannel::Beta).is_none());
+}
+
+#[test]
+fn los_borradores_no_se_cuentan_como_versiones() {
+    let mut borrador = release_de_prueba("app-v0.3.0", false);
+    borrador.draft = true;
+
+    let releases = vec![borrador, release_de_prueba("app-v0.2.2", false)];
+
+    let estable = updater::pick_release(&releases, UpdateChannel::Stable).unwrap();
+    assert_eq!(estable.tag_name, "app-v0.2.2");
+}
+
+#[test]
+fn la_etiqueta_de_la_release_da_la_version() {
+    assert_eq!(updater::version_from_tag("app-v0.2.2"), "0.2.2");
+    assert_eq!(updater::version_from_tag("app-v0.2.3-beta.1"), "0.2.3-beta.1");
+    assert_eq!(updater::version_from_tag("v1.0.0"), "1.0.0");
+    assert_eq!(updater::version_from_tag("0.2.2"), "0.2.2");
+}
+
+#[test]
+fn las_versions_se_comparan_como_semver() {
+    use std::cmp::Ordering;
+
+    // El nucleo manda sobre el prefijo.
+    assert_eq!(updater::compare_versions("0.2.3", "0.2.2"), Ordering::Greater);
+    assert_eq!(updater::compare_versions("0.2.2", "0.2.3"), Ordering::Less);
+    assert_eq!(updater::compare_versions("0.2.2", "0.2.2"), Ordering::Equal);
+
+    // Una beta de la version siguiente es mas nueva que la version instalada.
+    assert_eq!(
+        updater::compare_versions("0.2.3-beta.1", "0.2.2"),
+        Ordering::Greater
+    );
+
+    // Y mas nueva que la estable de su propia version.
+    assert_eq!(
+        updater::compare_versions("0.2.3-beta.1", "0.2.3"),
+        Ordering::Less
+    );
+
+    // Entre betas manda el numero de la iteracion.
+    assert_eq!(
+        updater::compare_versions("0.2.3-beta.2", "0.2.3-beta.1"),
+        Ordering::Greater
+    );
+    assert_eq!(
+        updater::compare_versions("0.2.3-beta.1", "0.2.3-beta.1"),
+        Ordering::Equal
+    );
+}

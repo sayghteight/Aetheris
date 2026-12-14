@@ -16,6 +16,7 @@ import {
 import { SHORTCUT_DEFINITIONS, useShortcutsStore } from '../../store/shortcutsStore';
 import { useEulaStore } from '../../store/eulaStore';
 import { ShortcutRecorder } from '../../components/ShortcutRecorder';
+import { UpdateSettingsSection } from './UpdateSettingsSection';
 import {
   X,
   Maximize2,
@@ -953,6 +954,11 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
               enabled={settings.confirmBeforeClose}
               onChange={(value) => updateSettings({ confirmBeforeClose: value })}
             />
+          </Section>
+
+          {/* ── Actualizaciones ── */}
+          <Section title={t('appSettings.updates')}>
+            <UpdateSettingsSection />
           </Section>
 
           {/* ── Datos ── */}

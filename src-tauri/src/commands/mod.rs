@@ -27,6 +27,7 @@ pub mod search;
 pub mod settings;
 pub mod timeline;
 pub mod universe;
+pub mod updater;
 
 // ── Imports comunes ──────────────────────────────────────────────────────────
 // Se re-exportan para que los submodulos los hereden con `use super::*;`.
@@ -61,6 +62,7 @@ pub use search::*;
 pub use settings::*;
 pub use timeline::*;
 pub use universe::*;
+pub use updater::*;
 
 #[cfg(test)]
 mod tests;

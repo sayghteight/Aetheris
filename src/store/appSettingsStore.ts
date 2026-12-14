@@ -6,6 +6,13 @@ export type AppTheme = 'midnight' | 'aurora' | 'noir' | 'light';
 export type EditorFontFamily = 'serif' | 'sans' | 'mono';
 /** Alineacion del parrafo en el editor. */
 export type EditorTextAlign = 'left' | 'justify' | 'center' | 'right';
+/**
+ * Canal por el que se buscan actualizaciones de la aplicacion.
+ *
+ * - `stable`: la ultima version publicada que no es una pre-release.
+ * - `beta`: la ultima version marcada como *Pre-release* en GitHub.
+ */
+export type UpdateChannel = 'stable' | 'beta';
 
 export interface AppSettings {
   /** Tema de la interfaz. */
@@ -60,6 +67,8 @@ export interface AppSettings {
   eulaAccepted: boolean;
   /** Version de la licencia de uso que se ha aceptado. */
   eulaAcceptedVersion: string;
+  /** Canal de actualizacion de la aplicacion: stable | beta */
+  updateChannel: UpdateChannel;
 }
 
 /** Clave dentro del almacen generico de la aplicacion (`{config}/app_settings.json`). */
@@ -92,6 +101,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   spellCheckUseUniverseNames: true,
   eulaAccepted: false,
   eulaAcceptedVersion: '',
+  updateChannel: 'stable',
 };
 
 interface AppSettingsState {

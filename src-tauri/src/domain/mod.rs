@@ -20,6 +20,7 @@ mod search;
 mod settings;
 mod timeline;
 mod universe;
+mod updater;
 
 pub use asset::ProjectAsset;
 pub use character::CharacterTrackingData;
@@ -38,3 +39,4 @@ pub use universe::{
     UniverseCategory, WikiBlock, WikiCategory, WikiData, WikiEntry, WikiEntryType,
     WikiEntryWithBlocks, WikiRelation,
 };
+pub use updater::{AppUpdateInfo, UpdateChannel, UpdateProgress};

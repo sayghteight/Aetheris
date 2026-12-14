@@ -35,6 +35,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shows how much of it today's words cover.
 - **The metrics can be exported.** The button next to the period downloads the whole daily history
   as a CSV file.
+- **Update channels in the application settings.** The **Updates** section of the application
+  settings (not the novel settings) lets you choose the channel the application looks for versions
+  in: **Stable**, which only takes the published releases that are not pre-releases, and **Beta**,
+  which takes the releases marked as *Pre-release* on GitHub. The section shows the version that is
+  installed, what the chosen channel has published, and installs it from there.
+- **The beta is announced from the stable channel.** While you are on the stable channel, the
+  settings warn you when there is a beta available and offer to move to the beta channel.
+- **The update notice follows the chosen channel.** The window that appears when the application
+  starts only offers the versions of the selected channel, and marks the pre-release ones as beta.
 
 ### Changed
 
@@ -65,6 +74,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writing: importing, merging, splitting or deleting a scene.
 - New regression tests: the words written in a day are recorded, the streak counts the days
   written in a row, and the daily goal is saved in the settings of the novel.
+- New commands: `check_app_update` and `install_app_update`. The versions published on each channel
+  are read from the GitHub releases API, and the installation goes through the Tauri updater with
+  the manifest (`latest.json`) of the exact release that is going to be installed, so the signature
+  is verified as usual. The logic lives in `src-tauri/src/commands/updater.rs` and the types in
+  `src-tauri/src/domain/updater.rs`.
+- The CI is triggered by the tag (`app-v0.2.2`) instead of by a push to a branch, and it
+  refuses to run if the tag does not match the version of the files. It publishes the release as
+  a *pre-release* when the version carries a suffix (`0.2.3-beta.1`), which is what turns it
+  into a beta version for the application.
 
 ---
 
