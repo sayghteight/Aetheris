@@ -62,6 +62,11 @@
     "refresh": "Refresh",
     "retry": "Retry",
     "empty": "The manuscript has no text to analyse yet.",
+    "tabs": {
+      "summary": "Summary",
+      "repetitions": "Repetitions",
+      "fillers": "Filler words"
+    },
     "times": {
       "one": "1 time",
       "many": "{{count}} times"

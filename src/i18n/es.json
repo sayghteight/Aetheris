@@ -62,6 +62,11 @@
     "refresh": "Actualizar",
     "retry": "Reintentar",
     "empty": "El manuscrito todavia no tiene texto que analizar.",
+    "tabs": {
+      "summary": "Resumen",
+      "repetitions": "Repeticiones",
+      "fillers": "Muletillas"
+    },
     "times": {
       "one": "1 vez",
       "many": "{{count}} veces"
