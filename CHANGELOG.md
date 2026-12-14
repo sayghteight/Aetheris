@@ -82,7 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The CI is triggered by the tag (`app-v0.2.2`) instead of by a push to a branch, and it
   refuses to run if the tag does not match the version of the files. It publishes the release as
   a *pre-release* when the version carries a suffix (`0.2.3-beta.1`), which is what turns it
-  into a beta version for the application.
+  into a beta version for the application. The notes of the release are the section of the
+  changelog that belongs to that version, so whoever updates reads the changes.
 
 ---
 

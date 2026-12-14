@@ -92,6 +92,35 @@ jobs:
             echo "::error::La version a publicar ($VERSION) no coincide con los ficheros: tauri.conf.json ($CONFIG), package.json ($PAQUETE), src/utils/version.ts ($TYPESCRIPT), Cargo.toml ($CRATE). Sube la version en todos antes de publicar."
             exit 1
           fi
+
+          # Las notas de la version son su apartado del changelog, para que las
+          # lean los que actualizan. En una beta, si no hay apartado propio, se
+          # usa el de la version sin sufijo.
+          extrae_notas() {
+            awk -v version="$1" '
+              /^## \[/ {
+                if (encontrado) exit
+                if (index($0, "[" version "]") > 0) { encontrado = 1; print; next }
+              }
+              /^---[[:space:]]*$/ { if (encontrado) exit }
+              encontrado { print }
+            ' CHANGELOG.md
+          }
+
+          extrae_notas "$VERSION" > notas.md
+          if [[ ! -s notas.md ]]; then
+            extrae_notas "${VERSION%%-*}" > notas.md
+          fi
+
+          if [[ -s notas.md ]]; then
+            {
+              echo "notes<<EOF_NOTAS"
+              cat notas.md
+              echo "EOF_NOTAS"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "notes=See the assets to download this version and install." >> "$GITHUB_OUTPUT"
+          fi
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -99,7 +128,10 @@ jobs:
         with:
           tagName: app-v${{ steps.version.outputs.version }}
           releaseName: 'Aetheria v${{ steps.version.outputs.version }}'
-          releaseBody: 'See the assets to download this version and install.'
+          releaseBody: ${{ steps.version.outputs.notes }}
           releaseDraft: true
           prerelease: ${{ steps.version.outputs.prerelease }}
+          # Los cuatro jobs compiten por crear el borrador de la release: con
+          # reintentos, el que llega segundo encuentra el que ya creo el otro.
+          retryAttempts: 2
           args: ${{ matrix.args }}
