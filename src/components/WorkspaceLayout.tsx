@@ -12,6 +12,7 @@ import {
   Sparkles,
   BarChart3,
   Calendar,
+  Feather,
   Settings,
   Compass,
   FileUp,
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 
 // Type for navigation views that can be opened as tabs
-type MainViewTabType = 'metrics' | 'manuscript' | 'universe' | 'timeline' | 'calendars' | 'settings' | 'about' | 'versioning' | 'import' | 'export' | 'character-tracking';
+type MainViewTabType = 'metrics' | 'style' | 'manuscript' | 'universe' | 'timeline' | 'calendars' | 'settings' | 'about' | 'versioning' | 'import' | 'export' | 'character-tracking';
 
 interface WorkspaceLayoutProps {
   children: React.ReactNode;
@@ -183,6 +184,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           <div className="flex flex-col gap-0.5 px-2">
             {([
               { view: 'metrics' as MainViewTabType, icon: BarChart3, labelKey: 'nav.metrics' },
+              { view: 'style' as MainViewTabType, icon: Feather, labelKey: 'nav.style' },
               { view: 'manuscript' as MainViewTabType, icon: BookOpen, labelKey: 'nav.manuscript' },
               { view: 'universe' as MainViewTabType, icon: Compass, labelKey: 'nav.universe' },
               { view: 'character-tracking' as MainViewTabType, icon: Users, labelKey: 'nav.characterTracking' },

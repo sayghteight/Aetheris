@@ -62,8 +62,25 @@ Export options include:
 - Include synopses and author notes
 - Select specific scenes or export everything
 
+### ✍️ Style Analysis
+Read how you write, scene by scene:
+- **Repeated Phrases** — the sentences that have been copied from one scene to another, and where they appear
+- **Filler Words** — the expressions that repeat without saying anything
+- **Repeated Words** — the word that piles up inside the same scene
+- **Manuscript Summary** — sentences, average sentence length, share of dialogue and adverbs
+
+### 📊 Metrics per Novel
+- **Writing dashboard** — words written, sessions, time spent and daily average, over 7, 30, 90 days or a year
+- **Writing calendar** — one column per week, in the style of GitHub, with the daily goal marked
+- **Breakdown** — by chapter and by scene, plus a CSV export of the whole history
+- **Daily goal** — stored with the settings of the novel
+
 ### 📥 Word Import
 Import existing `.docx` documents directly into your manuscript structure
+
+### 🔄 Update Channels
+- **Stable and Beta** — choose in the application settings which channel the application looks for versions in
+- **Beta releases** — the versions marked as *Pre-release* on GitHub, announced from the stable channel
 
 ### 🎨 Themes & Appearance
 Multiple themes to suit your preference:

@@ -45,6 +45,7 @@
   },
   "nav": {
     "metrics": "Metrics",
+    "style": "Style",
     "manuscript": "Manuscript",
     "universe": "Universe",
     "characterTracking": "Character Tracking",
@@ -54,6 +55,49 @@
     "export": "Export",
     "settings": "Settings",
     "about": "About"
+  },
+  "style": {
+    "title": "Manuscript style",
+    "subtitle": "Review how you write: what repeats and the words you use too much",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "empty": "The manuscript has no text to analyse yet.",
+    "times": {
+      "one": "1 time",
+      "many": "{{count}} times"
+    },
+    "scenes": {
+      "one": "1 scene",
+      "many": "{{count}} scenes"
+    },
+    "kpi": {
+      "words": "Words",
+      "sentences": "Sentences",
+      "sentenceLength": "Words per sentence",
+      "dialogue": "Dialogue",
+      "adverbs": "Adverbs"
+    },
+    "phrases": {
+      "title": "Repeated phrases",
+      "subtitle": "The same words again, in one or several scenes",
+      "empty": "No repeated phrases. Nicely written."
+    },
+    "fillers": {
+      "title": "Filler words",
+      "subtitle": "Words and expressions that repeat without saying anything",
+      "empty": "No filler words."
+    },
+    "repeatedWords": {
+      "title": "Words repeated in the same scene",
+      "subtitle": "The word that repeats the most inside each scene",
+      "untitled": "Untitled scene",
+      "empty": "No words repeat inside the same scene."
+    },
+    "topWords": {
+      "title": "Most used words",
+      "subtitle": "What repeats the most in the manuscript, without the words of the language",
+      "empty": "Not enough words yet."
+    }
   },
   "metrics": {
     "title": "Novel metrics",

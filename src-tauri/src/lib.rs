@@ -175,6 +175,8 @@ pub fn run() {
             // Métricas de escritura
             commands::get_writing_metrics,
             commands::set_daily_goal,
+            // Análisis de estilo del manuscrito
+            commands::get_style_report,
             // Actualizaciones de la aplicación
             commands::check_app_update,
             commands::install_app_update,

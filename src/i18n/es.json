@@ -45,6 +45,7 @@
   },
   "nav": {
     "metrics": "Métricas",
+    "style": "Estilo",
     "manuscript": "Manuscrito",
     "universe": "Universo",
     "characterTracking": "Seguimiento de Personajes",
@@ -54,6 +55,49 @@
     "export": "Exportar",
     "settings": "Configuración",
     "about": "Acerca de"
+  },
+  "style": {
+    "title": "Estilo del manuscrito",
+    "subtitle": "Revisa como escribes: lo que se repite y las palabras de mas",
+    "refresh": "Actualizar",
+    "retry": "Reintentar",
+    "empty": "El manuscrito todavia no tiene texto que analizar.",
+    "times": {
+      "one": "1 vez",
+      "many": "{{count}} veces"
+    },
+    "scenes": {
+      "one": "1 escena",
+      "many": "{{count}} escenas"
+    },
+    "kpi": {
+      "words": "Palabras",
+      "sentences": "Frases",
+      "sentenceLength": "Palabras por frase",
+      "dialogue": "Diálogo",
+      "adverbs": "Adverbios"
+    },
+    "phrases": {
+      "title": "Frases repetidas",
+      "subtitle": "Las mismas palabras otra vez, en una o varias escenas",
+      "empty": "No hay frases que se repitan. Bien escrito."
+    },
+    "fillers": {
+      "title": "Muletillas",
+      "subtitle": "Palabras y expresiones que se repiten sin decir nada",
+      "empty": "No hay muletillas."
+    },
+    "repeatedWords": {
+      "title": "Palabras repetidas en la misma escena",
+      "subtitle": "La palabra que mas se repite dentro de cada escena",
+      "untitled": "Escena sin titulo",
+      "empty": "No hay palabras que se repitan dentro de una misma escena."
+    },
+    "topWords": {
+      "title": "Palabras mas usadas",
+      "subtitle": "Lo que mas se repite en el manuscrito, sin las palabras de la lengua",
+      "empty": "Todavia no hay palabras suficientes."
+    }
   },
   "metrics": {
     "title": "Métricas de la novela",

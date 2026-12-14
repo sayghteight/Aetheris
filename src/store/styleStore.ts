@@ -1,0 +1,76 @@
+import { create } from 'zustand';
+import { invoke } from '@tauri-apps/api/core';
+
+/**
+ * Informe de estilo del manuscrito.
+ *
+ * El backend lee el texto plano de las escenas y devuelve lo que se repite:
+ * frases enteras, muletillas y palabras que se repiten dentro de la misma
+ * escena. Aqui solo vive el estado de lo que se muestra.
+ */
+
+/** Una frase del manuscrito que se repite. */
+export interface RepeatedPhrase {
+  phrase: string;
+  count: number;
+  scenes: string[];
+}
+
+/** Una muletilla: una palabra o expresión que se usa de mas. */
+export interface FillerWord {
+  word: string;
+  count: number;
+  scenes: number;
+}
+
+/** Una palabra que se repite dentro de la misma escena. */
+export interface RepeatedWord {
+  word: string;
+  count: number;
+  sceneId: string;
+  sceneTitle: string;
+}
+
+/** Una palabra y cuantas veces sale en el manuscrito. */
+export interface WordFrequency {
+  word: string;
+  count: number;
+}
+
+/** Todo lo que muestra la seccion de estilo. */
+export interface StyleReport {
+  totalWords: number;
+  totalSentences: number;
+  averageSentenceLength: number;
+  dialogueShare: number;
+  adverbCount: number;
+  sceneCount: number;
+  repeatedPhrases: RepeatedPhrase[];
+  fillerWords: FillerWord[];
+  repeatedWords: RepeatedWord[];
+  topWords: WordFrequency[];
+}
+
+interface StyleState {
+  report: StyleReport | null;
+  isLoading: boolean;
+  error: string | null;
+
+  fetchReport: () => Promise<void>;
+}
+
+export const useStyleStore = create<StyleState>((set) => ({
+  report: null,
+  isLoading: false,
+  error: null,
+
+  fetchReport: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const report = await invoke<StyleReport>('get_style_report');
+      set({ report, isLoading: false });
+    } catch (e: any) {
+      set({ error: e?.message || 'Error al analizar el manuscrito', isLoading: false });
+    }
+  },
+}));

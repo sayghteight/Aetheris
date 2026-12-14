@@ -9,10 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.3-beta.1] — December 15, 2026
 
-### Internal
+### Added
 
-- The first beta of the 0.2.3, published from the `dev` branch. It carries the same features
-  as the 0.2.2 —metrics per novel and the update channels— with the version bumped so the
+- **A section that reads how you write.** The new **Style** section, next to Metrics in the
+  sidebar of the novel, reads the text of every scene and tells you what repeats: the
+  phrases that have been copied from one scene to another, with the scenes where each one
+  appears; the filler words that say nothing without being noticed; and the words that pile
+  up inside the same scene.
+- **A summary of the manuscript.** The same section counts the sentences, the average
+  length of a sentence, the share of the text that is dialogue and the number of adverbs.
+- The analysis lives in the backend, over the plain text of the scenes, so it does not slow
+  down the editor and can be run again whenever the manuscript changes.
+
+### Changed
+
+- The first beta of the 0.2.3, published from the `dev` branch. It carries the metrics per
+  novel, the update channels and the new style section, with the version bumped so the
   application offers it on the beta channel.
 - The version is now **0.2.3-beta.1** in `package.json`, `package-lock.json`, `Cargo.toml`,
   `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
