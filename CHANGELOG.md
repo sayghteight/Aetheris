@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   up inside the same scene.
 - **A summary of the manuscript.** The same section counts the sentences, the average
   length of a sentence, the share of the text that is dialogue and the number of adverbs.
+- **Suggestions to change what repeats.** Every finding comes with alternatives the writer
+  can use: the filler words carry the expressions that could replace them, and the verbs
+  that count the story carry the verbs that usually take their place. The alternatives come
+  from a curated dictionary, not from a model, so they are candidates to choose from and
+  not rewrites of the sentence.
+- **The verbs that tell the story are counted on their own.** A manuscript can be free of
+  repeated phrases and still be monotonous because everything is told with *dijo* and
+  *miró*. The section lists those verbs, with how many times each one appears.
 - The analysis lives in the backend, over the plain text of the scenes, so it does not slow
   down the editor and can be run again whenever the manuscript changes.
 

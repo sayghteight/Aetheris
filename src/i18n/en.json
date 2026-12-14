@@ -62,6 +62,7 @@
     "refresh": "Refresh",
     "retry": "Retry",
     "empty": "The manuscript has no text to analyse yet.",
+    "suggestions": "Alternatives",
     "tabs": {
       "summary": "Summary",
       "repetitions": "Repetitions",
@@ -81,6 +82,11 @@
       "sentenceLength": "Words per sentence",
       "dialogue": "Dialogue",
       "adverbs": "Adverbs"
+    },
+    "narration": {
+      "title": "Repeated narration verbs",
+      "subtitle": "The verbs that tell the story over and over. Each one comes with alternatives to vary the text",
+      "empty": "No repeated narration verbs."
     },
     "phrases": {
       "title": "Repeated phrases",

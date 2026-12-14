@@ -21,6 +21,8 @@ export interface FillerWord {
   word: string;
   count: number;
   scenes: number;
+  /** Expresiones que podrian ocuparle el lugar, cuando las hay. */
+  suggestions: string[];
 }
 
 /** Una palabra que se repite dentro de la misma escena. */
@@ -29,6 +31,16 @@ export interface RepeatedWord {
   count: number;
   sceneId: string;
   sceneTitle: string;
+  /** Palabras que podrian ocupar su lugar, cuando las hay. */
+  suggestions: string[];
+}
+
+/** Un verbo de narracion que se repite en todo el manuscrito. */
+export interface NarrationVerb {
+  verb: string;
+  count: number;
+  /** Verbos que podrian ocuparle el lugar. */
+  suggestions: string[];
 }
 
 /** Una palabra y cuantas veces sale en el manuscrito. */
@@ -48,6 +60,7 @@ export interface StyleReport {
   repeatedPhrases: RepeatedPhrase[];
   fillerWords: FillerWord[];
   repeatedWords: RepeatedWord[];
+  narrationVerbs: NarrationVerb[];
   topWords: WordFrequency[];
 }
 

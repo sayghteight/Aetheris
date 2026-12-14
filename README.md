@@ -67,6 +67,8 @@ Read how you write, scene by scene:
 - **Repeated Phrases** — the sentences that have been copied from one scene to another, and where they appear
 - **Filler Words** — the expressions that repeat without saying anything
 - **Repeated Words** — the word that piles up inside the same scene
+- **Narration Verbs** — the verbs that tell the story over and over (*said*, *looked*…), with alternatives
+- **Suggestions** — alternatives for the filler words and the verbs, from a curated dictionary
 - **Manuscript Summary** — sentences, average sentence length, share of dialogue and adverbs
 
 ### 📊 Metrics per Novel

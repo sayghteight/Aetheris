@@ -62,6 +62,7 @@
     "refresh": "Actualizar",
     "retry": "Reintentar",
     "empty": "El manuscrito todavia no tiene texto que analizar.",
+    "suggestions": "Alternativas",
     "tabs": {
       "summary": "Resumen",
       "repetitions": "Repeticiones",
@@ -81,6 +82,11 @@
       "sentenceLength": "Palabras por frase",
       "dialogue": "Diálogo",
       "adverbs": "Adverbios"
+    },
+    "narration": {
+      "title": "Verbos de narración repetidos",
+      "subtitle": "Los verbos que cuentan la historia una y otra vez. Cada uno lleva alternativas para variar el texto",
+      "empty": "No hay verbos de narración repetidos."
     },
     "phrases": {
       "title": "Frases repetidas",

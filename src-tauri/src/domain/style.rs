@@ -35,6 +35,8 @@ pub struct FillerWord {
     pub count: usize,
     /// En cuantas escenas sale.
     pub scenes: usize,
+    /// Expresiones que podrian ocuparle el lugar, cuando las hay.
+    pub suggestions: Vec<String>,
 }
 
 /// Una palabra que se repite dentro de la misma escena.
@@ -46,6 +48,24 @@ pub struct RepeatedWord {
     pub count: usize,
     pub scene_id: String,
     pub scene_title: String,
+    /// Palabras que podrian ocupar su lugar, cuando las hay.
+    pub suggestions: Vec<String>,
+}
+
+/// Un verbo de narracion que se repite en el manuscrito.
+///
+/// El escritor cuenta la historia con estos verbos: si salen todos los dias,
+/// la prosa se vuelve monotona. Cada uno lleva las alternativas que suelen
+/// usarse en su lugar.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct NarrationVerb {
+    /// El verbo, como aparece en el manuscrito.
+    pub verb: String,
+    /// Cuantas veces sale en todo el manuscrito.
+    pub count: usize,
+    /// Verbos que podrian ocuparse su lugar.
+    pub suggestions: Vec<String>,
 }
 
 /// Una palabra y cuantas veces sale en el manuscrito.
@@ -78,6 +98,8 @@ pub struct StyleReport {
     pub filler_words: Vec<FillerWord>,
     /// Palabras que se repiten dentro de una misma escena.
     pub repeated_words: Vec<RepeatedWord>,
+    /// Verbos de narracion que se repiten en todo el manuscrito.
+    pub narration_verbs: Vec<NarrationVerb>,
     /// Palabras mas usadas del manuscrito, sin las funcionales.
     pub top_words: Vec<WordFrequency>,
 }
@@ -129,7 +151,7 @@ const STOP_WORDS: &[&str] = &[
     "otro", "otras", "otra", "el", "tanto", "esa", "estos", "mucho", "quienes", "nada",
     "muchos", "cual", "poco", "ella", "estar", "estas", "algunas", "algo", "nosotros", "mis",
     "tu", "tus", "usted", "ustedes", "aquel", "aquella", "aquellos", "sino", "hacia", "tras",
-    "durante", "mediante", "segun", "casi", "bastante", "pues", "quedo", "hizo", "dijo",
+    "durante", "mediante", "segun", "casi", "bastante", "pues",
     // ingles
     "the", "a", "an", "and", "or", "but", "if", "of", "at", "by", "for", "with", "about",
     "against", "between", "into", "through", "during", "before", "after", "above", "below", "to",
@@ -211,6 +233,133 @@ const NOT_ADVERBS: &[&str] = &[
     "lively", "elderly", "lonely", "assembly", "supply", "apply", "reply", "ally", "jelly",
 ];
 
+/// Alternativas para cada muletilla.
+///
+/// Son candidatas, no certezas: dependen del registro y de la frase donde
+/// caen, asi que el escritor es quien decide. Se comparan sin tildes.
+const FILLER_ALTERNATIVES: &[(&str, &[&str])] = &[
+    // espanol
+    ("un poco", &["apenas", "levemente", "un tanto", "algo"]),
+    ("de repente", &["de golpe", "sin aviso", "de improviso", "de pronto"]),
+    ("de pronto", &["de golpe", "sin aviso", "de improviso", "de repente"]),
+    ("de hecho", &["en realidad", "ciudadamente", "en efecto"]),
+    ("de alguna manera", &["de alguna forma", "de un modo u otro", "como fuera"]),
+    ("de alguna forma", &["de alguna manera", "de un modo u otro", "como fuera"]),
+    ("del tiempo", &["entretanto", "mientras tanto", "en el entretanto"]),
+    ("a la vez", &["al mismo tiempo", "a un tiempo", "juntas"]),
+    ("al final", &["al cabo", "con el tiempo", "a la postre"]),
+    ("por fin", &["al fin", "por fin", "llegando a ser"]),
+    ("por supuesto", &["naturalmente", "como es lógico", "evidentemente"]),
+    ("sin embargo", &["no obstante", "aun así", "con todo"]),
+    ("en efecto", &["en realidad", "de hecho", "ciudadamente"]),
+    ("en el fondo", &["en el fondo de cuentas", "a la larga", "con el tiempo"]),
+    ("mas o menos", &["aproximadamente", "del orden de", "alrededor de"]),
+    ("tal vez", &["quizás", "a lo mejor", "posiblemente"]),
+    ("quizas", &["tal vez", "a lo mejor", "posiblemente"]),
+    ("un momento", &["un instante", "un segundo", "un rato"]),
+    ("un rato", &["un momento", "un rato largo", "un buen rato"]),
+    ("apenas", &["casi", "difícilmente", "a duras penas"]),
+    ("realmente", &["de verdad", "ciudadamente", "en serio"]),
+    ("entonces", &["así", "en aquel momento", "acto seguido"]),
+    ("así", &["de ese modo", "de aquella manera", "de tal manera"]),
+    ("solo", &["únicamente", "solamente", "meramente"]),
+    ("solamente", &["únicamente", "solo", "meramente"]),
+    ("unicamente", &["solo", "solamente", "meramente"]),
+    ("bastante", &["muy", "de sobra", "en demasia"]),
+    ("muy", &["bastante", "en extremo", "de lo más"]),
+    ("más", &["aún más", "en mayor medida", "más todavía"]),
+    ("ya", &["entonces", "para entonces", "en aquel momento"]),
+    ("cosa", &["asunto", "elemento", "detalle"]),
+    ("cosas", &["asuntos", "elementos", "detalles"]),
+    ("tipo", &["clase de", "semejante a", "parecido a"]),
+    ("así que", &["por lo tanto", "de modo que", "y entonces"]),
+    // ingles
+    ("just", &["simply", "only", "merely"]),
+    ("really", &["truly", "genuinely", "indeed"]),
+    ("very", &["extremely", "rather", "deeply"]),
+    ("quite", &["rather", "fairly", "pretty"]),
+    ("actually", &["in fact", "to be honest", "in reality"]),
+    ("suddenly", &["without warning", "all of a sudden", "abruptly"]),
+    ("somehow", &["in some way", "for some reason", "one way or another"]),
+    ("somewhat", &["a little", "rather", "fairly"]),
+    ("kind of", &["a bit", "somewhat", "rather"]),
+    ("sort of", &["a bit", "somewhat", "rather"]),
+    ("a bit", &["slightly", "somewhat", "a little"]),
+    ("in fact", &["actually", "indeed", "as a matter of fact"]),
+    ("of course", &["naturally", "as you might expect", "certainly"]),
+    ("at the same time", &["meanwhile", "at once", "simultaneously"]),
+    ("literally", &["exactly", "precisely", "in fact"]),
+    ("basically", &["essentially", "in short", "more or less"]),
+    ("essentially", &["basically", "in effect", "for the most part"]),
+];
+
+/// Verbos de narracion que se repiten, con las alternativas que suelen usarse
+/// en su lugar.
+///
+/// Estos verbos son los que cuentan la historia: si el manuscrito esta lleno de
+/// `dijo` y `miro`, la prosa se vuelve plana aunque no haya ninguna frase
+/// repetida.
+const NARRATION_VERBS: &[(&str, &[&str])] = &[
+    // espanol
+    ("dijo", &["respondió", "añadió", "replicó", "murmuró", "exclamó", "insistió"]),
+    ("murmuró", &["susurró", "cuchicheó", "habló bajo"]),
+    ("susurró", &["murmuró", "cuchicheó", "habló bajo"]),
+    ("habló", &["dialogó", "tomó la palabra", "se dirigió a"]),
+    ("miró", &["observó", "contempló", "reparó en", "fijó la vista"]),
+    ("observó", &["contempló", "vio", "reparó en"]),
+    ("vio", &["observó", "contempló", "percibió"]),
+    ("caminó", &["avanzó", "anduvo", "recorrió", "siguió adelante"]),
+    ("corrió", &["se precipitó", "salió disparada", "aceleró el paso"]),
+    ("abrió", &["empujó", "levantó", "despachó"]),
+    ("cerró", &["tapó", "selló", "echó el cerrojo"]),
+    ("volvió", &["regresó", "retrocedió", "se giró"]),
+    ("salió", &["se marchó", "partió", "cruzó la puerta"]),
+    ("entró", &["pasó", "se coló", "apareció"]),
+    ("tomó", &["cogió", "agarró", "alcanzó"]),
+    ("pensó", &["razonó", "se dijo", "reflexionó"]),
+    ("supo", &["lo supo", "se cercioró", "lo entendió"]),
+    ("quiso", &["intentó", "decidió", "se atrevió"]),
+    ("sintió", &["percibió", "notó", "le embargó"]),
+    ("lloró", &["se echó a llorar", "se le saltaron las lágrimas"]),
+    ("gritó", &["aulló", "bramó", "chilló"]),
+    ("esperó", &["se quedó", "aguardó", "hizo tiempo"]),
+    ("buscó", &["registró", "indagó", "rastreó"]),
+    ("encontró", &["halló", "topó con", "se topó con"]),
+    ("dejó", &["soltó", "abandonó", "plantó"]),
+    ("oyó", &["escuchó", "percibió", "le llegó"]),
+    ("preguntó", &["inquirió", "consultó", "interrogó"]),
+    ("llegó", &["alcanzó", "se plantó en", "hizo punta en"]),
+    // ingles
+    ("said", &["replied", "answered", "added", "murmured", "shouted"]),
+    ("looked", &["watched", "glanced", "observed", "studied"]),
+    ("watched", &["observed", "followed", "regarded"]),
+    ("walked", &["trudged", "wandered", "strolled", "headed"]),
+    ("went", &["headed", "set off", "departed", "moved"]),
+    ("turned", &["pivoted", "swivelled", "veered"]),
+    ("opened", &["pushed open", "unsealed", "swung open"]),
+    ("closed", &["shut", "sealed", "latched"]),
+    ("came", &["arrived", "approached", "drew near"]),
+    ("left", &["departed", "walked away", "quit"]),
+    ("took", &["grabbed", "seized", "picked up"]),
+    ("thought", &["considered", "mused", "reflected"]),
+    ("knew", &["realised", "understood", "grasped"]),
+    ("wanted", &["longed for", "wished", "yearned"]),
+    ("felt", &["sensed", "noticed", "experienced"]),
+    ("laughed", &["chuckled", "snorted", "cackled"]),
+    ("cried", &["wept", "sobbed", "teared up"]),
+    ("shouted", &["yelled", "bellowed", "hollered"]),
+    ("whispered", &["murmured", "breathed", "hushed"]),
+    ("waited", &["lingered", "tarried", "stalled"]),
+    ("heard", &["caught", "made out", "listened to"]),
+    ("saw", &["spotted", "made out", "glimpsed"]),
+    ("found", &["discovered", "came across", "uncovered"]),
+    ("asked", &["inquired", "questioned", "enquired"]),
+    ("answered", &["replied", "responded", "retorted"]),
+];
+
+/// Veces que tiene que salir un verbo de narracion para entrar en el informe.
+const MIN_NARRATION_COUNT: usize = 5;
+
 // ─── Analisis ─────────────────────────────────────────────────────────────────
 
 /// Separa el texto en palabras, conservando el caso original.
@@ -273,6 +422,28 @@ fn is_adverb(word: &str) -> bool {
     }
 
     false
+}
+
+/// Alternativas que suelen usarse en lugar de una muletilla.
+fn filler_suggestions(word: &str) -> Vec<String> {
+    let key = sin_tildes(word);
+
+    FILLER_ALTERNATIVES
+        .iter()
+        .find(|(name, _)| sin_tildes(name) == key)
+        .map(|(_, alternatives)| alternatives.iter().map(|alt| alt.to_string()).collect())
+        .unwrap_or_default()
+}
+
+/// Alternativas que suelen usarse en lugar de un verbo de narracion.
+fn narration_suggestions(word: &str) -> Vec<String> {
+    let key = sin_tildes(word);
+
+    NARRATION_VERBS
+        .iter()
+        .find(|(name, _)| sin_tildes(name) == key)
+        .map(|(_, alternatives)| alternatives.iter().map(|alt| alt.to_string()).collect())
+        .unwrap_or_default()
 }
 
 /// Cuenta las oraciones del texto.
@@ -394,6 +565,7 @@ pub fn analyze_scenes(scenes: &[SceneText]) -> StyleReport {
                     count: *count,
                     scene_id: scene.id.clone(),
                     scene_title: scene.title.clone(),
+                    suggestions: narration_suggestions(word),
                 });
             }
         }
@@ -503,6 +675,7 @@ pub fn analyze_scenes(scenes: &[SceneText]) -> StyleReport {
     let mut fillers: Vec<FillerWord> = filler_hits
         .into_iter()
         .map(|(word, (count, scenes))| FillerWord {
+            suggestions: filler_suggestions(&word),
             word,
             count,
             scenes: scenes.len(),
@@ -524,6 +697,32 @@ pub fn analyze_scenes(scenes: &[SceneText]) -> StyleReport {
     });
     repeated_words.truncate(MAX_REPEATED_WORDS);
     report.repeated_words = repeated_words;
+
+    // Verbos de narracion: los que cuentan la historia una y otra vez. Se
+    // cuentan en todo el manuscrito, no por escena, porque lo que molesta es
+    // el mismo verbo repetido de capitulo en capitulo.
+    let mut narration: Vec<NarrationVerb> = NARRATION_VERBS
+        .iter()
+        .filter_map(|(verb, alternatives)| {
+            let count = global_counts.get(&sin_tildes(verb)).copied().unwrap_or(0);
+
+            if count < MIN_NARRATION_COUNT {
+                return None;
+            }
+
+            Some(NarrationVerb {
+                verb: verb.to_string(),
+                count,
+                suggestions: alternatives.iter().map(|alt| alt.to_string()).collect(),
+            })
+        })
+        .collect();
+    narration.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| a.verb.cmp(&b.verb))
+    });
+    report.narration_verbs = narration;
 
     // Palabras mas usadas, sin las palabras de la lengua.
     let mut top: Vec<WordFrequency> = global_counts
@@ -703,5 +902,65 @@ mod tests {
         assert_eq!(informe.total_sentences, 0);
         assert_eq!(informe.average_sentence_length, 0.0);
         assert!(informe.repeated_phrases.is_empty());
+    }
+
+    #[test]
+    fn las_muletillas_traen_alternativas() {
+        let escenas = vec![escena("s1", "Uno", "un poco de ruido y un poco mas")];
+
+        let informe = analyze_scenes(&escenas);
+        let muletilla = informe.filler_words.iter().find(|f| f.word == "un poco");
+
+        assert!(muletilla.is_some());
+        let sugerencias = &muletilla.unwrap().suggestions;
+        assert!(sugerencias.contains(&"apenas".to_string()));
+        assert!(sugerencias.contains(&"levemente".to_string()));
+    }
+
+    #[test]
+    fn una_palabra_repetida_sin_alternativas_no_inventa_ninguna() {
+        let escenas = vec![escena("s1", "Uno", "casa casa casa casa")];
+
+        let informe = analyze_scenes(&escenas);
+        let palabra = informe.repeated_words.iter().find(|w| w.word == "casa");
+
+        assert!(palabra.is_some());
+        assert!(palabra.unwrap().suggestions.is_empty());
+    }
+
+    #[test]
+    fn los_verbos_de_narracion_repetidos_se_detectan() {
+        let escenas = vec![escena(
+            "s1",
+            "Uno",
+            "dijo. dijo. dijo. dijo. dijo. dijo.",
+        )];
+
+        let informe = analyze_scenes(&escenas);
+        let verbo = informe.narration_verbs.iter().find(|v| v.verb == "dijo");
+
+        assert!(verbo.is_some());
+        assert_eq!(verbo.unwrap().count, 6);
+        assert!(verbo.unwrap().suggestions.contains(&"respondió".to_string()));
+    }
+
+    #[test]
+    fn un_verbio_de_narracion_que_no_se_repite_no_sale() {
+        let escenas = vec![escena("s1", "Uno", "dijo una vez y nada mas.")];
+
+        let informe = analyze_scenes(&escenas);
+
+        assert!(informe.narration_verbs.is_empty());
+    }
+
+    #[test]
+    fn las_palabras_repetidas_de_un_verbo_traen_alternativas() {
+        let escenas = vec![escena("s1", "Uno", "dijo, dijo, dijo, dijo.")];
+
+        let informe = analyze_scenes(&escenas);
+        let palabra = informe.repeated_words.iter().find(|w| w.word == "dijo");
+
+        assert!(palabra.is_some());
+        assert!(!palabra.unwrap().suggestions.is_empty());
     }
 }

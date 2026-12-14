@@ -5,6 +5,7 @@ import {
   Gauge,
   ListOrdered,
   MessageSquare,
+  PenLine,
   RefreshCw,
   Repeat,
   Type,
@@ -15,6 +16,24 @@ import { useStyleStore } from '../../store/styleStore';
 
 /** Las tres cosas en las que se puede mirar el estilo del manuscrito. */
 type StyleTab = 'summary' | 'repetitions' | 'fillers';
+
+/**
+ * Las alternativas que propone el backend para una palabra o una muletilla.
+ *
+ * No son certezas: dependen del registro y de la frase donde caen, asi que
+ * son candidatas para que el escritor elija.
+ */
+const Alternativas: React.FC<{ items: string[] }> = ({ items }) => {
+  const { t } = useI18n();
+
+  if (items.length === 0) return null;
+
+  return (
+    <span className="text-[11px] text-[var(--color-text-muted)]">
+      {t('style.suggestions')}: {items.join(' · ')}
+    </span>
+  );
+};
 
 /**
  * Sección de estilo del manuscrito.
@@ -71,6 +90,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
 
   const maxFiller = Math.max(1, ...(report?.fillerWords ?? []).map((filler) => filler.count));
   const maxPhrase = Math.max(1, ...(report?.repeatedPhrases ?? []).map((phrase) => phrase.count));
+  const maxNarration = Math.max(1, ...(report?.narrationVerbs ?? []).map((verb) => verb.count));
 
   if (isLoading && !report) {
     return (
@@ -277,6 +297,55 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
               <div className="space-y-6">
                 <section className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-6">
                   <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0">
+                      <PenLine className="w-4 h-4 text-amber-400" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
+                        {t('style.narration.title')}
+                      </h2>
+                      <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
+                        {t('style.narration.subtitle')}
+                      </p>
+                    </div>
+                  </div>
+
+                  {report.narrationVerbs.length === 0 ? (
+                    <p className="text-xs text-[var(--color-text-muted)] mt-5">
+                      {t('style.narration.empty')}
+                    </p>
+                  ) : (
+                    <ul className="mt-5 space-y-3">
+                      {report.narrationVerbs.map((item) => (
+                        <li
+                          key={item.verb}
+                          className="bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-xl px-4 py-3.5"
+                        >
+                          <div className="flex items-center gap-4">
+                            <span className="text-sm font-medium text-[var(--color-text-primary)] w-28 shrink-0 truncate">
+                              {item.verb}
+                            </span>
+                            <div className="flex-1 h-2 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400"
+                                style={{ width: `${(item.count / maxNarration) * 100}%` }}
+                              />
+                            </div>
+                            <span className="text-[11px] text-[var(--color-text-secondary)] w-24 text-right shrink-0">
+                              {times(item.count)}
+                            </span>
+                          </div>
+                          <div className="mt-2 pl-28">
+                            <Alternativas items={item.suggestions} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                <section className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-6">
+                  <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-xl bg-rose-500/15 flex items-center justify-center shrink-0">
                       <Repeat className="w-4 h-4 text-rose-400" />
                     </div>
@@ -358,14 +427,14 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                           <p className="text-xs font-semibold text-[var(--color-text-primary)] truncate">
                             {group.title || t('style.repeatedWords.untitled')}
                           </p>
-                          <div className="flex flex-wrap gap-2 mt-3">
+                          <div className="flex flex-wrap gap-3 mt-3">
                             {group.words.map((item) => (
-                              <span
-                                key={item.word}
-                                className="text-[11px] px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 font-medium"
-                              >
-                                {item.word} · {item.count}
-                              </span>
+                              <div key={item.word} className="flex flex-col gap-1">
+                                <span className="text-[11px] px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 font-medium self-start">
+                                  {item.word} · {item.count}
+                                </span>
+                                <Alternativas items={item.suggestions} />
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -398,22 +467,29 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                 ) : (
                   <ul className="mt-5 space-y-3">
                     {report.fillerWords.map((filler) => (
-                      <li key={filler.word} className="flex items-center gap-4">
-                        <span className="text-sm text-[var(--color-text-primary)] w-40 shrink-0 truncate">
-                          {filler.word}
-                        </span>
-                        <div className="flex-1 h-2 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400"
-                            style={{ width: `${(filler.count / maxFiller) * 100}%` }}
-                          />
+                      <li key={filler.word}>
+                        <div className="flex items-center gap-4">
+                          <span className="text-sm text-[var(--color-text-primary)] w-40 shrink-0 truncate">
+                            {filler.word}
+                          </span>
+                          <div className="flex-1 h-2 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400"
+                              style={{ width: `${(filler.count / maxFiller) * 100}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] text-[var(--color-text-secondary)] w-24 text-right shrink-0">
+                            {times(filler.count)}
+                          </span>
+                          <span className="text-[10px] text-[var(--color-text-muted)] w-28 text-right shrink-0 hidden sm:block">
+                            {scenes(filler.scenes)}
+                          </span>
                         </div>
-                        <span className="text-[11px] text-[var(--color-text-secondary)] w-24 text-right shrink-0">
-                          {times(filler.count)}
-                        </span>
-                        <span className="text-[10px] text-[var(--color-text-muted)] w-28 text-right shrink-0 hidden sm:block">
-                          {scenes(filler.scenes)}
-                        </span>
+                        {filler.suggestions.length > 0 && (
+                          <div className="mt-1.5 pl-44">
+                            <Alternativas items={filler.suggestions} />
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -35,10 +35,7 @@ pub use project::{ProjectMetadata, ProjectProgress, ProjectSettings, RecentProje
 pub use scene::{SceneRevision, SceneRevisionMeta};
 pub use search::SearchResult;
 pub use settings::{AppSettings, TabState, WorkspaceState};
-pub use style::{
-    analyze_scenes, count_sentences, tokenize, FillerWord, RepeatedPhrase, RepeatedWord, SceneText,
-    StyleReport, WordFrequency,
-};
+pub use style::{analyze_scenes, SceneText, StyleReport};
 pub use timeline::{CustomCalendar, TimelineEvent};
 pub use universe::{
     UniverseCategory, WikiBlock, WikiCategory, WikiData, WikiEntry, WikiEntryType,
