@@ -193,8 +193,10 @@ The built executables will be in `src-tauri/target/release/` (or `debug/` for de
 |---|---|
 | `main` | The trunk. Everything that is already published. |
 | `dev` | The work of the next version. Beta releases are cut from here. |
-| `release` | The last stable release. It is only moved when a stable version goes out. |
 | `0.2.2`, `0.2.1`… | One branch per published version, kept as a snapshot of that release. |
+
+There is no branch that triggers a publication: releases go out by tag, and
+the tag keeps the history of every published version.
 
 ### Publishing a release
 
