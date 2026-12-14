@@ -13,6 +13,7 @@ mod character;
 mod dictionary;
 mod lore;
 mod manuscript;
+mod metrics;
 mod project;
 mod scene;
 mod search;
@@ -27,6 +28,7 @@ pub use lore::{
     EntityAppearance, LoreAppearances, LoreEntity, LoreForScene, LoreRelation, SceneEntity,
 };
 pub use manuscript::{ChapterInfo, ManuscriptNode, SceneInfo};
+pub use metrics::{ChapterStat, DailyStat, SceneStat, WritingMetrics};
 pub use project::{ProjectMetadata, ProjectProgress, ProjectSettings, RecentProject};
 pub use scene::{SceneRevision, SceneRevisionMeta};
 pub use search::SearchResult;

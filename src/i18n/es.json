@@ -44,6 +44,7 @@
     "selectGenre": "Seleccionar..."
   },
   "nav": {
+    "metrics": "Métricas",
     "manuscript": "Manuscrito",
     "universe": "Universo",
     "characterTracking": "Seguimiento de Personajes",
@@ -53,6 +54,110 @@
     "export": "Exportar",
     "settings": "Configuración",
     "about": "Acerca de"
+  },
+  "metrics": {
+    "title": "Métricas de la novela",
+    "subtitle": "Analiza el rendimiento y el progreso de tu obra",
+    "refresh": "Actualizar",
+    "retry": "Reintentar",
+    "totalWords": "Palabras del manuscrito",
+    "structure": "{{chapters}} capítulos · {{scenes}} escenas",
+    "words": "palabras",
+    "export": "Exportar las métricas en CSV",
+    "windows": {
+      "today": "Hoy",
+      "7d": "7 días",
+      "14d": "14 días",
+      "30d": "30 días"
+    },
+    "period": {
+      "7d": "Últimos 7 días",
+      "30d": "Últimos 30 días",
+      "90d": "Últimos 90 días",
+      "1y": "Último año",
+      "short": {
+        "7d": "7D",
+        "30d": "30D",
+        "90d": "90D",
+        "1y": "1A"
+      }
+    },
+    "kpi": {
+      "words": "Palabras escritas",
+      "sessions": "Sesiones de escritura",
+      "time": "Tiempo de escritura",
+      "average": "Media diaria"
+    },
+    "delta": {
+      "new": "nuevo",
+      "same": "sin cambios"
+    },
+    "goal": {
+      "title": "Objetivo diario",
+      "subtitle": "Mantén el ritmo para alcanzar tus metas",
+      "edit": "Cambiar el objetivo diario"
+    },
+    "streakChip": "Racha: {{count}} días",
+    "streak": {
+      "current": "Racha actual",
+      "best": "Mejor racha",
+      "daysWritten": "Días escritos",
+      "average": "Media por día",
+      "sessions": "Sesiones",
+      "time": "Tiempo escrito"
+    },
+    "units": {
+      "minutes": "{{count}} min",
+      "hours": "{{count}} h",
+      "hoursMinutes": "{{count}} h {{minutes}} min"
+    },
+    "calendar": {
+      "title": "Calendario de escritura",
+      "wordsWritten": "{{count}} palabras",
+      "noWords": "Sin palabras escritas",
+      "estimated": "estimado",
+      "estimatedNote": "Los días anteriores a la versión 0.2.2 se han estimado a partir de las revisiones guardadas.",
+      "weekAxis": "Semana",
+      "legendWords": "Palabras",
+      "legendGoal": "Meta diaria",
+      "less": "Menos",
+      "more": "Más"
+    },
+    "insights": {
+      "title": "Insights clave",
+      "more": "Ver más →",
+      "less": "Ver menos",
+      "goalTitle": "¡Excelente progreso!",
+      "goalBody": "Has superado tu objetivo diario por {{count}} días consecutivos.",
+      "goalTitleEmpty": "Tu objetivo diario está al alcance",
+      "goalBodyEmpty": "Todavía no has superado el objetivo ningún día seguido. Empieza hoy.",
+      "timeTitle": "Tu escritura ha variado un {{percent}}%",
+      "timeTitleUp": "Tu escritura ha aumentado un {{percent}}%",
+      "timeTitleDown": "Tu escritura ha bajado un {{percent}}%",
+      "timeTitleNew": "Tu primera semana con datos",
+      "timeBody": "Comparado con el periodo anterior.",
+      "streakTitle": "Mantienes una racha de {{count}} días",
+      "streakBody": "Tu mejor racha ha sido de {{count}} días seguidos.",
+      "wordsTitle": "Has escrito {{count}} palabras",
+      "wordsBody": "Repartidas en {{count}} días de escritura.",
+      "bestTitle": "Tu mejor día: {{count}} palabras",
+      "bestTitleEmpty": "Todavía no hay un mejor día",
+      "bestBody": "El día que más escribiste en el periodo."
+    },
+    "chapters": {
+      "title": "Por capítulo",
+      "empty": "Todavía no hay capítulos.",
+      "scene": "escena",
+      "scenes": "escenas",
+      "last30": "en 30 días",
+      "details": "Ver detalles →"
+    },
+    "scenes": {
+      "title": "Escenas más largas",
+      "empty": "Todavía no hay texto escrito.",
+      "untitled": "Escena sin título",
+      "all": "Ver todas →"
+    }
   },
   "genres": {
     "Fantasy": "Fantasía",
@@ -387,6 +492,9 @@
     "blocks": {
       "noData": "Sin datos",
       "table": "Tabla",
+      "list": "Lista",
+      "gallery": "Galería",
+      "divider": "Separador",
       "noContent": "Sin contenido",
       "noLinks": "Sin enlaces",
       "relatedLinks": "Enlaces relacionados",

@@ -95,6 +95,23 @@ pub fn save_scene_content(
 ) -> Result<(), String> {
     let normalized_text = normalize_scene_text(content, plain_text);
 
+    // Las estadisticas del proyecto tienen que existir ANTES de guardar el
+    // texto: su total de palabras es la linea base sobre la que se calcula la
+    // diferencia de este guardado.
+    let _ = ensure_project_stats(conn);
+
+    // Palabras que tenía la escena antes de este guardado: la diferencia es
+    // lo que se ha escrito (o borrado) en esta sesión, y es lo que alimenta las
+    // métricas del día.
+    let previous_words: i64 = conn
+        .query_row(
+            "SELECT COALESCE(plain_text, '') FROM scene_contents WHERE node_id = ?1 LIMIT 1;",
+            [node_id],
+            |row| row.get::<_, String>(0),
+        )
+        .map(|text| count_words(&text))
+        .unwrap_or(0);
+
     // Store raw editor content in `content` and normalized plain text in `plain_text`.
     conn.execute(
         "INSERT INTO scene_contents (node_id, content, plain_text, updated_at)
@@ -120,6 +137,11 @@ pub fn save_scene_content(
 
     // Update character tracking for this scene
     update_character_tracking_for_scene(conn, node_id, content)?;
+
+    // Registro de la actividad de escritura: palabras del día, sesión, minutos
+    // estimados y escenas tocadas. Un fallo aquí no debe impedir guardar el
+    // texto, así que el error se ignora.
+    let _ = record_writing_activity(conn, node_id, count_words(&normalized_text) - previous_words);
 
     Ok(())
 }
@@ -241,6 +263,10 @@ pub fn merge_scenes(
                 .map_err(|e| format!("Error eliminando nodo source: {}", e))?;
         }
     }
+
+    // El manuscrito ha cambiado de tamaño: el total de palabras se vuelve a
+    // contar para que las métricas no se queden desfasadas.
+    let _ = recalculate_total_words(conn);
 
     // Return updated target
     Ok(target)
@@ -379,6 +405,10 @@ pub fn split_scene_at_cursor(
         created_at: original_node.created_at.clone(),
         updated_at: original_node.updated_at.clone(),
     };
+
+    // El manuscrito ha cambiado de tamaño: el total de palabras se vuelve a
+    // contar para que las métricas no se queden desfasadas.
+    let _ = recalculate_total_words(conn);
 
     Ok(vec![original_node, second_node])
 }
@@ -588,6 +618,10 @@ pub fn split_scene_by_selection(
     if let Some(third) = third_id {
         result.push(third);
     }
+
+    // El manuscrito ha cambiado de tamaño: el total de palabras se vuelve a
+    // contar para que las métricas no se queden desfasadas.
+    let _ = recalculate_total_words(conn);
 
     Ok(result)
 }

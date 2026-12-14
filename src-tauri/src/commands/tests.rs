@@ -516,3 +516,104 @@ fn las_apariciones_del_lore_se_leen_en_las_dos_direcciones() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+/// ─── Metricas de escritura ───────────────────────────────────────────────────
+
+/// Base de datos de un proyecto vacio, con el esquema completo.
+fn conexion_de_prueba(root: &Path) -> Connection {
+    let conn = Connection::open(root.join("proyecto.aer")).unwrap();
+    crate::database::initialize_database(&conn).unwrap();
+    conn
+}
+
+#[test]
+fn el_guardado_de_una_escena_registra_las_palabras_del_dia() {
+    let root = std::env::temp_dir().join(format!("aetheria-metricas-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = conexion_de_prueba(&root);
+
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order)
+         VALUES ('c1', NULL, 'Capitulo I', 'chapter', 0);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order)
+         VALUES ('s1', 'c1', 'Escena 1', 'scene', 0);",
+        [],
+    )
+    .unwrap();
+
+    // Guardar la escena cuenta como escritura: cuatro palabras nuevas.
+    save_scene_content(&conn, "s1", "<p>Una frase de prueba</p>", "Una frase de prueba").unwrap();
+
+    let metrics = get_writing_metrics_impl(&conn).unwrap();
+
+    assert_eq!(metrics.total_words, 4, "el manuscrito tiene cuatro palabras");
+    assert_eq!(metrics.words_today, 4, "las cuatro palabras son de hoy");
+    assert_eq!(metrics.words_7d, 4);
+    assert_eq!(metrics.days_written, 1);
+    assert_eq!(metrics.current_streak, 1);
+    assert_eq!(metrics.total_chapters, 1);
+    assert_eq!(metrics.total_scenes, 1);
+
+    // Y el desglose por capitulo suma lo mismo.
+    assert_eq!(metrics.chapters.len(), 1);
+    assert_eq!(metrics.chapters[0].words, 4);
+    assert_eq!(metrics.chapters[0].scenes, 1);
+    assert_eq!(metrics.chapters[0].words_last_30d, 4);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn la_racha_cuenta_los_dias_seguidos_escribiendo() {
+    let root = std::env::temp_dir().join(format!("aetheria-racha-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = conexion_de_prueba(&root);
+
+    let today = chrono::Local::now().date_naive();
+
+    // Tres días seguidos escribiendo, con 100, 200 y 300 palabras.
+    for offset in 0..3i64 {
+        let day = today - chrono::Duration::days(offset);
+        let key = day.format("%Y-%m-%d").to_string();
+
+        conn.execute(
+            "INSERT INTO daily_writing_stats (day, words_added, total_words, sessions, active_minutes, scenes_touched)
+             VALUES (?1, ?2, 0, 1, 15, 1);",
+            rusqlite::params![key, 100 * (offset + 1)],
+        )
+        .unwrap();
+    }
+
+    let metrics = get_writing_metrics_impl(&conn).unwrap();
+
+    assert_eq!(metrics.current_streak, 3, "la racha actual son tres días");
+    assert_eq!(metrics.best_streak, 3);
+    assert_eq!(metrics.days_written, 3);
+    assert_eq!(metrics.words_7d, 600, "las tres sumas entran en la ventana de 7 días");
+    assert_eq!(metrics.words_30d, 600);
+    assert_eq!(metrics.total_sessions, 3);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn el_objetivo_diario_se_guarda_en_los_ajustes_de_la_novela() {    let root = std::env::temp_dir().join(format!("aetheria-objetivo-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = conexion_de_prueba(&root);
+
+    let guardado = set_daily_goal_impl(&conn, 750).unwrap();
+    assert_eq!(guardado, 750);
+
+    let metrics = get_writing_metrics_impl(&conn).unwrap();
+    assert_eq!(metrics.daily_goal, 750);
+
+    // Un objetivo negativo se recorta a cero en vez de romper la barra.
+    let recortado = set_daily_goal_impl(&conn, -10).unwrap();
+    assert_eq!(recortado, 0);
+
+    let _ = fs::remove_dir_all(&root);
+}

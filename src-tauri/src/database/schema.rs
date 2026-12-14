@@ -190,7 +190,8 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             spell_check_languages TEXT NOT NULL DEFAULT '[\"es\",\"en\"]',
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             centered_writing_mode INTEGER NOT NULL DEFAULT 0,
-            centered_writing_position INTEGER NOT NULL DEFAULT 50
+            centered_writing_position INTEGER NOT NULL DEFAULT 50,
+            daily_word_goal INTEGER NOT NULL DEFAULT 1000
         );",
         [],
     )?;
@@ -322,6 +323,54 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
 
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_character_appearances_scene ON character_appearances(scene_id);",
+        [],
+    )?;
+
+    // ─── Métricas de escritura ─────────────────────────────────────────────────
+    // Una fila por día local con lo que se ha escrito ese día. Es el histórico
+    // que alimenta la sección de métricas de la novela.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS daily_writing_stats (
+            day TEXT PRIMARY KEY,
+            words_added INTEGER NOT NULL DEFAULT 0,
+            total_words INTEGER NOT NULL DEFAULT 0,
+            sessions INTEGER NOT NULL DEFAULT 0,
+            active_minutes INTEGER NOT NULL DEFAULT 0,
+            scenes_touched INTEGER NOT NULL DEFAULT 0,
+            is_estimated INTEGER NOT NULL DEFAULT 0,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );",
+        [],
+    )?;
+
+    // Qué escenas se tocaron cada día, en qué capítulo estaban y cuántas
+    // palabras se escribieron en cada una.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS daily_scene_writes (
+            day TEXT NOT NULL,
+            node_id TEXT NOT NULL,
+            chapter_id TEXT,
+            words_added INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, node_id)
+        );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_daily_scene_writes_chapter ON daily_scene_writes(chapter_id);",
+        [],
+    )?;
+
+    // Totales del proyecto y estado de la sesión de escritura.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS project_stats (
+            id TEXT PRIMARY KEY DEFAULT 'default',
+            total_words INTEGER NOT NULL DEFAULT 0,
+            total_sessions INTEGER NOT NULL DEFAULT 0,
+            last_write_at TEXT,
+            revisions_backfilled INTEGER NOT NULL DEFAULT 0,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );",
         [],
     )?;
 

@@ -132,6 +132,11 @@ pub fn open_project_impl(state: &AppState, path: &str) -> Result<ProjectMetadata
     initialize_database(&conn)
         .map_err(|e| format!("Error actualizando estructura de datos: {}", e))?;
 
+    // Las métricas de escritura se preparan al abrir el proyecto: se crea la
+    // fila de totales y se deduce el histórico que se puede sacar de las
+    // revisiones ya guardadas.
+    let _ = metrics::ensure_stats_initialized(&conn);
+
     // Obtener metadatos
     let meta = read_project_metadata(&conn)?;
 

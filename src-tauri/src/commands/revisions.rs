@@ -2,10 +2,8 @@
 
 use super::*;
 
-/// Cuenta palabras de un texto normalizado.
-fn count_words(text: &str) -> i64 {
-    text.split_whitespace().count() as i64
-}
+// El conteo de palabras vive en `metrics::count_words`: lo comparten las
+// revisiones y el registro de actividad de escritura.
 
 /// Crea una revision a partir del contenido guardado de la escena.
 ///
