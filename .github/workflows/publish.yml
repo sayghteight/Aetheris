@@ -1,9 +1,18 @@
 name: 'publish'
 on:
-  workflow_dispatch:
+  # La publicacion la dispara la etiqueta: se sube `app-v0.2.2` y se construye
+  # esa version exacta. Un push a una rama ya no publica nada.
   push:
-    branches:
-      - release
+    tags:
+      - 'app-v*'
+  # Publicacion manual, por si hace falta rehacer un build sin tocar la
+  # etiqueta (deja la version que tengan los ficheros, o la que se indique).
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version a publicar (vacio: la de tauri.conf.json)'
+        required: false
+        default: ''
 
 jobs:
   publish-tauri:
@@ -44,14 +53,53 @@ jobs:
           workspaces: './src-tauri -> target'
       - name: install frontend dependencies
         run: npm install
+      - name: comprobar version
+        id: version
+        env:
+          ETIQUETA: ${{ github.ref_name }}
+          VERSION_MANUAL: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          CONFIG=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          PAQUETE=$(node -p "require('./package.json').version")
+          TYPESCRIPT=$(sed -n "s/^export const VERSION = '\([^']*\)';*[[:space:]]*\$/\1/p" src/utils/version.ts)
+          CRATE=$(sed -n 's/^version = "\([^"]*\)"[[:space:]]*\$/\1/p' src-tauri/Cargo.toml | head -1)
+
+          # La version sale de la etiqueta, o de lo que se indique en la
+          # publicacion manual, o de los propios ficheros.
+          if [[ "$ETIQUETA" == app-v* ]]; then
+            VERSION="${ETIQUETA#app-v}"
+          elif [[ -n "$VERSION_MANUAL" ]]; then
+            VERSION="$VERSION_MANUAL"
+          else
+            VERSION="$CONFIG"
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          # Una version con sufijo (0.2.3-beta.1) se publica como pre-release,
+          # que es lo que la convierte en version del canal beta de la app.
+          if [[ "$VERSION" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # La version que anuncia el manifiesto tiene que ser la que lleva la
+          # aplicacion dentro: si no, se instalaria una version distinta de la
+          # que dice el canal.
+          if [[ "$VERSION" != "$CONFIG" || "$VERSION" != "$PAQUETE" || "$VERSION" != "$TYPESCRIPT" || "$VERSION" != "$CRATE" ]]; then
+            echo "::error::La version a publicar ($VERSION) no coincide con los ficheros: tauri.conf.json ($CONFIG), package.json ($PAQUETE), src/utils/version.ts ($TYPESCRIPT), Cargo.toml ($CRATE). Sube la version en todos antes de publicar."
+            exit 1
+          fi
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         with:
-          tagName: app-v__VERSION__
-          releaseName: 'Aetheria v__VERSION__'
+          tagName: app-v${{ steps.version.outputs.version }}
+          releaseName: 'Aetheria v${{ steps.version.outputs.version }}'
           releaseBody: 'See the assets to download this version and install.'
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ steps.version.outputs.prerelease }}
           args: ${{ matrix.args }}

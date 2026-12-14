@@ -187,6 +187,47 @@ npm run tauri build
 
 The built executables will be in `src-tauri/target/release/` (or `debug/` for debug builds).
 
+### Branches
+
+| Branch | What lives there |
+|---|---|
+| `main` | The trunk. Everything that is already published. |
+| `dev` | The work of the next version. Beta releases are cut from here. |
+| `release` | The last stable release. It is only moved when a stable version goes out. |
+| `0.2.2`, `0.2.1`… | One branch per published version, kept as a snapshot of that release. |
+
+### Publishing a release
+
+Publishing is triggered by the **tag**, not by a push to a branch. The
+workflow builds the four platforms, leaves a draft release and signs the
+updater artefacts; the draft is then published from the GitHub releases page.
+
+```bash
+# 1. Raise the version in every file that carries it
+#    (package.json, package-lock.json, Cargo.toml, Cargo.lock,
+#     tauri.conf.json and src/utils/version.ts)
+
+# 2. Commit and tag that exact version
+git commit -am "feat: update version to 0.2.3"
+git tag app-v0.2.3
+git push origin 0.2.2 --tags
+```
+
+The workflow refuses to run if the tag does not match the version in the
+files, so the application can never be published announcing a different
+version.
+
+### Beta releases
+
+A version with a suffix (`0.2.3-beta.1`) is published as a GitHub
+**pre-release**, which is what puts it in the **beta** update channel of the
+application (*Settings → Updates*). The stable channel ignores pre-releases.
+
+```bash
+git tag app-v0.2.3-beta.1
+git push origin dev --tags
+```
+
 ### Project Structure
 
 ```
