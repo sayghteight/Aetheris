@@ -516,3 +516,190 @@ fn las_apariciones_del_lore_se_leen_en_las_dos_direcciones() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+/// ─── Metricas de escritura ───────────────────────────────────────────────────
+
+/// Base de datos de un proyecto vacio, con el esquema completo.
+fn conexion_de_prueba(root: &Path) -> Connection {
+    let conn = Connection::open(root.join("proyecto.aer")).unwrap();
+    crate::database::initialize_database(&conn).unwrap();
+    conn
+}
+
+#[test]
+fn el_guardado_de_una_escena_registra_las_palabras_del_dia() {
+    let root = std::env::temp_dir().join(format!("aetheria-metricas-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = conexion_de_prueba(&root);
+
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order)
+         VALUES ('c1', NULL, 'Capitulo I', 'chapter', 0);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order)
+         VALUES ('s1', 'c1', 'Escena 1', 'scene', 0);",
+        [],
+    )
+    .unwrap();
+
+    // Guardar la escena cuenta como escritura: cuatro palabras nuevas.
+    save_scene_content(&conn, "s1", "<p>Una frase de prueba</p>", "Una frase de prueba").unwrap();
+
+    let metrics = get_writing_metrics_impl(&conn).unwrap();
+
+    assert_eq!(metrics.total_words, 4, "el manuscrito tiene cuatro palabras");
+    assert_eq!(metrics.words_today, 4, "las cuatro palabras son de hoy");
+    assert_eq!(metrics.words_7d, 4);
+    assert_eq!(metrics.days_written, 1);
+    assert_eq!(metrics.current_streak, 1);
+    assert_eq!(metrics.total_chapters, 1);
+    assert_eq!(metrics.total_scenes, 1);
+
+    // Y el desglose por capitulo suma lo mismo.
+    assert_eq!(metrics.chapters.len(), 1);
+    assert_eq!(metrics.chapters[0].words, 4);
+    assert_eq!(metrics.chapters[0].scenes, 1);
+    assert_eq!(metrics.chapters[0].words_last_30d, 4);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn la_racha_cuenta_los_dias_seguidos_escribiendo() {
+    let root = std::env::temp_dir().join(format!("aetheria-racha-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = conexion_de_prueba(&root);
+
+    let today = chrono::Local::now().date_naive();
+
+    // Tres días seguidos escribiendo, con 100, 200 y 300 palabras.
+    for offset in 0..3i64 {
+        let day = today - chrono::Duration::days(offset);
+        let key = day.format("%Y-%m-%d").to_string();
+
+        conn.execute(
+            "INSERT INTO daily_writing_stats (day, words_added, total_words, sessions, active_minutes, scenes_touched)
+             VALUES (?1, ?2, 0, 1, 15, 1);",
+            rusqlite::params![key, 100 * (offset + 1)],
+        )
+        .unwrap();
+    }
+
+    let metrics = get_writing_metrics_impl(&conn).unwrap();
+
+    assert_eq!(metrics.current_streak, 3, "la racha actual son tres días");
+    assert_eq!(metrics.best_streak, 3);
+    assert_eq!(metrics.days_written, 3);
+    assert_eq!(metrics.words_7d, 600, "las tres sumas entran en la ventana de 7 días");
+    assert_eq!(metrics.words_30d, 600);
+    assert_eq!(metrics.total_sessions, 3);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn el_objetivo_diario_se_guarda_en_los_ajustes_de_la_novela() {    let root = std::env::temp_dir().join(format!("aetheria-objetivo-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = conexion_de_prueba(&root);
+
+    let guardado = set_daily_goal_impl(&conn, 750).unwrap();
+    assert_eq!(guardado, 750);
+
+    let metrics = get_writing_metrics_impl(&conn).unwrap();
+    assert_eq!(metrics.daily_goal, 750);
+
+    // Un objetivo negativo se recorta a cero en vez de romper la barra.
+    let recortado = set_daily_goal_impl(&conn, -10).unwrap();
+    assert_eq!(recortado, 0);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+// ─── Actualizaciones de la aplicación ─────────────────────────────────────────
+
+/// Release de GitHub para las pruebas del canal.
+fn release_de_prueba(etiqueta: &str, pre_release: bool) -> updater::GithubRelease {
+    updater::GithubRelease {
+        tag_name: etiqueta.to_string(),
+        prerelease: pre_release,
+        draft: false,
+        html_url: format!("https://github.com/sayghteight/Aetheris/releases/tag/{etiqueta}"),
+        published_at: Some("2026-12-13T10:00:00Z".to_string()),
+        body: Some("Notas de la version".to_string()),
+    }
+}
+
+#[test]
+fn cada_canal_elige_su_version() {
+    let releases = vec![
+        release_de_prueba("app-v0.2.3-beta.1", true),
+        release_de_prueba("app-v0.2.2", false),
+        release_de_prueba("app-v0.2.1", false),
+    ];
+
+    // El canal estable se queda con la ultima version que no es pre-release.
+    let estable = updater::pick_release(&releases, UpdateChannel::Stable).unwrap();
+    assert_eq!(estable.tag_name, "app-v0.2.2");
+
+    // El canal beta se queda con la ultima marcada como pre-release.
+    let beta = updater::pick_release(&releases, UpdateChannel::Beta).unwrap();
+    assert_eq!(beta.tag_name, "app-v0.2.3-beta.1");
+
+    // Sin pre-release publicadas no hay nada que instalar en el canal beta.
+    let solo_estables = vec![release_de_prueba("app-v0.2.2", false)];
+    assert!(updater::pick_release(&solo_estables, UpdateChannel::Beta).is_none());
+}
+
+#[test]
+fn los_borradores_no_se_cuentan_como_versiones() {
+    let mut borrador = release_de_prueba("app-v0.3.0", false);
+    borrador.draft = true;
+
+    let releases = vec![borrador, release_de_prueba("app-v0.2.2", false)];
+
+    let estable = updater::pick_release(&releases, UpdateChannel::Stable).unwrap();
+    assert_eq!(estable.tag_name, "app-v0.2.2");
+}
+
+#[test]
+fn la_etiqueta_de_la_release_da_la_version() {
+    assert_eq!(updater::version_from_tag("app-v0.2.2"), "0.2.2");
+    assert_eq!(updater::version_from_tag("app-v0.2.3-beta.1"), "0.2.3-beta.1");
+    assert_eq!(updater::version_from_tag("v1.0.0"), "1.0.0");
+    assert_eq!(updater::version_from_tag("0.2.2"), "0.2.2");
+}
+
+#[test]
+fn las_versions_se_comparan_como_semver() {
+    use std::cmp::Ordering;
+
+    // El nucleo manda sobre el prefijo.
+    assert_eq!(updater::compare_versions("0.2.3", "0.2.2"), Ordering::Greater);
+    assert_eq!(updater::compare_versions("0.2.2", "0.2.3"), Ordering::Less);
+    assert_eq!(updater::compare_versions("0.2.2", "0.2.2"), Ordering::Equal);
+
+    // Una beta de la version siguiente es mas nueva que la version instalada.
+    assert_eq!(
+        updater::compare_versions("0.2.3-beta.1", "0.2.2"),
+        Ordering::Greater
+    );
+
+    // Y mas nueva que la estable de su propia version.
+    assert_eq!(
+        updater::compare_versions("0.2.3-beta.1", "0.2.3"),
+        Ordering::Less
+    );
+
+    // Entre betas manda el numero de la iteracion.
+    assert_eq!(
+        updater::compare_versions("0.2.3-beta.2", "0.2.3-beta.1"),
+        Ordering::Greater
+    );
+    assert_eq!(
+        updater::compare_versions("0.2.3-beta.1", "0.2.3-beta.1"),
+        Ordering::Equal
+    );
+}

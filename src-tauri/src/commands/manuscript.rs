@@ -148,5 +148,9 @@ pub fn delete_manuscript_node(state: State<'_, AppState>, id: String) -> Result<
     conn.execute("DELETE FROM manuscript_nodes WHERE id = ?1;", [&id])
         .map_err(|e| format!("Error eliminando nodo: {}", e))?;
 
+    // El manuscrito ha cambiado de tamaño: el total de palabras se vuelve a
+    // contar para que las métricas no se queden desfasadas.
+    let _ = recalculate_total_words(conn);
+
     Ok(())
 }

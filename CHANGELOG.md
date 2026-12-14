@@ -7,6 +7,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.2] — December 13, 2026
+
+### Added
+
+- **Metrics per novel.** A new **Metrics** section, the first one in the sidebar and the screen that
+  opens when you enter a novel. It is a dashboard of your work: four cards with the words written,
+  the writing sessions, the time spent writing and the daily average, each one with its own mini
+  chart and the change against the previous period.
+- **A period that changes everything.** The section can be looked at over the last 7 days, 30 days,
+  90 days or a year: the cards, the calendar and the comparisons follow the period that is selected.
+- **A writing calendar, in the style of GitHub.** One column per week and one row per day of the
+  week, with a colour scale that goes darker the more you wrote that day, and a border on the days
+  that reached the daily goal. Hovering over a day shows the date and how many words it was.
+- **Key insights.** The panel reads the numbers and tells you what they mean: how many days in a
+  row you have beaten the goal, how your writing compares with the previous period, how long your
+  streak is and what your best day was.
+- **Writing streak.** The days you have written in a row, and the best streak you have ever had,
+  next to the number of days written and the average per writing day.
+- **Sessions and time.** How many sessions of writing the novel has, and an estimate of how long
+  you have been writing: a session closes after half an hour without writing, and the minutes
+  between saves count as time writing.
+- **Breakdown by chapter and by scene.** Every chapter with the words it holds, the share of the
+  manuscript that it is and how much was written in it over the last 30 days, next to the longest
+  scenes of the manuscript.
+- **A daily goal you can set.** The goal is stored with the settings of the novel, and the panel
+  shows how much of it today's words cover.
+- **The metrics can be exported.** The button next to the period downloads the whole daily history
+  as a CSV file.
+- **Update channels in the application settings.** The **Updates** section of the application
+  settings (not the novel settings) lets you choose the channel the application looks for versions
+  in: **Stable**, which only takes the published releases that are not pre-releases, and **Beta**,
+  which takes the releases marked as *Pre-release* on GitHub. The section shows the version that is
+  installed, what the chosen channel has published, and installs it from there.
+- **The beta is announced from the stable channel.** While you are on the stable channel, the
+  settings warn you when there is a beta available and offer to move to the beta channel.
+- **The update notice follows the chosen channel.** The window that appears when the application
+  starts only offers the versions of the selected channel, and marks the pre-release ones as beta.
+
+### Changed
+
+- The version is now **0.2.2** in `package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`,
+  `tauri.conf.json` and `src/utils/version.ts`.
+- The novel opens in **Metrics** instead of the manuscript. The manuscript is still the first
+  click away, in the sidebar and in the arrow at the top left.
+
+### Internal
+
+- New tables in the project database: `daily_writing_stats` (one row per day with the new words,
+  the sessions, the minutes and the scenes touched), `daily_scene_writes` (which scenes were
+  written each day, and in which chapter) and `project_stats` (the totals of the manuscript and
+  the moment of the last save).
+- The activity is recorded in `save_scene_content`, so every way of writing counts the same: the
+  autosave, the Ctrl+S shortcut and the restoration of a revision.
+- New commands: `get_writing_metrics` and `set_daily_goal`. The metrics logic lives in
+  `src-tauri/src/commands/metrics.rs` and the types in `src-tauri/src/domain/metrics.rs`.
+- The metrics panel is made of three pieces: `MetricsPanel.tsx` (the dashboard), `HeatmapCalendar.tsx`
+  (the calendar and its legend) and `Sparkline.tsx` (the mini charts of the cards). The period,
+  the comparisons against the previous period and the CSV export are computed in the frontend from
+  the daily history that the backend returns.
+- The history before this version is **deduced from the saved revisions**: the difference between
+  two consecutive revisions of a scene is what was written between them, and it is attributed to
+  the day of the most recent one. The days that already had real activity are never overwritten,
+  and the panel says which days are estimated.
+- The total of the manuscript is recounted when the manuscript changes by a path that is not
+  writing: importing, merging, splitting or deleting a scene.
+- New regression tests: the words written in a day are recorded, the streak counts the days
+  written in a row, and the daily goal is saved in the settings of the novel.
+- New commands: `check_app_update` and `install_app_update`. The versions published on each channel
+  are read from the GitHub releases API, and the installation goes through the Tauri updater with
+  the manifest (`latest.json`) of the exact release that is going to be installed, so the signature
+  is verified as usual. The logic lives in `src-tauri/src/commands/updater.rs` and the types in
+  `src-tauri/src/domain/updater.rs`.
+- The CI is triggered by the tag (`app-v0.2.2`) instead of by a push to a branch, and it
+  refuses to run if the tag does not match the version of the files. It publishes the release as
+  a *pre-release* when the version carries a suffix (`0.2.3-beta.1`), which is what turns it
+  into a beta version for the application. The notes of the release are the section of the
+  changelog that belongs to that version, so whoever updates reads the changes.
+- The `release` branch is gone: publishing by tag means that no branch is needed to trigger it,
+  and every commit it held is kept by `main` or by the tag of its version.
+
+---
+
 ## [0.2.1] — December 7, 2026
 
 ### Added

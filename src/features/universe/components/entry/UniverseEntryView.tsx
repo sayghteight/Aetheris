@@ -20,6 +20,7 @@ import {
   ArrowUp,
   ArrowDown,
   Circle,
+  Table as TableIcon,
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { useUniverseStore } from '../../store/universeStore';
@@ -596,16 +597,81 @@ const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
       const { style, items } = content as { type: 'list'; style: 'bullet' | 'numbered' | 'checklist'; items: Array<{ id: string; text: string; checked?: boolean }> };
       if (!items || items.length === 0) return null;
       return (
-        <ul className={`mb-4 space-y-1 ${style === 'numbered' ? 'list-decimal pl-5' : 'list-disc pl-5'}`}>
+        <ul
+          className={`mb-4 space-y-1 ${
+            style === 'numbered' ? 'list-decimal pl-5' : style === 'checklist' ? 'list-none' : 'list-disc pl-5'
+          }`}
+        >
           {items.map((item) => (
             <li
               key={item.id}
-              className={`text-sm ${item.checked ? 'text-slate-500 line-through' : 'text-slate-300'}`}
+              className={`text-sm ${style === 'checklist' ? 'flex items-center gap-2' : ''} ${
+                item.checked ? 'text-slate-500 line-through' : 'text-slate-300'
+              }`}
             >
-              {item.text}
+              {style === 'checklist' && (
+                <span
+                  className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[10px] ${
+                    item.checked ? 'border-violet-500/60 bg-violet-500/30 text-violet-300' : 'border-slate-600'
+                  }`}
+                >
+                  {item.checked && '✓'}
+                </span>
+              )}
+              <span>{item.text}</span>
             </li>
           ))}
         </ul>
+      );
+    }
+
+    case 'table': {
+      // El bloque de tabla no estaba en el modo lectura: caia en el "bloque
+      // desconocido" y no se veia nada.
+      const { headers, rows } = content as { type: 'table'; headers: string[]; rows: string[][] };
+      const columnas = headers || [];
+      const filas = rows || [];
+
+      if (columnas.length === 0 && filas.length === 0) {
+        return (
+          <div className="mb-4 flex items-center justify-center rounded-lg border border-slate-700/50 bg-slate-800/30 py-8 text-center">
+            <div className="text-slate-500">
+              <TableIcon className="mx-auto mb-2 h-8 w-8 opacity-50" />
+              <p className="text-sm">{t('universe.blocks.noData')}</p>
+            </div>
+          </div>
+        );
+      }
+
+      // Una fila puede traer mas celdas que la cabecera: se pinta el ancho
+      // maximo para no perder celdas al leer.
+      const numColumnas = Math.max(columnas.length, ...filas.map((f) => f.length), 0);
+
+      return (
+        <div className="mb-4 overflow-x-auto rounded-lg border border-slate-800/60 bg-slate-900/40">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-700/50">
+                {Array.from({ length: numColumnas }).map((_, idx) => (
+                  <th key={idx} className="px-3 py-2 text-left font-medium text-slate-400">
+                    {columnas[idx] ?? ''}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((row, rowIdx) => (
+                <tr key={rowIdx} className="border-b border-slate-800/50 last:border-0">
+                  {Array.from({ length: numColumnas }).map((_, cellIdx) => (
+                    <td key={cellIdx} className="px-3 py-2 text-slate-300">
+                      {row[cellIdx] ?? ''}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       );
     }
 

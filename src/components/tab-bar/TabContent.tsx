@@ -11,6 +11,7 @@ import { WordImportPanel } from '../../features/import/WordImportPanel';
 import { ExportPanel } from '../../features/export/ExportPanel';
 import { UniverseEntryView } from '../../features/universe/components/entry/UniverseEntryView';
 import { CharacterTrackingView } from '../../features/characterTracking/CharacterTrackingView';
+import { MetricsPanel } from '../../features/metrics/MetricsPanel';
 
 interface TabContentProps {
   wordCount?: number;
@@ -36,6 +37,8 @@ export const TabContent: React.FC<TabContentProps> = ({
   // Helper to render main view content
   const renderMainView = (type: TabType) => {
     switch (type) {
+      case 'metrics':
+        return <MetricsPanel />;
       case 'manuscript':
         return <ManuscriptView onStatsUpdate={onStatsUpdate} />;
       case 'universe':

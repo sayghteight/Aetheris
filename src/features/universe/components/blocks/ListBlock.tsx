@@ -45,13 +45,28 @@ export const ListBlock: React.FC<ListBlockProps> = ({ block, onUpdate, isEditing
     if (items.length === 0) return <p className="text-sm text-slate-500">{t('universe.blocks.noElements')}</p>;
 
     return (
-      <ul className={`space-y-1 ${content.style === 'numbered' ? 'list-decimal pl-5' : 'list-disc pl-5'}`}>
+      <ul
+        className={`space-y-1 ${
+          content.style === 'numbered' ? 'list-decimal pl-5' : content.style === 'checklist' ? 'list-none' : 'list-disc pl-5'
+        }`}
+      >
         {items.map((item) => (
           <li
             key={item.id}
-            className={`text-sm ${item.checked ? 'text-slate-500 line-through' : 'text-slate-300'}`}
+            className={`text-sm ${content.style === 'checklist' ? 'flex items-center gap-2' : ''} ${
+              item.checked ? 'text-slate-500 line-through' : 'text-slate-300'
+            }`}
           >
-            {item.text || <span className="text-slate-600">{t('universe.blocks.emptyElement')}</span>}
+            {content.style === 'checklist' && (
+              <span
+                className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[10px] ${
+                  item.checked ? 'border-violet-500/60 bg-violet-500/30 text-violet-300' : 'border-slate-600'
+                }`}
+              >
+                {item.checked && '✓'}
+              </span>
+            )}
+            <span>{item.text || <span className="text-slate-600">{t('universe.blocks.emptyElement')}</span>}</span>
           </li>
         ))}
       </ul>

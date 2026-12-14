@@ -1,9 +1,18 @@
 name: 'publish'
 on:
-  workflow_dispatch:
+  # La publicacion la dispara la etiqueta: se sube `app-v0.2.2` y se construye
+  # esa version exacta. Un push a una rama ya no publica nada.
   push:
-    branches:
-      - release
+    tags:
+      - 'app-v*'
+  # Publicacion manual, por si hace falta rehacer un build sin tocar la
+  # etiqueta (deja la version que tengan los ficheros, o la que se indique).
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version a publicar (vacio: la de tauri.conf.json)'
+        required: false
+        default: ''
 
 jobs:
   publish-tauri:
@@ -44,14 +53,32 @@ jobs:
           workspaces: './src-tauri -> target'
       - name: install frontend dependencies
         run: npm install
+      - name: comprobar version
+        id: version
+        env:
+          ETIQUETA: ${{ github.ref_name }}
+          VERSION_MANUAL: ${{ inputs.version }}
+        # El runner de Windows usa PowerShell por defecto, donde un script de
+        # bash se parsea como PowerShell y revienta. Con `shell: bash` los
+        # cuatro runners usan bash (Git Bash en Windows).
+        shell: bash
+        run: |
+          set -euo pipefail
+          # La comprobacion de la version y la extraccion de las notas viven en
+          # Node (.github/scripts/prepare-release.js): asi el mismo script corre
+          # en los cuatro runners y se puede probar en local sin bash.
+          node .github/scripts/prepare-release.js
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         with:
-          tagName: app-v__VERSION__
-          releaseName: 'Aetheria v__VERSION__'
-          releaseBody: 'See the assets to download this version and install.'
+          tagName: app-v${{ steps.version.outputs.version }}
+          releaseName: 'Aetheria v${{ steps.version.outputs.version }}'
+          releaseBody: ${{ steps.version.outputs.notes }}
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ steps.version.outputs.prerelease }}
+          # Los cuatro jobs compiten por crear el borrador de la release: con
+          # reintentos, el que llega segundo encuentra el que ya creo el otro.
+          retryAttempts: 2
           args: ${{ matrix.args }}

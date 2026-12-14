@@ -133,11 +133,12 @@ const App: React.FC = () => {
     }
   }, [isOpen, loadTabs]);
 
-  // If no tabs are open, initialize with manuscript view
+  // If no tabs are open, initialize with the metrics view: the section that
+  // opens when you enter a novel.
   useEffect(() => {
     if (isOpen && tabs.length === 0) {
       const { openTab } = useTabStore.getState();
-      openTab({ type: 'manuscript', title: 'Manuscript' });
+      openTab({ type: 'metrics', title: 'Metrics' });
     }
   }, [isOpen, tabs.length]);
 

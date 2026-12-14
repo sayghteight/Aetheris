@@ -19,6 +19,7 @@ pub mod dictionary;
 pub mod export;
 pub mod lore;
 pub mod manuscript;
+pub mod metrics;
 pub mod project;
 pub mod revisions;
 pub mod scene;
@@ -26,6 +27,7 @@ pub mod search;
 pub mod settings;
 pub mod timeline;
 pub mod universe;
+pub mod updater;
 
 // ── Imports comunes ──────────────────────────────────────────────────────────
 // Se re-exportan para que los submodulos los hereden con `use super::*;`.
@@ -52,6 +54,7 @@ pub use dictionary::*;
 pub use export::*;
 pub use lore::*;
 pub use manuscript::*;
+pub use metrics::*;
 pub use project::*;
 pub use revisions::*;
 pub use scene::*;
@@ -59,6 +62,7 @@ pub use search::*;
 pub use settings::*;
 pub use timeline::*;
 pub use universe::*;
+pub use updater::*;
 
 #[cfg(test)]
 mod tests;

@@ -70,6 +70,22 @@ pub fn migrate_project_settings(conn: &Connection) -> Result<()> {
         )?;
     }
 
+    // Objetivo diario de palabras de la novela (seccion de metricas).
+    let goal_column_count: i32 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('project_settings') WHERE name = 'daily_word_goal';",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap_or(0);
+
+    if goal_column_count == 0 {
+        conn.execute(
+            "ALTER TABLE project_settings ADD COLUMN daily_word_goal INTEGER NOT NULL DEFAULT 1000;",
+            [],
+        )?;
+    }
+
     Ok(())
 }
 

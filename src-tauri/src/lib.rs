@@ -172,6 +172,12 @@ pub fn run() {
             commands::get_scene_revision,
             commands::restore_scene_revision,
             commands::delete_scene_revision,
+            // Métricas de escritura
+            commands::get_writing_metrics,
+            commands::set_daily_goal,
+            // Actualizaciones de la aplicación
+            commands::check_app_update,
+            commands::install_app_update,
             // Copias de seguridad
             commands::create_snapshot,
             commands::list_snapshots,

@@ -13,12 +13,14 @@ mod character;
 mod dictionary;
 mod lore;
 mod manuscript;
+mod metrics;
 mod project;
 mod scene;
 mod search;
 mod settings;
 mod timeline;
 mod universe;
+mod updater;
 
 pub use asset::ProjectAsset;
 pub use character::CharacterTrackingData;
@@ -27,6 +29,7 @@ pub use lore::{
     EntityAppearance, LoreAppearances, LoreEntity, LoreForScene, LoreRelation, SceneEntity,
 };
 pub use manuscript::{ChapterInfo, ManuscriptNode, SceneInfo};
+pub use metrics::{ChapterStat, DailyStat, SceneStat, WritingMetrics};
 pub use project::{ProjectMetadata, ProjectProgress, ProjectSettings, RecentProject};
 pub use scene::{SceneRevision, SceneRevisionMeta};
 pub use search::SearchResult;
@@ -36,3 +39,4 @@ pub use universe::{
     UniverseCategory, WikiBlock, WikiCategory, WikiData, WikiEntry, WikiEntryType,
     WikiEntryWithBlocks, WikiRelation,
 };
+pub use updater::{AppUpdateInfo, UpdateChannel, UpdateProgress};
