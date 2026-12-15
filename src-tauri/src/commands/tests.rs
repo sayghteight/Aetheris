@@ -786,3 +786,50 @@ fn el_canal_se_elige_igual_con_el_feed() {
     let beta = updater::pick_release(&releases, UpdateChannel::Beta).unwrap();
     assert_eq!(beta.tag_name, "app-v0.2.3-beta.1");
 }
+
+#[test]
+fn desde_una_beta_se_puede_volver_a_la_estable() {
+    // La estable es mas antigua que la beta instalada: se puede volver.
+    assert!(updater::puede_volver_a_la_estable(
+        Some("0.2.2"),
+        "0.2.3-beta.2"
+    ));
+
+    // Si la estable es mas nueva, lo que hay es una actualizacion normal.
+    assert!(!updater::puede_volver_a_la_estable(
+        Some("0.2.3"),
+        "0.2.3-beta.1"
+    ));
+
+    // Si ya se esta en la estable, no hay nada que hacer.
+    assert!(!updater::puede_volver_a_la_estable(Some("0.2.2"), "0.2.2"));
+
+    // Sin estable publicada no se puede volver a ninguna parte.
+    assert!(!updater::puede_volver_a_la_estable(None, "0.2.3-beta.2"));
+}
+
+#[test]
+fn se_busca_la_release_de_una_version_concreta() {
+    let xml = format!(
+        "<feed>{}</feed>",
+        [
+            entrada_de_feed("app-v0.2.3-beta.1", "2026-12-15T17:25:22Z", "&lt;p&gt;Beta.&lt;/p&gt;"),
+            entrada_de_feed("app-v0.2.2", "2026-12-13T10:00:00Z", "&lt;p&gt;Estable.&lt;/p&gt;"),
+        ]
+        .join("")
+    );
+
+    let releases = updater::releases_del_feed(&xml);
+
+    // La estable, que es la que se instala al volver atras.
+    let estable = updater::release_de_version(&releases, "0.2.2").unwrap();
+    assert_eq!(estable.tag_name, "app-v0.2.2");
+    assert!(!estable.prerelease);
+
+    // La beta tambien se puede pedir por su numero.
+    let beta = updater::release_de_version(&releases, "0.2.3-beta.1").unwrap();
+    assert_eq!(beta.tag_name, "app-v0.2.3-beta.1");
+
+    // Una version que no se ha publicado no se encuentra.
+    assert!(updater::release_de_version(&releases, "0.2.1").is_none());
+}

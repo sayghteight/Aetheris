@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { Download, ExternalLink, FlaskConical, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Download, ExternalLink, FlaskConical, RefreshCw, ShieldCheck, CornerDownLeft } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { UpdateChannel, useAppSettingsStore } from '../../store/appSettingsStore';
 
@@ -18,6 +18,8 @@ export interface AppUpdateInfo {
   publishedAt: string | null;
   releaseUrl: string | null;
   betaVersion: string | null;
+  stableVersion: string | null;
+  revertAvailable: boolean;
   error: string | null;
 }
 
@@ -42,7 +44,18 @@ export const UpdateStatusCard: React.FC<{
   onCheck: () => void;
   onInstall: () => void;
   onSwitchToBeta: () => void;
-}> = ({ info, error, comprobando, instalando, progreso, onCheck, onInstall, onSwitchToBeta }) => {
+  onRevertToStable: () => void;
+}> = ({
+  info,
+  error,
+  comprobando,
+  instalando,
+  progreso,
+  onCheck,
+  onInstall,
+  onSwitchToBeta,
+  onRevertToStable,
+}) => {
   const { t } = useI18n();
 
   const hayBeta = Boolean(info?.betaVersion) && info?.betaVersion !== info?.latestVersion;
@@ -87,6 +100,10 @@ export const UpdateStatusCard: React.FC<{
               </span>
             )}
           </p>
+        ) : info?.revertAvailable ? (
+          <p className="text-xs text-[var(--color-text-secondary)]">
+            {t('appSettings.newerThanStable', { version: info.currentVersion })}
+          </p>
         ) : info?.latestVersion ? (
           <p className="text-xs text-[var(--color-text-secondary)]">{t('appSettings.upToDate')}</p>
         ) : info ? (
@@ -110,6 +127,24 @@ export const UpdateStatusCard: React.FC<{
             className="lib-ring rounded-lg border border-violet-500/40 px-3 py-1.5 text-xs text-violet-200 transition-colors hover:bg-violet-500/20"
           >
             {t('appSettings.switchToBeta')}
+          </button>
+        </div>
+      )}
+
+      {/* Aviso de que se puede volver a la version estable. */}
+      {info?.revertAvailable && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+          <p className="text-xs text-amber-300">
+            {t('appSettings.stableVersionAvailable', { version: info.stableVersion ?? '' })}
+          </p>
+          <button
+            type="button"
+            onClick={onRevertToStable}
+            disabled={instalando}
+            className="lib-ring flex items-center gap-2 rounded-lg border border-amber-500/40 px-3 py-1.5 text-xs text-amber-200 transition-colors hover:bg-amber-500/20 disabled:opacity-50"
+          >
+            <CornerDownLeft className="h-3.5 w-3.5" />
+            {t('appSettings.revertToStable')}
           </button>
         </div>
       )}
@@ -232,16 +267,35 @@ export const UpdateSettingsSection: React.FC = () => {
   };
 
   const instalar = async () => {
+    await instalarVersion(canal, null);
+  };
+
+  /**
+   * Instala una version concreta.
+   *
+   * Con `version` vacia se instala la del canal; con ella se instala esa
+   * version aunque sea mas antigua que la que hay puesta, que es lo que
+   * permite volver a la estable desde una beta.
+   */
+  const instalarVersion = async (canalActivo: UpdateChannel, version: string | null) => {
     setInstalando(true);
     setError(null);
     setProgreso(null);
     try {
       // El backend descarga, instala y reinicia la aplicacion.
-      await invoke('install_app_update', { channel: canal });
+      await invoke('install_app_update', { channel: canalActivo, version });
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : String(fallo));
       setInstalando(false);
     }
+  };
+
+  /** Vuelve a la ultima version estable, abandoning la beta. */
+  const volverAEstable = async () => {
+    if (!info?.stableVersion) return;
+    // Al volver a la estable, el canal vuelve a ser el estable.
+    await updateSettings({ updateChannel: 'stable' });
+    await instalarVersion('stable', info.stableVersion);
   };
 
   return (
@@ -308,6 +362,7 @@ export const UpdateSettingsSection: React.FC = () => {
         onCheck={() => void comprobar(canal)}
         onInstall={() => void instalar()}
         onSwitchToBeta={() => cambiarCanal('beta')}
+        onRevertToStable={() => void volverAEstable()}
       />
     </div>
   );

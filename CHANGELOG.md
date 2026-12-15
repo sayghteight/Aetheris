@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.3-beta.2] — December 15, 2026
 
+### Added
+
+- **You can go back to the stable version from a beta.** The update settings now show the latest
+  stable release next to the beta you are on, with a button that installs it and brings the
+  application back to the stable channel. The updater is told to accept a version older than the
+  one installed, which it refuses by default, and the button only appears when the manifest of
+  that stable release exists and can really be installed.
+
 ### Fixed
 
 - **The update check no longer fails with a bare "403 (Forbidden)".** GitHub's API allows only sixty

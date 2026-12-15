@@ -289,6 +289,37 @@ fn latest_beta(releases: &[GithubRelease]) -> Option<&GithubRelease> {
     pick_release(releases, UpdateChannel::Beta)
 }
 
+/// Ultima version estable publicada, aunque el canal consultado sea el beta.
+fn latest_stable(releases: &[GithubRelease]) -> Option<&GithubRelease> {
+    pick_release(releases, UpdateChannel::Stable)
+}
+
+/// Busca la release de una version concreta.
+///
+/// Se usa para instalar una version que no es la del canal, como la ultima
+/// estable cuando se quiere volver atras desde una beta.
+pub(super) fn release_de_version<'a>(
+    releases: &'a [GithubRelease],
+    version: &str,
+) -> Option<&'a GithubRelease> {
+    let version = version.trim();
+    releases
+        .iter()
+        .find(|release| !release.draft && version_from_tag(&release.tag_name) == version)
+}
+
+/// Si se puede volver a la version estable.
+///
+/// Solo tiene sentido cuando la estable es mas antigua que la instalada: es el
+/// caso normal de quien esta en una beta y quiere volver atras. Si la estable
+/// es mas nueva, lo que hay es una actualizacion normal.
+pub(super) fn puede_volver_a_la_estable(estable: Option<&str>, actual: &str) -> bool {
+    match estable {
+        Some(version) => compare_versions(version, actual) == Ordering::Less,
+        None => false,
+    }
+}
+
 /// Version de la release a partir de su etiqueta (`app-v0.2.2` -> `0.2.2`).
 pub(super) fn version_from_tag(tag: &str) -> String {
     let limpio = tag.trim();
@@ -389,6 +420,10 @@ pub(super) fn compare_versions(a: &str, b: &str) -> Ordering {
 /// Si la release publicada no trae el manifiesto del actualizador, la version se
 /// cuenta igualmente pero queda como no instalable: el usuario puede ir a la
 /// pagina de la release a descargarla a mano.
+///
+/// Ademas de la version del canal, dice cual es la ultima estable y si se
+/// puede volver a ella: eso solo pasa cuando la version instalada es mas
+/// nueva que la estable, o sea, cuando se esta en una beta.
 #[tauri::command]
 pub async fn check_app_update(
     channel: String,
@@ -402,68 +437,71 @@ pub async fn check_app_update(
         .await
         .map_err(|e| format!("No se pudieron pedir las versiones: {e}"))??;
 
-    let beta = latest_beta(&releases)
-        .map(|release| version_from_tag(&release.tag_name));
+    let beta = latest_beta(&releases).map(|release| version_from_tag(&release.tag_name));
+    let estable = latest_stable(&releases);
+    let stable_version = estable.map(|release| version_from_tag(&release.tag_name));
     let release = pick_release(&releases, canal);
-
-    let Some(release) = release else {
-        return Ok(AppUpdateInfo {
-            channel: canal.as_str().to_string(),
-            current_version: actual,
-            latest_version: None,
-            available: false,
-            installable: false,
-            prerelease: canal.is_prerelease(),
-            notes: None,
-            published_at: None,
-            release_url: None,
-            beta_version: beta,
-            error: None,
-        });
-    };
-
-    let version = version_from_tag(&release.tag_name);
-    let hay_mas_nueva = compare_versions(&version, &actual) == Ordering::Greater;
 
     let mut info = AppUpdateInfo {
         channel: canal.as_str().to_string(),
-        current_version: actual,
-        latest_version: Some(version),
-        available: hay_mas_nueva,
+        current_version: actual.clone(),
+        latest_version: None,
+        available: false,
         installable: false,
-        prerelease: release.prerelease,
-        notes: release.body.clone(),
-        published_at: release.published_at.clone(),
-        release_url: Some(release.html_url.clone()),
+        prerelease: canal.is_prerelease(),
+        notes: None,
+        published_at: None,
+        release_url: None,
         beta_version: beta,
+        stable_version: stable_version.clone(),
+        revert_available: puede_volver_a_la_estable(stable_version.as_deref(), &actual),
         error: None,
     };
 
-    if !hay_mas_nueva {
-        return Ok(info);
+    if let Some(release) = release {
+        let version = version_from_tag(&release.tag_name);
+        let hay_mas_nueva = compare_versions(&version, &actual) == Ordering::Greater;
+
+        info.latest_version = Some(version);
+        info.available = hay_mas_nueva;
+        info.prerelease = release.prerelease;
+        info.notes = release.body.clone();
+        info.published_at = release.published_at.clone();
+        info.release_url = Some(release.html_url.clone());
+
+        if hay_mas_nueva {
+            // El actualizador comprueba la firma del paquete, asi que es el que
+            // dice si la version se puede instalar de verdad.
+            match resolve_update(&app, release, false).await {
+                Ok(Some(update)) => {
+                    info.installable = true;
+                    info.latest_version = Some(update.version.to_string());
+                    if info.notes.is_none() {
+                        info.notes = update.body.clone();
+                    }
+                    if info.published_at.is_none() {
+                        info.published_at = update.date.map(|fecha| fecha.to_string());
+                    }
+                }
+                Ok(None) => {
+                    // El actualizador no ve nada nuevo: el manifiesto no existe
+                    // o esta por debajo de la version instalada.
+                    info.installable = false;
+                }
+                Err(error) => {
+                    info.installable = false;
+                    info.error = Some(error);
+                }
+            }
+        }
     }
 
-    // El actualizador comprueba la firma del paquete, asi que es el que dice si
-    // la version se puede instalar de verdad.
-    match resolve_update(&app, release).await {
-        Ok(Some(update)) => {
-            info.installable = true;
-            info.latest_version = Some(update.version.to_string());
-            if info.notes.is_none() {
-                info.notes = update.body.clone();
-            }
-            if info.published_at.is_none() {
-                info.published_at = update.date.map(|fecha| fecha.to_string());
-            }
-        }
-        Ok(None) => {
-            // El actualizador no ve nada nuevo: el manifiesto no existe o esta
-            // por debajo de la version instalada.
-            info.installable = false;
-        }
-        Err(error) => {
-            info.installable = false;
-            info.error = Some(error);
+    // Volver atras solo se ofrece si el manifiesto de la estable existe y el
+    // actualizador lo acepta: si no, el boton no llevaria a ninguna parte.
+    if info.revert_available {
+        if let Some(estable) = estable {
+            info.revert_available =
+                matches!(resolve_update(&app, estable, true).await, Ok(Some(_)));
         }
     }
 
@@ -472,20 +510,47 @@ pub async fn check_app_update(
 
 /// Descarga e instala la version del canal, y reinicia la aplicacion.
 ///
+/// Si se indica una version concreta se instala esa, aunque sea mas antigua
+/// que la que hay puesta: es lo que hace posible volver a la version estable
+/// cuando se esta en una beta.
+///
 /// El progreso se manda al frontend con el evento `aetheria://update-progress`.
 #[tauri::command]
-pub async fn install_app_update(channel: String, app: tauri::AppHandle) -> Result<(), String> {
+pub async fn install_app_update(
+    channel: String,
+    version: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<(), String> {
     let canal = UpdateChannel::from_str(&channel)
         .ok_or_else(|| format!("Canal de actualizacion desconocido: {channel}"))?;
+    let actual = app.package_info().version.to_string();
 
     let releases = tauri::async_runtime::spawn_blocking(fetch_releases)
         .await
         .map_err(|e| format!("No se pudieron pedir las versiones: {e}"))??;
 
-    let release = pick_release(&releases, canal)
-        .ok_or_else(|| "No hay ninguna version publicada en este canal".to_string())?;
+    // Version concreta: la que se ha pedido, como la ultima estable para
+    // volver atras desde una beta. Sin version se instala la del canal.
+    let pedido = version
+        .as_deref()
+        .map(str::trim)
+        .filter(|valor| !valor.is_empty());
 
-    let update = resolve_update(&app, release)
+    let release = match pedido {
+        Some(version) => release_de_version(&releases, version).ok_or_else(|| {
+            format!("No hay ninguna version publicada con el numero {version}")
+        })?,
+        None => pick_release(&releases, canal)
+            .ok_or_else(|| "No hay ninguna version publicada en este canal".to_string())?,
+    };
+
+    // Volver atras (de una beta a la estable) instala una version mas antigua:
+    // el actualizador solo acepta versiones nuevas, asi que hay que darle luz
+    // verde para esta.
+    let permitir_downgrade =
+        compare_versions(&version_from_tag(&release.tag_name), &actual) != Ordering::Greater;
+
+    let update = resolve_update(&app, release, permitir_downgrade)
         .await?
         .ok_or_else(|| "No hay ninguna actualizacion que instalar".to_string())?;
 
@@ -518,18 +583,31 @@ pub async fn install_app_update(channel: String, app: tauri::AppHandle) -> Resul
 ///
 /// Devuelve `None` si el manifiesto no ofrece nada mas nuevo que lo que hay
 /// instalado.
+///
+/// Con `permitir_downgrade` se acepta un manifiesto con una version mas
+/// antigua: hace falta para volver a la version estable desde una beta.
 async fn resolve_update(
     app: &tauri::AppHandle,
     release: &GithubRelease,
+    permitir_downgrade: bool,
 ) -> Result<Option<tauri_plugin_updater::Update>, String> {
     let manifiesto = manifest_url(release);
     let url = tauri::Url::parse(&manifiesto)
         .map_err(|e| format!("Direccion de actualizacion invalida: {e}"))?;
 
-    let actualizador = app
-        .updater_builder()
+    let mut constructor = app.updater_builder();
+    constructor = constructor
         .endpoints(vec![url])
-        .map_err(|e| format!("No se pudo preparar el actualizador: {e}"))?
+        .map_err(|e| format!("No se pudo preparar el actualizador: {e}"))?;
+
+    if permitir_downgrade {
+        // Por defecto el actualizador solo instala versiones mas nuevas que la
+        // que hay puesta. Al volver atras vale cualquiera que sea distinta.
+        constructor =
+            constructor.version_comparator(|actual, release| release.version != actual);
+    }
+
+    let actualizador = constructor
         .build()
         .map_err(|e| format!("No se pudo preparar el actualizador: {e}"))?;
 
