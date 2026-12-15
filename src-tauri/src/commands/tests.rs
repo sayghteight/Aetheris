@@ -703,3 +703,86 @@ fn las_versions_se_comparan_como_semver() {
         Ordering::Equal
     );
 }
+
+/// Una entrada del feed de releases, tal y como lo sirve GitHub.
+fn entrada_de_feed(tag: &str, actualizado: &str, notas: &str) -> String {
+    format!(
+        "<entry>\n\
+         <id>tag:github.com,2008:Repository/1311987408/{tag}</id>\n\
+         <updated>{actualizado}</updated>\n\
+         <link rel=\"alternate\" type=\"text/html\" href=\"https://github.com/sayghteight/Aetheris/releases/tag/{tag}\"/>\n\
+         <title>Aetheria v{tag}</title>\n\
+         <content type=\"html\">{notas}</content>\n\
+         </entry>",
+        tag = tag,
+        actualizado = actualizado,
+        notas = notas,
+    )
+}
+
+#[test]
+fn el_feed_de_releases_se_lee_como_la_api() {
+    let xml = format!(
+        "<feed>{}</feed>",
+        [
+            entrada_de_feed(
+                "app-v0.2.3-beta.1",
+                "2026-12-15T17:25:22Z",
+                "&lt;h3&gt;Added&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;&lt;strong&gt;Una seccion nueva.&lt;/strong&gt; Mas texto.&lt;/li&gt;\n&lt;/ul&gt;"
+            ),
+            entrada_de_feed("app-v0.2.2", "2026-12-13T10:00:00Z", "&lt;p&gt;Notas de la estable.&lt;/p&gt;"),
+        ]
+        .join("")
+    );
+
+    let releases = updater::releases_del_feed(&xml);
+
+    assert_eq!(releases.len(), 2);
+
+    // La beta se reconoce por el sufijo de la version, como al publicarla.
+    assert_eq!(releases[0].tag_name, "app-v0.2.3-beta.1");
+    assert!(releases[0].prerelease);
+    assert!(!releases[0].draft);
+    assert_eq!(releases[0].published_at.as_deref(), Some("2026-12-15T17:25:22Z"));
+    assert!(releases[0].html_url.contains("app-v0.2.3-beta.1"));
+
+    // La estable no lo es.
+    assert_eq!(releases[1].tag_name, "app-v0.2.2");
+    assert!(!releases[1].prerelease);
+    assert!(!releases[1].draft);
+}
+
+#[test]
+fn las_notas_del_feed_se_leen_como_texto() {
+    let notas = updater::notas_en_texto(
+        "&lt;h3&gt;Added&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;&lt;strong&gt;Una seccion nueva.&lt;/strong&gt; Mas texto.&lt;/li&gt;\n&lt;li&gt;Otro punto.&lt;/li&gt;\n&lt;/ul&gt;",
+    );
+
+    assert!(notas.contains("Added"));
+    assert!(notas.contains("Una seccion nueva."));
+    assert!(notas.contains("Mas texto."));
+    assert!(notas.contains("Otro punto."));
+    // Sin etiquetas y sin html escapado.
+    assert!(!notas.contains('<'));
+    assert!(!notas.contains("&lt;"));
+}
+
+#[test]
+fn el_canal_se_elige_igual_con_el_feed() {
+    let xml = format!(
+        "<feed>{}</feed>",
+        [
+            entrada_de_feed("app-v0.2.3-beta.1", "2026-12-15T17:25:22Z", "&lt;p&gt;Beta.&lt;/p&gt;"),
+            entrada_de_feed("app-v0.2.2", "2026-12-13T10:00:00Z", "&lt;p&gt;Estable.&lt;/p&gt;"),
+        ]
+        .join("")
+    );
+
+    let releases = updater::releases_del_feed(&xml);
+
+    let estable = updater::pick_release(&releases, UpdateChannel::Stable).unwrap();
+    assert_eq!(estable.tag_name, "app-v0.2.2");
+
+    let beta = updater::pick_release(&releases, UpdateChannel::Beta).unwrap();
+    assert_eq!(beta.tag_name, "app-v0.2.3-beta.1");
+}
