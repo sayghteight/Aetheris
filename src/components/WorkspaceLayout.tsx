@@ -7,6 +7,7 @@ import { APP_VERSION } from '../utils/version';
 import { useI18n } from '../i18n';
 import { SearchPanel } from '../features/search/SearchPanel';
 import { AppSettingsDialog } from '../features/settings/AppSettingsDialog';
+import { DailyGoalIndicator } from './DailyGoalIndicator';
 import {
   BookOpen,
   Sparkles,
@@ -296,14 +297,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           </div>
         </div>
 
-        {showWordCount && (
-          <div className="flex items-center gap-3">
-            <span>{t('common.dailyGoal')}: <strong className="text-[var(--color-accent)]">{wordCount} / 1000</strong></span>
-            <div className="w-24 bg-[var(--color-bg-tertiary)] rounded-full h-1.5 overflow-hidden">
-              <div className="bg-gradient-to-r from-amber-600 to-orange-500 h-full w-[45%]" />
-            </div>
-          </div>
-        )}
+        {showWordCount && <DailyGoalIndicator />}
       </footer>
 
       <AppSettingsDialog open={appSettingsOpen} onClose={() => setAppSettingsOpen(false)} />

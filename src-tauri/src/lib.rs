@@ -174,6 +174,7 @@ pub fn run() {
             commands::delete_scene_revision,
             // Métricas de escritura
             commands::get_writing_metrics,
+            commands::get_daily_goal_progress,
             commands::set_daily_goal,
             // Análisis de estilo del manuscrito
             commands::get_style_report,

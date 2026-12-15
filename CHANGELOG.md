@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The daily goal in the status bar was a fixed number.** The bar at the bottom of the window
+  showed `words / 1000` with a progress bar that never moved: the goal was a literal and the
+  figure was the total word count of the manuscript, not what had been written that day. It now
+  shows the words written today against the goal of the novel, which is the same one that can be
+  changed in the Metrics section, and the bar fills as the day goes. A light command reads only
+  the goal and today's row, so the bar can be refreshed every thirty seconds without recounting
+  the whole manuscript.
 - **The stable channel no longer offers a beta that is older than the one installed.** The notice
   compared the latest published beta with the version of the channel instead of with the version
   installed, so a machine already running a newer beta was told that an older beta was available.

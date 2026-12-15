@@ -618,6 +618,38 @@ fn el_objetivo_diario_se_guarda_en_los_ajustes_de_la_novela() {    let root = st
     let _ = fs::remove_dir_all(&root);
 }
 
+#[test]
+fn la_meta_diaria_del_pie_coincide_con_la_de_las_metricas() {
+    let root = std::env::temp_dir().join(format!("aetheria-meta-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = conexion_de_prueba(&root);
+
+    // El objetivo se guarda en los ajustes de la novela.
+    set_daily_goal_impl(&conn, 750).unwrap();
+
+    // Hoy se han escrito trescientas palabras.
+    let key = chrono::Local::now().date_naive().format("%Y-%m-%d").to_string();
+    conn.execute(
+        "INSERT INTO daily_writing_stats (day, words_added, total_words, sessions, active_minutes, scenes_touched)
+         VALUES (?1, ?2, 0, 1, 15, 1);",
+        rusqlite::params![key, 300],
+    )
+    .unwrap();
+
+    let progreso = get_daily_goal_progress_impl(&conn).unwrap();
+    assert_eq!(progreso.daily_goal, 750);
+    assert_eq!(progreso.words_today, 300);
+    assert_eq!(progreso.goal_progress, 300.0 / 750.0);
+
+    // Son las mismas cifras que da el informe completo de metricas.
+    let metrics = get_writing_metrics_impl(&conn).unwrap();
+    assert_eq!(metrics.daily_goal, progreso.daily_goal);
+    assert_eq!(metrics.words_today, progreso.words_today);
+    assert_eq!(metrics.goal_progress, progreso.goal_progress);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
 // ─── Actualizaciones de la aplicación ─────────────────────────────────────────
 
 /// Release de GitHub para las pruebas del canal.
