@@ -809,6 +809,31 @@ fn desde_una_beta_se_puede_volver_a_la_estable() {
 }
 
 #[test]
+fn la_beta_solo_se_anuncia_si_es_mas_nueva_que_la_instalada() {
+    // Hay una beta mas nueva que la estable instalada: se ofrece.
+    assert!(updater::puede_actualizar_a_la_beta(
+        Some("0.2.3-beta.1"),
+        "0.2.2"
+    ));
+
+    // La beta publicada es mas antigua que la instalada: no hay nada que
+    // ofrecer, aunque la beta exista en GitHub.
+    assert!(!updater::puede_actualizar_a_la_beta(
+        Some("0.2.3-beta.1"),
+        "0.2.3-beta.2"
+    ));
+
+    // La misma version no es una actualizacion.
+    assert!(!updater::puede_actualizar_a_la_beta(
+        Some("0.2.3-beta.2"),
+        "0.2.3-beta.2"
+    ));
+
+    // Sin beta publicada no hay nada que ofrecer.
+    assert!(!updater::puede_actualizar_a_la_beta(None, "0.2.2"));
+}
+
+#[test]
 fn se_busca_la_release_de_una_version_concreta() {
     let xml = format!(
         "<feed>{}</feed>",

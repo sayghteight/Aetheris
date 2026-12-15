@@ -320,6 +320,18 @@ pub(super) fn puede_volver_a_la_estable(estable: Option<&str>, actual: &str) -> 
     }
 }
 
+/// Si hay una beta mas nueva que la version instalada.
+///
+/// La ultima beta publicada puede ser mas antigua que la que hay instalada:
+/// pasa cuando la version actual es una beta que todavia no se ha publicado.
+/// En ese caso no hay nada que ofrecer, aunque la beta exista.
+pub(super) fn puede_actualizar_a_la_beta(beta: Option<&str>, actual: &str) -> bool {
+    match beta {
+        Some(version) => compare_versions(version, actual) == Ordering::Greater,
+        None => false,
+    }
+}
+
 /// Version de la release a partir de su etiqueta (`app-v0.2.2` -> `0.2.2`).
 pub(super) fn version_from_tag(tag: &str) -> String {
     let limpio = tag.trim();
@@ -438,6 +450,7 @@ pub async fn check_app_update(
         .map_err(|e| format!("No se pudieron pedir las versiones: {e}"))??;
 
     let beta = latest_beta(&releases).map(|release| version_from_tag(&release.tag_name));
+    let beta_available = puede_actualizar_a_la_beta(beta.as_deref(), &actual);
     let estable = latest_stable(&releases);
     let stable_version = estable.map(|release| version_from_tag(&release.tag_name));
     let release = pick_release(&releases, canal);
@@ -453,6 +466,7 @@ pub async fn check_app_update(
         published_at: None,
         release_url: None,
         beta_version: beta,
+        beta_available,
         stable_version: stable_version.clone(),
         revert_available: puede_volver_a_la_estable(stable_version.as_deref(), &actual),
         error: None,

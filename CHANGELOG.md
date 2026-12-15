@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The stable channel no longer offers a beta that is older than the one installed.** The notice
+  compared the latest published beta with the version of the channel instead of with the version
+  installed, so a machine already running a newer beta was told that an older beta was available.
+  The comparison now happens against the installed version, in the backend, where the versions are
+  already compared.
 - **The update check no longer fails with a bare "403 (Forbidden)".** GitHub's API allows only sixty
   requests per hour and IP without signing in, and answers with a 403 that says nothing when that
   quota runs out. The check now falls back to the releases feed, which is served without a limit,

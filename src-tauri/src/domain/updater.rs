@@ -65,6 +65,12 @@ pub struct AppUpdateInfo {
     pub release_url: Option<String>,
     /// Ultima version beta publicada, aunque el canal sea el estable.
     pub beta_version: Option<String>,
+    /// Si hay una beta mas nueva que la version instalada.
+    ///
+    /// La ultima beta publicada puede ser mas antigua que la que hay
+    /// instalada, cuando la version actual es una beta que todavia no se ha
+    /// publicado: en ese caso no hay nada que ofrecer.
+    pub beta_available: bool,
     /// Ultima version del canal estable, aunque el canal consultado sea el beta.
     pub stable_version: Option<String>,
     /// Si se puede volver a la version estable.

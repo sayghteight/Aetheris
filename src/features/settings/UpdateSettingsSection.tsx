@@ -18,6 +18,7 @@ export interface AppUpdateInfo {
   publishedAt: string | null;
   releaseUrl: string | null;
   betaVersion: string | null;
+  betaAvailable: boolean;
   stableVersion: string | null;
   revertAvailable: boolean;
   error: string | null;
@@ -58,7 +59,10 @@ export const UpdateStatusCard: React.FC<{
 }) => {
   const { t } = useI18n();
 
-  const hayBeta = Boolean(info?.betaVersion) && info?.betaVersion !== info?.latestVersion;
+  // El backend dice si hay una beta mas nueva que la version instalada: la
+  // ultima beta publicada puede ser mas antigua (si la version actual es una
+  // beta que todavia no se ha publicado) y entonces no hay nada que ofrecer.
+  const hayBeta = Boolean(info?.betaAvailable);
   const porcentaje = progreso?.total
     ? Math.min(100, Math.round((progreso.downloaded / progreso.total) * 100))
     : null;

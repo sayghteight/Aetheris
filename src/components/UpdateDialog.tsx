@@ -17,6 +17,7 @@ interface AppUpdateInfo {
   publishedAt: string | null;
   releaseUrl: string | null;
   betaVersion: string | null;
+  betaAvailable: boolean;
   stableVersion: string | null;
   revertAvailable: boolean;
   error: string | null;
