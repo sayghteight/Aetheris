@@ -63,6 +63,8 @@
     "retry": "Reintentar",
     "empty": "El manuscrito todavia no tiene texto que analizar.",
     "suggestions": "Alternativas",
+    "whereItRepeats": "Dónde se repite",
+    "goToScene": "Ir a la escena",
     "tabs": {
       "summary": "Resumen",
       "repetitions": "Repeticiones",

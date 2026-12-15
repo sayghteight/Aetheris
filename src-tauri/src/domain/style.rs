@@ -13,6 +13,20 @@ use std::collections::HashMap;
 
 // ─── Formas de los datos ──────────────────────────────────────────────────────
 
+/// Una escena donde aparece algo que se repite.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneHit {
+    /// Id de la escena, para poder abrirla.
+    pub id: String,
+    /// Titulo de la escena.
+    pub title: String,
+    /// Cuantas veces sale en esa escena.
+    pub count: usize,
+    /// Un trozo de texto con la aparicion, para reconocerla de un vistazo.
+    pub sample: String,
+}
+
 /// Una frase del manuscrito que se repite.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -22,7 +36,7 @@ pub struct RepeatedPhrase {
     /// Cuantas veces sale en el manuscrito.
     pub count: usize,
     /// Las escenas en las que sale.
-    pub scenes: Vec<String>,
+    pub scenes: Vec<SceneHit>,
 }
 
 /// Una muletilla: una palabra o expresion que se usa de mas.
@@ -33,8 +47,8 @@ pub struct FillerWord {
     pub word: String,
     /// Cuantas veces sale en el manuscrito.
     pub count: usize,
-    /// En cuantas escenas sale.
-    pub scenes: usize,
+    /// Las escenas en las que sale, con las veces en cada una.
+    pub scenes: Vec<SceneHit>,
     /// Expresiones que podrian ocuparle el lugar, cuando las hay.
     pub suggestions: Vec<String>,
 }
@@ -48,6 +62,8 @@ pub struct RepeatedWord {
     pub count: usize,
     pub scene_id: String,
     pub scene_title: String,
+    /// Un trozo de texto con la aparicion.
+    pub sample: String,
     /// Palabras que podrian ocupar su lugar, cuando las hay.
     pub suggestions: Vec<String>,
 }
@@ -362,26 +378,47 @@ const MIN_NARRATION_COUNT: usize = 5;
 
 // ─── Analisis ─────────────────────────────────────────────────────────────────
 
+/// Una palabra del texto y el punto donde empieza.
+///
+/// Guardar la posicion permite recortar el trozo de texto que rodea a una
+/// aparicion, para que el escritor reconozca de un vistazo donde se repite.
+#[derive(Clone, Debug)]
+pub struct Token {
+    pub text: String,
+    /// Offset en bytes dentro del texto original.
+    pub start: usize,
+}
+
 /// Separa el texto en palabras, conservando el caso original.
 ///
 /// Se quedan las letras con sus tildes (la palabra `café` es una palabra) y los
 /// apostrofos del interior (`don't` es una palabra, no dos).
-pub fn tokenize(text: &str) -> Vec<String> {
-    let mut tokens: Vec<String> = Vec::new();
+pub fn tokenize(text: &str) -> Vec<Token> {
+    let mut tokens: Vec<Token> = Vec::new();
     let mut current = String::new();
+    let mut start = 0usize;
 
-    for ch in text.chars() {
+    for (offset, ch) in text.char_indices() {
         if ch.is_alphabetic() {
+            if current.is_empty() {
+                start = offset;
+            }
             current.push(ch);
         } else if (ch == '\'' || ch == '\u{2019}') && !current.is_empty() {
             current.push('\'');
         } else if !current.is_empty() {
-            tokens.push(std::mem::take(&mut current));
+            tokens.push(Token {
+                text: std::mem::take(&mut current),
+                start,
+            });
         }
     }
 
     if !current.is_empty() {
-        tokens.push(current);
+        tokens.push(Token {
+            text: current,
+            start,
+        });
     }
 
     tokens
@@ -492,11 +529,12 @@ pub fn count_dialogue_words(text: &str) -> usize {
 
 /// Cuenta las muletillas de una escena.
 ///
-/// Devuelve la muletilla canonica y las veces que sale. Las muletillas de
-/// varias palabras se buscan como n-gramas de hasta tres palabras.
-fn count_fillers(tokens: &[String]) -> HashMap<String, usize> {
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    let plain: Vec<String> = tokens.iter().map(|token| sin_tildes(token)).collect();
+/// Devuelve, para cada muletilla, las veces que sale y donde esta su primera
+/// aparicion (como indices de palabra). Las muletillas de varias palabras se
+/// buscan como n-gramas de hasta tres palabras.
+fn count_fillers(tokens: &[Token]) -> HashMap<String, (usize, usize, usize)> {
+    let mut counts: HashMap<String, (usize, usize, usize)> = HashMap::new();
+    let plain: Vec<String> = tokens.iter().map(|token| sin_tildes(&token.text)).collect();
 
     for size in 1..=3usize {
         if tokens.len() < size {
@@ -507,7 +545,10 @@ fn count_fillers(tokens: &[String]) -> HashMap<String, usize> {
             let frase = plain[start..start + size].join(" ");
 
             if let Some(canonica) = FILLER_WORDS.iter().find(|f| **f == frase) {
-                *counts.entry(canonica.to_string()).or_insert(0) += 1;
+                let entry = counts
+                    .entry(canonica.to_string())
+                    .or_insert((0, start, start + size));
+                entry.0 += 1;
             }
         }
     }
@@ -515,11 +556,74 @@ fn count_fillers(tokens: &[String]) -> HashMap<String, usize> {
     counts
 }
 
+/// Ajusta un indice de bytes al principio de un caracter.
+fn al_limite_de_caracter(texto: &str, mut indice: usize) -> usize {
+    while indice > 0 && !texto.is_char_boundary(indice) {
+        indice -= 1;
+    }
+
+    indice
+}
+
+/// Recorta el trozo de texto que rodea a una aparicion.
+///
+/// El escritor necesita reconocer la frase de un vistazo: por eso sale el
+/// texto de verdad, con su puntuacion, y no las palabras sueltas.
+fn extract_sample(text: &str, tokens: &[Token], from: usize, to: usize) -> String {
+    if tokens.is_empty() || from >= tokens.len() {
+        return String::new();
+    }
+
+    let inicio = tokens[from].start;
+    let fin = if to < tokens.len() { tokens[to].start } else { text.len() };
+
+    let desde = al_limite_de_caracter(text, inicio.saturating_sub(80));
+    let hasta = al_limite_de_caracter(text, (fin + 80).min(text.len()));
+
+    let mut trozo = text[desde..hasta]
+        .replace(['\n', '\r', '\t'], " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    if desde > 0 {
+        trozo = format!("…{trozo}");
+    }
+    if hasta < text.len() {
+        trozo = format!("{trozo}…");
+    }
+
+    trozo
+}
+
+/// Como aparece una frase repetida dentro de una escena.
+struct PhraseScene {
+    /// Indice de la escena en la lista del manuscrito.
+    scene_index: usize,
+    /// Veces que sale en esa escena.
+    count: usize,
+    /// Donde sale por primera vez, como indice de palabra.
+    first_start: usize,
+    /// Cuantas palabras tiene la frase.
+    size: usize,
+}
+
 /// Estado de una frase que se repite.
 struct PhraseHit {
+    /// Veces que sale en todo el manuscrito.
     count: usize,
+    /// La frase, tal y como aparece la primera vez.
     original: String,
-    scenes: Vec<String>,
+    /// En que escenas sale y cuantas veces en cada una.
+    scenes: Vec<PhraseScene>,
+}
+
+/// Estado de una muletilla en todo el manuscrito.
+struct FillerState {
+    /// Veces que sale en todo el manuscrito.
+    count: usize,
+    /// Las escenas donde sale, con las veces en cada una.
+    scenes: Vec<SceneHit>,
 }
 
 /// Analiza el manuscrito y devuelve el informe de estilo.
@@ -536,50 +640,68 @@ pub fn analyze_scenes(scenes: &[SceneText]) -> StyleReport {
 
     let mut global_counts: HashMap<String, usize> = HashMap::new();
     let mut phrase_hits: HashMap<String, PhraseHit> = HashMap::new();
-    let mut filler_hits: HashMap<String, (usize, Vec<String>)> = HashMap::new();
+    let mut filler_hits: HashMap<String, FillerState> = HashMap::new();
     let mut repeated_words: Vec<RepeatedWord> = Vec::new();
 
-    for scene in scenes {
+    // Las palabras de cada escena, para poder recortar el fragmento de texto
+    // de una aparicion cuando ya se sepa que interesa.
+    let mut scene_tokens: Vec<Vec<Token>> = Vec::with_capacity(scenes.len());
+
+    for (scene_index, scene) in scenes.iter().enumerate() {
         let tokens = tokenize(&scene.text);
-        let plain: Vec<String> = tokens.iter().map(|token| sin_tildes(token)).collect();
+        let plain: Vec<String> = tokens.iter().map(|token| sin_tildes(&token.text)).collect();
 
         total_words += tokens.len();
         total_sentences += count_sentences(&scene.text);
         dialogue_words += count_dialogue_words(&scene.text);
-        adverb_count += tokens.iter().filter(|token| is_adverb(token)).count();
+        adverb_count += tokens.iter().filter(|token| is_adverb(&token.text)).count();
 
-        // Cuantas veces sale cada palabra en la escena.
-        let mut scene_counts: HashMap<&str, usize> = HashMap::new();
-        for token in &tokens {
-            *scene_counts.entry(token.as_str()).or_insert(0) += 1;
+        // Cuantas veces sale cada palabra en la escena y donde sale la primera.
+        let mut scene_counts: HashMap<String, (usize, usize)> = HashMap::new();
+        for (index, token) in tokens.iter().enumerate() {
+            let entry = scene_counts
+                .entry(token.text.to_lowercase())
+                .or_insert((0, index));
+            entry.0 += 1;
             *global_counts
-                .entry(sin_tildes(token))
+                .entry(sin_tildes(&token.text))
                 .or_insert(0) += 1;
         }
 
         // Palabras que se repiten dentro de la misma escena.
-        for (word, count) in &scene_counts {
+        for (word, (count, first_index)) in &scene_counts {
             if *count >= MIN_WORD_REPEATS && !is_stop_word(word) {
                 repeated_words.push(RepeatedWord {
-                    word: word.to_lowercase(),
+                    word: word.clone(),
                     count: *count,
                     scene_id: scene.id.clone(),
                     scene_title: scene.title.clone(),
+                    sample: extract_sample(
+                        &scene.text,
+                        &tokens,
+                        *first_index,
+                        *first_index + 1,
+                    ),
                     suggestions: narration_suggestions(word),
                 });
             }
         }
 
         // Muletillas de la escena.
-        for (filler, count) in count_fillers(&tokens) {
+        for (filler, (count, start, end)) in count_fillers(&tokens) {
             let entry = filler_hits
                 .entry(filler)
-                .or_insert_with(|| (0usize, Vec::new()));
-            entry.0 += count;
-
-            if !entry.1.contains(&scene.id) {
-                entry.1.push(scene.id.clone());
-            }
+                .or_insert_with(|| FillerState {
+                    count: 0,
+                    scenes: Vec::new(),
+                });
+            entry.count += count;
+            entry.scenes.push(SceneHit {
+                id: scene.id.clone(),
+                title: scene.title.clone(),
+                count,
+                sample: extract_sample(&scene.text, &tokens, start, end),
+            });
         }
 
         // Frases que se repiten: n-gramas de cuatro a ocho palabras.
@@ -600,7 +722,11 @@ pub fn analyze_scenes(scenes: &[SceneText]) -> StyleReport {
                     continue;
                 }
 
-                let original = tokens[start..start + size].join(" ");
+                let original = tokens[start..start + size]
+                    .iter()
+                    .map(|token| token.text.clone())
+                    .collect::<Vec<_>>()
+                    .join(" ");
                 let hit = phrase_hits
                     .entry(clave)
                     .or_insert_with(|| PhraseHit {
@@ -610,11 +736,24 @@ pub fn analyze_scenes(scenes: &[SceneText]) -> StyleReport {
                     });
                 hit.count += 1;
 
-                if !hit.scenes.contains(&scene.title) {
-                    hit.scenes.push(scene.title.clone());
+                // Como aparece en esta escena: cuantas veces y donde la primera.
+                match hit
+                    .scenes
+                    .iter_mut()
+                    .find(|state| state.scene_index == scene_index)
+                {
+                    Some(state) => state.count += 1,
+                    None => hit.scenes.push(PhraseScene {
+                        scene_index,
+                        count: 1,
+                        first_start: start,
+                        size,
+                    }),
                 }
             }
         }
+
+        scene_tokens.push(tokens);
     }
 
     report.total_words = total_words;
@@ -640,7 +779,26 @@ pub fn analyze_scenes(scenes: &[SceneText]) -> StyleReport {
         .map(|(_, hit)| RepeatedPhrase {
             phrase: hit.original,
             count: hit.count,
-            scenes: hit.scenes,
+            scenes: hit
+                .scenes
+                .into_iter()
+                .map(|state| {
+                    let scene = &scenes[state.scene_index];
+                    let tokens = &scene_tokens[state.scene_index];
+
+                    SceneHit {
+                        id: scene.id.clone(),
+                        title: scene.title.clone(),
+                        count: state.count,
+                        sample: extract_sample(
+                            &scene.text,
+                            tokens,
+                            state.first_start,
+                            state.first_start + state.size,
+                        ),
+                    }
+                })
+                .collect(),
         })
         .collect();
 
@@ -674,11 +832,11 @@ pub fn analyze_scenes(scenes: &[SceneText]) -> StyleReport {
     // Muletillas, de la mas usada a la menos.
     let mut fillers: Vec<FillerWord> = filler_hits
         .into_iter()
-        .map(|(word, (count, scenes))| FillerWord {
+        .map(|(word, state)| FillerWord {
             suggestions: filler_suggestions(&word),
             word,
-            count,
-            scenes: scenes.len(),
+            count: state.count,
+            scenes: state.scenes,
         })
         .collect();
     fillers.sort_by(|a, b| {
@@ -754,8 +912,11 @@ mod tests {
     #[test]
     fn el_tokenizador_separa_las_palabras_y_respeta_tildes() {
         let tokens = tokenize("El café está allí, don't-touch. ¡Sí!");
+        let palabras: Vec<&str> = tokens.iter().map(|token| token.text.as_str()).collect();
 
-        assert_eq!(tokens, vec!["El", "café", "está", "allí", "don't", "touch", "Sí"]);
+        assert_eq!(palabras, vec!["El", "café", "está", "allí", "don't", "touch", "Sí"]);
+        // Cada palabra guarda donde empieza, para poder recortar el texto.
+        assert_eq!(tokens[1].start, 3);
     }
 
     #[test]
@@ -783,6 +944,33 @@ mod tests {
         let frase = frase.unwrap();
         assert_eq!(frase.count, 2);
         assert_eq!(frase.scenes.len(), 2);
+        assert_eq!(frase.scenes[0].id, "s1");
+        assert_eq!(frase.scenes[0].title, "Uno");
+        assert_eq!(frase.scenes[0].count, 1);
+        assert_eq!(frase.scenes[1].id, "s2");
+        // El fragmento enseña donde aparece la frase.
+        assert!(frase.scenes[1].sample.contains("barco"));
+    }
+
+    #[test]
+    fn una_frase_repetida_dentro_de_una_escena_suma_las_sus_veces() {
+        let escenas = vec![escena(
+            "s1",
+            "Uno",
+            "El barco se alejo despacio mientras la niebla subia. El barco se alejo despacio mientras la niebla subia.",
+        )];
+
+        let informe = analyze_scenes(&escenas);
+        let frase = informe
+            .repeated_phrases
+            .iter()
+            .find(|p| p.phrase.to_lowercase().contains("el barco se alejo"));
+
+        assert!(frase.is_some());
+        let frase = frase.unwrap();
+        assert_eq!(frase.count, 2);
+        assert_eq!(frase.scenes.len(), 1);
+        assert_eq!(frase.scenes[0].count, 2);
     }
 
     #[test]
@@ -812,9 +1000,15 @@ mod tests {
         let un_poco = informe.filler_words.iter().find(|f| f.word == "un poco");
 
         assert_eq!(de_pronto.unwrap().count, 2);
-        assert_eq!(de_pronto.unwrap().scenes, 2);
+        assert_eq!(de_pronto.unwrap().scenes.len(), 2);
+        assert_eq!(de_pronto.unwrap().scenes[0].id, "s1");
+        assert_eq!(de_pronto.unwrap().scenes[0].count, 1);
+        assert_eq!(de_pronto.unwrap().scenes[1].id, "s2");
         assert_eq!(un_poco.unwrap().count, 2);
-        assert_eq!(un_poco.unwrap().scenes, 1);
+        assert_eq!(un_poco.unwrap().scenes.len(), 1);
+        assert_eq!(un_poco.unwrap().scenes[0].count, 2);
+        // El fragmento dice donde esta la muletilla.
+        assert!(un_poco.unwrap().scenes[0].sample.contains("ruido"));
     }
 
     #[test]
@@ -832,6 +1026,7 @@ mod tests {
 
         assert!(casa.is_some());
         assert_eq!(casa.unwrap().count, 4);
+        assert!(casa.unwrap().sample.contains("casa"));
         assert!(!informe
             .repeated_words
             .iter()
@@ -962,5 +1157,18 @@ mod tests {
 
         assert!(palabra.is_some());
         assert!(!palabra.unwrap().suggestions.is_empty());
+    }
+
+    #[test]
+    fn el_fragmento_muestra_el_texto_que_rodea_la_aparicion() {
+        let texto = "Esta frase inicial es lo bastante larga para que el recorte de la muestra tenga que empezar mas adelante de donde empieza el texto. La casa estaba en pie. Y detras de la casa habia un arbol enorme que hacia sombra en la tarde calurosa del verano.";
+        let tokens = tokenize(texto);
+        let inicio = tokens.iter().position(|t| t.text == "casa").unwrap();
+        let muestra = extract_sample(texto, &tokens, inicio, inicio + 1);
+
+        assert!(muestra.contains("casa"));
+        assert!(muestra.contains("arbol"));
+        assert!(muestra.starts_with('\u{2026}'), "el recorte marca el principio");
+        assert!(muestra.ends_with('\u{2026}'), "el recorte marca el final");
     }
 }

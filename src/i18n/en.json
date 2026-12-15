@@ -63,6 +63,8 @@
     "retry": "Retry",
     "empty": "The manuscript has no text to analyse yet.",
     "suggestions": "Alternatives",
+    "whereItRepeats": "Where it repeats",
+    "goToScene": "Go to scene",
     "tabs": {
       "summary": "Summary",
       "repetitions": "Repetitions",

@@ -88,10 +88,13 @@ mod tests {
         assert_eq!(informe.scene_count, 1);
         assert_eq!(informe.total_words, 10);
         assert!(informe.filler_words.iter().any(|f| f.word == "un poco"));
-        assert_eq!(
-            informe.filler_words.iter().find(|f| f.word == "un poco").unwrap().count,
-            2
-        );
+
+        let muletilla = informe.filler_words.iter().find(|f| f.word == "un poco").unwrap();
+        assert_eq!(muletilla.count, 2);
+        assert_eq!(muletilla.scenes.len(), 1);
+        assert_eq!(muletilla.scenes[0].id, "s1");
+        assert_eq!(muletilla.scenes[0].title, "Uno");
+        assert!(muletilla.scenes[0].sample.contains("viento"));
 
         let _ = fs::remove_dir_all(&root);
     }

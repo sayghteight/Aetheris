@@ -9,18 +9,32 @@ import { invoke } from '@tauri-apps/api/core';
  * escena. Aqui solo vive el estado de lo que se muestra.
  */
 
+/** Una escena donde aparece algo que se repite. */
+export interface SceneHit {
+  /** Id de la escena, para poder abrirla. */
+  id: string;
+  /** Titulo de la escena. */
+  title: string;
+  /** Cuantas veces sale en esa escena. */
+  count: number;
+  /** Un trozo de texto con la aparicion. */
+  sample: string;
+}
+
 /** Una frase del manuscrito que se repite. */
 export interface RepeatedPhrase {
   phrase: string;
   count: number;
-  scenes: string[];
+  /** Las escenas en las que sale. */
+  scenes: SceneHit[];
 }
 
 /** Una muletilla: una palabra o expresión que se usa de mas. */
 export interface FillerWord {
   word: string;
   count: number;
-  scenes: number;
+  /** Las escenas en las que sale, con las veces en cada una. */
+  scenes: SceneHit[];
   /** Expresiones que podrian ocuparle el lugar, cuando las hay. */
   suggestions: string[];
 }
@@ -31,6 +45,8 @@ export interface RepeatedWord {
   count: number;
   sceneId: string;
   sceneTitle: string;
+  /** Un trozo de texto con la aparicion. */
+  sample: string;
   /** Palabras que podrian ocupar su lugar, cuando las hay. */
   suggestions: string[];
 }

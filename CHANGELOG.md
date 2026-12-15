@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   up inside the same scene.
 - **A summary of the manuscript.** The same section counts the sentences, the average
   length of a sentence, the share of the text that is dialogue and the number of adverbs.
+- **You can see where each repetition falls.** Every repeated phrase and every filler word
+  can be opened to see the scenes where it appears, how many times it appears in each one
+  and the text around the appearance, with a button that takes you straight to that scene
+  in the manuscript.
 - **Suggestions to change what repeats.** Every finding comes with alternatives the writer
   can use: the filler words carry the expressions that could replace them, and the verbs
   that count the story carry the verbs that usually take their place. The alternatives come

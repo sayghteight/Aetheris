@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  ChevronRight,
   Feather,
   Gauge,
   ListOrdered,
+  MapPin,
   MessageSquare,
   PenLine,
   RefreshCw,
@@ -12,10 +14,47 @@ import {
   Waves,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
-import { useStyleStore } from '../../store/styleStore';
+import { useStyleStore, SceneHit } from '../../store/styleStore';
+import { useNavigationStore } from '../../store/navigationStore';
+import { useManuscriptStore } from '../../store/manuscriptStore';
+import { useWorkspaceStore } from '../../store/workspaceStore';
+import { openManuscriptNodeTab } from '../../store/tabStore';
 
 /** Las tres cosas en las que se puede mirar el estilo del manuscrito. */
 type StyleTab = 'summary' | 'repetitions' | 'fillers';
+
+/**
+ * Abre una escena del manuscrito.
+ *
+ * Selecciona la escena y deja abiertos en el arbol sus antepasados, para que
+ * el escritor vea donde ha caido sin tener que buscarla entre las ramas.
+ */
+const ir_a_la_escena = async (sceneId: string, title: string) => {
+  useNavigationStore.getState().setSelectedNodeId(sceneId);
+  useNavigationStore.getState().setActiveSceneId(sceneId);
+
+  const { nodes, fetchNodes } = useManuscriptStore.getState();
+  if (nodes.length === 0) {
+    await fetchNodes();
+  }
+
+  const arbol = useManuscriptStore.getState().nodes;
+  const { expandedNodeIds, setExpandedNodeIds } = useWorkspaceStore.getState();
+  const expandidos = new Set(expandedNodeIds);
+
+  let actual = arbol.find((nodo) => nodo.id === sceneId);
+  while (actual && actual.parent_id) {
+    expandidos.add(actual.parent_id);
+    const padre = actual.parent_id;
+    actual = arbol.find((nodo) => nodo.id === padre);
+  }
+
+  if (expandidos.size !== expandedNodeIds.length) {
+    setExpandedNodeIds(Array.from(expandidos));
+  }
+
+  openManuscriptNodeTab(sceneId, title, 'scene');
+};
 
 /**
  * Las alternativas que propone el backend para una palabra o una muletilla.
@@ -32,6 +71,70 @@ const Alternativas: React.FC<{ items: string[] }> = ({ items }) => {
     <span className="text-[11px] text-[var(--color-text-muted)]">
       {t('style.suggestions')}: {items.join(' · ')}
     </span>
+  );
+};
+
+/**
+ * Las escenas donde se repite algo.
+ *
+ * El resumen enseña de un vistazo en que escenas sale y, al abrirlo, cada
+ * escena con las veces que aparece, un trozo de texto para reconocerla y un
+ * boton para saltar a ella.
+ */
+const Escenas: React.FC<{ hits: SceneHit[] }> = ({ hits }) => {
+  const { t } = useI18n();
+
+  if (hits.length === 0) return null;
+
+  const times = (count: number) =>
+    count === 1 ? t('style.times.one') : t('style.times.many', { count });
+
+  const titulos = hits
+    .map((hit) => hit.title || t('style.repeatedWords.untitled'))
+    .join(' · ');
+
+  return (
+    <details className="group mt-2.5">
+      <summary
+        title={t('style.whereItRepeats')}
+        className="flex items-center gap-1.5 cursor-pointer list-none text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] select-none"
+      >
+        <ChevronRight className="w-3 h-3 shrink-0 transition-transform group-open:rotate-90" />
+        <span className="truncate">{titulos}</span>
+      </summary>
+
+      <ul className="mt-2 space-y-1.5">
+        {hits.map((hit) => (
+          <li
+            key={hit.id}
+            className="flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-2"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-[var(--color-text-primary)] truncate">
+                  {hit.title || t('style.repeatedWords.untitled')}
+                </span>
+                <span className="text-[10px] text-[var(--color-text-muted)] shrink-0">
+                  {times(hit.count)}
+                </span>
+              </div>
+              {hit.sample && (
+                <p className="text-[11px] italic text-[var(--color-text-muted)] mt-1 break-words">
+                  “{hit.sample}”
+                </p>
+              )}
+            </div>
+            <button
+              onClick={() => void ir_a_la_escena(hit.id, hit.title)}
+              className="shrink-0 flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-brand)] hover:text-white text-[var(--color-text-secondary)] transition-colors"
+            >
+              <MapPin className="w-3 h-3" />
+              {t('style.goToScene')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 };
 
@@ -366,32 +469,30 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                       {report.repeatedPhrases.map((phrase) => (
                         <li
                           key={phrase.phrase}
-                          className="flex items-start justify-between gap-4 bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-xl px-4 py-3.5"
+                          className="bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-xl px-4 py-3.5"
                         >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm text-[var(--color-text-primary)] italic break-words leading-relaxed">
-                              “{phrase.phrase}”
-                            </p>
-                            {phrase.scenes.length > 0 && (
-                              <p className="text-[11px] text-[var(--color-text-muted)] mt-1.5 truncate">
-                                {phrase.scenes.join(' · ')}
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm text-[var(--color-text-primary)] italic break-words leading-relaxed">
+                                “{phrase.phrase}”
                               </p>
-                            )}
-                            <div className="h-1.5 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden mt-3">
-                              <div
-                                className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400"
-                                style={{ width: `${(phrase.count / maxPhrase) * 100}%` }}
-                              />
+                              <div className="h-1.5 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden mt-3">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400"
+                                  style={{ width: `${(phrase.count / maxPhrase) * 100}%` }}
+                                />
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400">
+                                {times(phrase.count)}
+                              </span>
+                              <p className="text-[10px] text-[var(--color-text-muted)] mt-2">
+                                {scenes(phrase.scenes.length)}
+                              </p>
                             </div>
                           </div>
-                          <div className="text-right shrink-0">
-                            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400">
-                              {times(phrase.count)}
-                            </span>
-                            <p className="text-[10px] text-[var(--color-text-muted)] mt-2">
-                              {scenes(phrase.scenes.length)}
-                            </p>
-                          </div>
+                          <Escenas hits={phrase.scenes} />
                         </li>
                       ))}
                     </ul>
@@ -424,15 +525,29 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                           key={group.sceneId}
                           className="bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-xl px-4 py-3.5"
                         >
-                          <p className="text-xs font-semibold text-[var(--color-text-primary)] truncate">
-                            {group.title || t('style.repeatedWords.untitled')}
-                          </p>
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="text-xs font-semibold text-[var(--color-text-primary)] truncate">
+                              {group.title || t('style.repeatedWords.untitled')}
+                            </p>
+                            <button
+                              onClick={() => void ir_a_la_escena(group.sceneId, group.title)}
+                              className="shrink-0 flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-brand)] hover:text-white text-[var(--color-text-secondary)] transition-colors"
+                            >
+                              <MapPin className="w-3 h-3" />
+                              {t('style.goToScene')}
+                            </button>
+                          </div>
                           <div className="flex flex-wrap gap-3 mt-3">
                             {group.words.map((item) => (
-                              <div key={item.word} className="flex flex-col gap-1">
+                              <div key={item.word} className="flex flex-col gap-1 max-w-full">
                                 <span className="text-[11px] px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 font-medium self-start">
                                   {item.word} · {item.count}
                                 </span>
+                                {item.sample && (
+                                  <p className="text-[10px] italic text-[var(--color-text-muted)] break-words">
+                                    “{item.sample}”
+                                  </p>
+                                )}
                                 <Alternativas items={item.suggestions} />
                               </div>
                             ))}
@@ -482,7 +597,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                             {times(filler.count)}
                           </span>
                           <span className="text-[10px] text-[var(--color-text-muted)] w-28 text-right shrink-0 hidden sm:block">
-                            {scenes(filler.scenes)}
+                            {scenes(filler.scenes.length)}
                           </span>
                         </div>
                         {filler.suggestions.length > 0 && (
@@ -490,6 +605,9 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                             <Alternativas items={filler.suggestions} />
                           </div>
                         )}
+                        <div className="pl-44">
+                          <Escenas hits={filler.scenes} />
+                        </div>
                       </li>
                     ))}
                   </ul>
