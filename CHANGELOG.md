@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.3-beta.2] — December 15, 2026
+
+### Fixed
+
+- **The update check no longer fails with a bare "403 (Forbidden)".** GitHub's API allows only sixty
+  requests per hour and IP without signing in, and answers with a 403 that says nothing when that
+  quota runs out. The check now falls back to the releases feed, which is served without a limit,
+  and works out the channel from the tag the same way the release script does. When even the feed
+  cannot be read, the error says that GitHub has limited the queries and when the quota comes back.
+
+### Changed
+
+- **Tauri is up to date.** The project was three versions behind on the Rust side and two on the
+  JavaScript one. Everything moves to the latest published versions: tauri 2.13.1, tauri-utils
+  2.11.1, tauri-build 2.8.1, wry 0.58.2, the updater plugin 2.14.1 and the CLI 2.13.1, with the
+  whole dependency tree refreshed alongside them. The updater plugin comes with fixes: updates
+  through the NSIS installer no longer fail when the application was started with arguments
+  containing spaces, and a declined UAC prompt is now reported as such instead of an unrelated
+  error.
+- The version is now **0.2.3-beta.2** in `package.json`, `package-lock.json`, `Cargo.toml`,
+  `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
+
+---
+
 ## [0.2.3-beta.1] — December 15, 2026
 
 ### Added
