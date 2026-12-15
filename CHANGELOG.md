@@ -40,6 +40,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   application offers it on the beta channel.
 - The version is now **0.2.3-beta.1** in `package.json`, `package-lock.json`, `Cargo.toml`,
   `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
+- **On Windows the application always updates through the NSIS installer**, in both channels.
+  The updater manifest points to the `.exe` installer, so moving from the beta channel to a
+  stable one does not leave two copies of the application installed (one from the MSI and one
+  from the NSIS). The MSI is still published in the stable versions, for manual installs and
+  managed deployments.
+
+### Fixed
+
+- **The Windows build of a beta no longer breaks.** Windows Installer only accepts a numeric
+  version (`major.minor.patch.build`), so a version with a suffix such as `0.2.3-beta.1` could
+  not be packaged as an MSI and the whole Windows job failed after compiling the program. The
+  betas are now published on Windows with the NSIS installer only, and the stable versions keep
+  both installers. The workflow works it out from the version on its own.
+- **The changelog panel understands a version with a suffix.** The heading of a beta
+  (`## [0.2.3-beta.1] — December 15, 2026`) was read as version `0.2.3` with the date
+  `beta.1] — December 15, 2026`, so the panel showed a wrong version and a garbled date.
 
 ---
 

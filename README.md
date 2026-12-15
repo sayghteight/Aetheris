@@ -249,6 +249,23 @@ git tag app-v0.2.3-beta.1
 git push origin dev --tags
 ```
 
+On Windows a beta is published with the **NSIS installer only**
+(`Aetheria_..._x64-setup.exe`). Windows Installer only accepts a numeric
+version, so the MSI cannot be built from a version with a suffix; the stable
+versions keep both installers. The workflow works it out from the version on
+its own, so there is nothing to remember when cutting a beta.
+
+Building a beta by hand on Windows needs the same thing:
+
+```bash
+npm run tauri -- build --bundles nsis
+```
+
+On Windows the application always updates through the NSIS installer, in both
+channels, so moving from the beta channel to a stable one never leaves two
+copies of the application installed. The MSI of the stable versions is meant
+for manual installs and managed deployments.
+
 ### Project Structure
 
 ```

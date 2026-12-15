@@ -78,7 +78,16 @@ jobs:
           releaseBody: ${{ steps.version.outputs.notes }}
           releaseDraft: true
           prerelease: ${{ steps.version.outputs.prerelease }}
+          # En Windows la actualizacion dentro de la aplicacion va siempre por el
+          # instalador de NSIS, tambien en las versiones estables. Asi el camino
+          # de instalacion es el mismo en los dos canales y nadie se queda con
+          # dos copias de la aplicacion (una del MSI y otra del NSIS). El MSI se
+          # sigue publicando en las estables para instalacion manual.
+          updaterJsonPreferNsis: true
           # Los cuatro jobs compiten por crear el borrador de la release: con
           # reintentos, el que llega segundo encuentra el que ya creo el otro.
           retryAttempts: 2
-          args: ${{ matrix.args }}
+          # En Windows, una beta no se puede empaquetar como MSI (su version
+          # lleva un sufijo y Windows Installer solo admite numeros): el script
+          # de preparacion deja el instalador de NSIS como unico.
+          args: ${{ matrix.args }} ${{ steps.version.outputs.bundles }}

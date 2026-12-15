@@ -25,8 +25,14 @@ export interface ChangelogSection {
   hasChanges: boolean;
 }
 
-/** Cabecera de version: `## [0.1.9] — November 5, 2026`. */
-const SECTION_HEADER = /^##\s+\[?(\d+\.\d+\.\d+)\]?\s*(?:[—–-]\s*(.+?))?\s*$/;
+/**
+ * Cabecera de version: `## [0.1.9] — November 5, 2026`.
+ *
+ * La version puede llevar un sufijo de pre-release (`0.2.3-beta.1`), asi que
+ * el sufijo forma parte de la version y no de la fecha: si no, la beta se
+ * leeria como la version `0.2.3` con la fecha `beta.1] — ...`.
+ */
+const SECTION_HEADER = /^##\s+\[?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\]?\s*(?:[—–-]\s*(.+?))?\s*$/;
 
 /**
  * Una seccion documenta cambios si tiene al menos una lista o un subtitulo.
