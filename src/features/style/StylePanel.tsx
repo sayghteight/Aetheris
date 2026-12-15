@@ -125,7 +125,12 @@ const Escenas: React.FC<{ hits: SceneHit[] }> = ({ hits }) => {
               )}
             </div>
             <button
-              onClick={() => void ir_a_la_escena(hit.id, hit.title)}
+              onClick={() =>
+                void ir_a_la_escena(
+                  hit.id,
+                  hit.title || t('style.repeatedWords.untitled')
+                )
+              }
               className="shrink-0 flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-brand)] hover:text-white text-[var(--color-text-secondary)] transition-colors"
             >
               <MapPin className="w-3 h-3" />
@@ -530,7 +535,12 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                               {group.title || t('style.repeatedWords.untitled')}
                             </p>
                             <button
-                              onClick={() => void ir_a_la_escena(group.sceneId, group.title)}
+                              onClick={() =>
+                                void ir_a_la_escena(
+                                  group.sceneId,
+                                  group.title || t('style.repeatedWords.untitled')
+                                )
+                              }
                               className="shrink-0 flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-brand)] hover:text-white text-[var(--color-text-secondary)] transition-colors"
                             >
                               <MapPin className="w-3 h-3" />
