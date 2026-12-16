@@ -82,6 +82,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   application read `%APPDATA%` and `%LOCALAPPDATA%` recursively is gone. The images that you add
   to the universe are read by the backend now, which only accepts image files and refuses
   anything over 32 MB.
+- **The page can no longer ask whether a file exists.** The button that opens the data folder or
+  the folder of the backups in the file explorer now goes through the backend, which opens only
+  those two folders. Before, the permission that reveals a file in the explorer could be used to
+  ask about any path of the system, and the plugin does not check any scope for that operation.
 
 - **The exported HTML no longer carries executable markup.** The exported file kept the markup
   of the scenes as it was. The tags that can run code, and the ones that load files from the

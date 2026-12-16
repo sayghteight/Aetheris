@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { useI18n } from '../../i18n';
 import { RESTORE_REOPEN_KEY, useProjectStore } from '../../store/projectStore';
 import { Archive, Camera, FolderOpen, RotateCcw, AlertTriangle, Check } from 'lucide-react';
@@ -116,7 +115,9 @@ export const BackupPanel: React.FC = () => {
   const handleOpenFolder = async () => {
     if (!status) return;
     try {
-      await revealItemInDir(status.backupDir);
+      // El backend abre la carpeta de copias de seguridad del proyecto: el
+      // webview no recibe ninguna ruta.
+      await invoke('reveal_app_folder', { folder: 'backups' });
     } catch (e) {
       console.error(e);
     }

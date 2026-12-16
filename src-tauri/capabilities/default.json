@@ -13,11 +13,8 @@
     "core:window:allow-toggle-maximize",
     "core:window:allow-unmaximize",
     "core:webview:allow-set-webview-zoom",
-    "opener:default",
-    {
-      "identifier": "opener:allow-reveal-item-in-dir",
-      "allow": [{ "path": "$APPDATA/**" }]
-    },
+    "opener:allow-open-url",
+    "opener:allow-default-urls",
     "dialog:default",
     "dialog:allow-open",
     "dialog:allow-save",

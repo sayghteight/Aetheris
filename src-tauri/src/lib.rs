@@ -212,7 +212,7 @@ pub fn run() {
             commands::save_tab_state,
             commands::get_workspace_state,
             commands::save_workspace_state,
-            commands::get_app_data_dir,
+            commands::reveal_app_folder,
             commands::close_window,
             // Exportacion
             commands::export_manuscript_to_file,

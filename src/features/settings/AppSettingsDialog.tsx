@@ -3,7 +3,6 @@ import { getCurrentWindow, currentMonitor } from '@tauri-apps/api/window';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { LogicalSize } from '@tauri-apps/api/dpi';
 import { invoke } from '@tauri-apps/api/core';
-import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { useI18n } from '../../i18n';
 import {
   AppSettings,
@@ -405,8 +404,9 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
 
   const openDataFolder = async () => {
     try {
-      const path = await invoke<string>('get_app_data_dir');
-      await revealItemInDir(path);
+      // El backend decide que carpeta se abre: el webview no recibe ninguna
+      // ruta y por eso no necesita el permiso de sondear rutas del sistema.
+      await invoke('reveal_app_folder', { folder: 'data' });
     } catch (error) {
       console.error(error);
     }
