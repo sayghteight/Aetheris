@@ -19,11 +19,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   quadratically, and the recovery from a malformed tag name was quadratic. The remaining four stop
   an XML document from injecting a name of its own into the output.
 
+- **Opening a crafted project file could disclose memory from the application.** Every project is
+  a SQLite database, and opening one also reads the write-ahead log that sits next to it. SQLite
+  versions before 3.54.0 returned uninitialized page-cache memory when the database and its log
+  disagreed on the page size, so a matching pair of files written by someone else could make an
+  ordinary query hand back bytes that belonged to the process. The bundled SQLite is now 3.54.1,
+  which fixes CVE-2026-119375.
+
+- **The editor no longer carries two published advisories.** The editor runs on Tiptap, which
+  moves to 3.35.2. One of them made a Markdown document with deeply nested attributes take
+  quadratic time to parse; the other turned an attribute named `__proto__` into inherited
+  attributes of the document. The editor does not parse Markdown today, so neither was
+  reachable, but both are closed now.
+
+- **The PDF export no longer depends on a library with a published advisory.** The writer of the
+  PDF export moves from `printpdf` 0.7 to 0.13, which brings a PDF parser that is no longer
+  affected by a stack overflow on deeply nested objects. The export was rewritten on the new
+  API; the page size, the margins, the fonts and the line breaking stay the same.
+
+- **The first heading of a page is no longer lost in the PDF export.** A page break used to
+  restart the text at the very edge of the sheet, which put the first heading of the new page
+  outside the printable area. Pages now start at the top margin, like the first page does.
+
 ### Changed
 
 - **Dependencies are up to date.** The parser of the XML documents behind the `.docx` importer moves
   to 0.8.15, `postcss` to 8.5.35, `source-map-js` to 1.3.0, the view layer of the editor
   (`prosemirror-view`) to 1.44.4 and the bundler (`vite`) to 7.3.8.
+
+- **The database and the libraries behind the exports are up to date.** `rusqlite` moves to 0.44,
+  the ZIP writer behind the Word export to 9.9, the HTTP client of the update check to 0.13 and
+  the directory helper to 7. Six of the advisories on the ZIP library affected only the extraction
+  of archives, which Aetheria never does, and they are closed as well.
 
 ---
 
