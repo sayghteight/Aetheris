@@ -2,6 +2,20 @@
 
 use super::*;
 
+/// Escapa los comodines de `LIKE` para que la consulta del usuario se
+/// comporte como texto literal.
+///
+/// El patron devuelto solo escapa si la expresion `LIKE` declara el caracter
+/// de escape (`ESCAPE '\'`): sin esa clausula los escapes no significan nada
+/// y el `%` o el `_` del usuario vuelven a ser comodines.
+pub fn like_pattern(query: &str) -> String {
+    let escaped = query
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_");
+    format!("%{}%", escaped.to_lowercase())
+}
+
 #[tauri::command]
 pub fn get_universe_data(state: State<'_, AppState>) -> Result<Vec<UniverseCategory>, String> {
     let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
@@ -484,62 +498,50 @@ pub fn delete_universe_relation(state: State<'_, AppState>, id: String) -> Resul
     Ok(())
 }
 
-// ─── Asset Commands ─────────────────────────────────────────────────────────────
+// ─── Tab State Commands ─────────────────────────────────────────────────────────
 
-#[tauri::command]
-pub fn search_universe(state: State<'_, AppState>, query: String) -> Result<Vec<WikiEntry>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    if query.trim().is_empty() {
-        return Ok(vec![]);
+    /// El patron de `LIKE` escapa los comodines del usuario.
+    #[test]
+    fn el_patron_escapa_los_comodines() {
+        assert_eq!(like_pattern("100%"), "%100\\%%");
+        assert_eq!(like_pattern("a_b"), "%a\\_b%");
+        assert_eq!(like_pattern("a\\b"), "%a\\\\b%");
+        assert_eq!(like_pattern("Rurik"), "%rurik%");
     }
 
-    let search_pattern = format!("%{}%", query.to_lowercase());
-
-    let mut stmt = conn
-        .prepare(
-            "SELECT DISTINCT e.id, e.category_id, e.entry_type, e.name, e.brief_description, e.icon, e.cover_image_id, e.layout, e.is_featured, e.tags, e.metadata, e.created_at, e.updated_at
-             FROM universe_entries e
-             LEFT JOIN universe_blocks b ON e.id = b.entry_id
-             WHERE LOWER(e.name) LIKE ?1 OR LOWER(e.brief_description) LIKE ?1 OR LOWER(b.content) LIKE ?1
-             ORDER BY e.name ASC
-             LIMIT 50;",
+    /// Con `ESCAPE '\'` el `%` del usuario se busca como texto y no como
+    /// comodin: sin el, la busqueda "%" devolveria todas las filas.
+    #[test]
+    fn los_comodines_no_pueden_desbordar_la_busqueda() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE entradas (nombre TEXT);
+             INSERT INTO entradas VALUES ('100%');
+             INSERT INTO entradas VALUES ('1000');",
         )
-        .map_err(|e| e.to_string())?;
+        .unwrap();
 
-    let entries: Vec<WikiEntry> = stmt
-        .query_map([&search_pattern], |row| {
-            let tags_str: Option<String> = row.get(9)?;
-            let tags: Vec<String> = tags_str
-                .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or_default();
-            let metadata_str: Option<String> = row.get(10)?;
-            let metadata: serde_json::Value = metadata_str
-                .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or(serde_json::Value::Null);
+        let buscar = |patron: &str| -> Vec<String> {
+            let mut stmt = conn
+                .prepare("SELECT nombre FROM entradas WHERE LOWER(nombre) LIKE ?1 ESCAPE '\\';")
+                .unwrap();
+            let filas: Vec<String> = stmt
+                .query_map([&patron.to_string()], |row| row.get(0))
+                .unwrap()
+                .filter_map(|r| r.ok())
+                .collect();
+            stmt.finalize().unwrap();
+            filas
+        };
 
-            Ok(WikiEntry {
-                id: row.get(0)?,
-                category_id: row.get(1)?,
-                entry_type: row.get(2)?,
-                name: row.get(3)?,
-                brief_description: row.get(4)?,
-                icon: row.get(5)?,
-                cover_image_id: row.get(6)?,
-                layout: row.get(7)?,
-                is_featured: row.get(8)?,
-                tags,
-                metadata,
-                created_at: row.get(11)?,
-                updated_at: row.get(12)?,
-            })
-        })
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
+        // Un "%" suelto ya no hace match con todo.
+        assert_eq!(buscar(&like_pattern("%")), vec!["100%".to_string()]);
 
-    Ok(entries)
+        // Y un "%" escrito como texto solo encuentra la fila que lo contiene.
+        assert_eq!(buscar(&like_pattern("100%")), vec!["100%".to_string()]);
+    }
 }
-
-// ─── Tab State Commands ─────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import { marked } from 'marked';
 
 import { VERSION } from '../../utils/version';
 import { DOCUMENTED_SECTIONS, type ChangelogSection } from '../../utils/changelog';
+import { sanitizeHtml } from '../../utils/sanitize';
 
 // El historial completo son las versiones publicadas del repositorio (el
 // proyecto se versiona con tags, no con releases de GitHub). El repositorio
@@ -29,9 +30,10 @@ export const ChangelogPanel: React.FC = () => {
   const html = useMemo(
     () =>
       section
-        ? // `mangle` y `headerIds` estan obsoletos en marked 5 y avisan por
-          // consola: el registro de cambios no necesita ninguna de las dos.
-          marked.parse(section.body, { mangle: false, headerIds: false })
+        ? // `marked` no limpia el HTML que genera: el resultado se sanea antes
+          // de insertarlo en el DOM. En marked 18 las opciones `mangle` y
+          // `headerIds` ya no existen.
+          sanitizeHtml(marked.parse(section.body, { async: false }))
         : '',
     [section]
   );

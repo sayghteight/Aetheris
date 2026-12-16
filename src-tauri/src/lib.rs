@@ -50,28 +50,39 @@ fn disable_native_context_menu(app: &tauri::AppHandle) {
     use tauri::Manager;
 
     for (_, window) in app.webview_windows() {
-        if let Err(err) = window.with_webview(|webview| unsafe {
-            let controller = webview.controller();
-            match controller.CoreWebView2() {
-                Ok(core_webview) => match core_webview.Settings() {
-                    Ok(settings) => {
-                        if let Err(err) = settings.SetAreDefaultContextMenusEnabled(false) {
-                            eprintln!("[aetheria] No se pudo desactivar el menu nativo: {err:?}");
-                        }
+        if let Err(err) = window.with_webview(|webview| {
+            // Un panic dentro de este bloque abortaria el arranque de la app:
+            // se captura y se convierte en un aviso para poder seguir.
+            let resultado = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                // SAFETY: `with_webview` ejecuta este bloque en el hilo que
+                // posee el WebView2, donde COM ya esta inicializado por
+                // WebView2, asi que las llamadas a `ICoreWebView2Controller`
+                // son validas aqui. La referencia al controlador se libera al
+                // terminar el bloque, de modo que el puntero nunca sobrevive
+                // a su uso.
+                unsafe {
+                    let controller = webview.controller();
+                    match controller.CoreWebView2() {
+                        Ok(core_webview) => match core_webview.Settings() {
+                            Ok(settings) => {
+                                if let Err(err) = settings.SetAreDefaultContextMenusEnabled(false) {
+                                    eprintln!("[aetheria] No se pudo desactivar el menu nativo: {err:?}");
+                                }
+                            }
+                            Err(err) => eprintln!("[aetheria] ICoreWebView2Settings no disponible: {err:?}"),
+                        },
+                        Err(err) => eprintln!("[aetheria] ICoreWebView2 no disponible: {err:?}"),
                     }
-                    Err(err) => eprintln!("[aetheria] ICoreWebView2Settings no disponible: {err:?}"),
-                },
-                Err(err) => eprintln!("[aetheria] ICoreWebView2 no disponible: {err:?}"),
+                }
+            }));
+
+            if let Err(panic) = resultado {
+                eprintln!("[aetheria] Panic al desactivar el menu nativo: {panic:?}");
             }
         }) {
             eprintln!("[aetheria] with_webview fallo: {err:?}");
         }
     }
-}
-
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
 pub fn run() {
@@ -124,7 +135,6 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            greet,
             // Proyecto
             commands::create_project,
             commands::open_project,
@@ -153,7 +163,6 @@ pub fn run() {
             commands::delete_universe_category,
             commands::create_universe_relation,
             commands::delete_universe_relation,
-            commands::search_universe,
             // Manuscrito
             commands::get_manuscript_nodes,
             commands::create_manuscript_node,
@@ -165,6 +174,7 @@ pub fn run() {
             commands::merge_scenes,
             commands::split_scene_at_cursor,
             commands::split_scene_by_selection,
+            commands::get_scene_plain_text,
             // Revisiones
             commands::create_scene_revision,
             commands::list_scene_revisions,
@@ -205,22 +215,19 @@ pub fn run() {
             commands::get_app_data_dir,
             commands::close_window,
             // Exportacion
-            commands::export_manuscript,
+            commands::export_manuscript_to_file,
             commands::export_preview,
-            commands::save_exported_file,
             // Busqueda global
             commands::search_all,
             // Recursos adjuntos
             commands::upload_asset,
             commands::get_asset,
-            commands::get_all_assets,
-            commands::delete_asset,
+            commands::read_local_asset,
             // Personajes y lore
             commands::get_character_tracking,
             commands::rebuild_character_tracking,
             commands::get_chapters_info,
             commands::get_scenes_for_character,
-            commands::get_lore_for_scene,
             commands::get_lore_appearances,
             commands::auto_convert_mentions,
         ])

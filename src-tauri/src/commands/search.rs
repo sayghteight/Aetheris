@@ -193,13 +193,15 @@ pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<Searc
     // ── Search universe (new tables + legacy JSON) ───────────────────────────
 
     // Search in new universe tables first
-    let search_pattern = format!("%{}%", query.to_lowercase());
+    // El patron escapa los comodines de `LIKE`, asi que el `%` o el `_` del
+    // usuario se buscan como texto y no como comodines.
+    let search_pattern = like_pattern(&query);
 
     if let Ok(mut universe_stmt) = conn.prepare(
         "SELECT e.id, e.name, e.entry_type, e.brief_description, c.name as category_name, c.id as category_id
          FROM universe_entries e
          LEFT JOIN universe_categories c ON e.category_id = c.id
-         WHERE LOWER(e.name) LIKE ?1 OR LOWER(e.brief_description) LIKE ?1
+         WHERE LOWER(e.name) LIKE ?1 ESCAPE '\\' OR LOWER(e.brief_description) LIKE ?1 ESCAPE '\\'
          ORDER BY e.name ASC
          LIMIT 30;",
     ) {
@@ -245,7 +247,7 @@ pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<Searc
          FROM universe_entries e
          LEFT JOIN universe_categories c ON e.category_id = c.id
          LEFT JOIN universe_blocks b ON e.id = b.entry_id
-         WHERE b.content LIKE ?1 AND LOWER(e.name) NOT LIKE ?1
+         WHERE b.content LIKE ?1 ESCAPE '\\' AND LOWER(e.name) NOT LIKE ?1 ESCAPE '\\'
          ORDER BY e.name ASC
          LIMIT 20;",
     ) {

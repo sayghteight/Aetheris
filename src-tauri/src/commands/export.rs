@@ -2,6 +2,10 @@
 
 use super::*;
 
+use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_fs::FilePath;
+
 use crate::export::{ExportManuscript, ExportPart, ExportChapter, ExportScene, ExportOptions, export_as_html, export_as_markdown, export_as_docx, export_as_pdf, export_as_txt, export_preview_as_html, export_preview_as_markdown, export_preview_as_txt, strip_mentions};
 
 pub(crate) fn build_export_manuscript(
@@ -217,30 +221,6 @@ fn build_scene(
 }
 
 #[tauri::command]
-pub fn export_manuscript(
-    state: State<'_, AppState>,
-    format: String,
-    scene_ids: Option<Vec<String>>,
-    revisions: Option<std::collections::HashMap<String, String>>,
-) -> Result<Vec<u8>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
-
-    // `revisions` es el mapa escena -> revision elegida por el escritor. Si no
-    // viene, se exporta el contenido vivo de cada escena.
-    let manuscript = build_export_manuscript(conn, scene_ids, revisions.as_ref())?;
-
-    match format.as_str() {
-        "html" => Ok(export_as_html(&manuscript).into_bytes()),
-        "markdown" => Ok(export_as_markdown(&manuscript).into_bytes()),
-        "docx" => Ok(export_as_docx(&manuscript)),
-        "pdf" => Ok(export_as_pdf(&manuscript)),
-        "txt" => Ok(export_as_txt(&manuscript).into_bytes()),
-        _ => Err(format!("Formato no soportado: {}", format)),
-    }
-}
-
-#[tauri::command]
 pub fn export_preview(
     state: State<'_, AppState>,
     format: String,
@@ -263,11 +243,76 @@ pub fn export_preview(
     }
 }
 
+/// Exporta el manuscrito y lo guarda donde el usuario decida.
+///
+/// El dialogo de guardado se abre **desde Rust** a proposito. Si la ruta la
+/// enviara el frontend, un webview comprometido (por ejemplo un XSS
+/// almacenado en el manuscrito) podria escribir en cualquier ruta escribible
+/// por el proceso: la carpeta Startup de Windows, la carpeta de inicio, otro
+/// proyecto, un binario del sistema. Aqui la ruta la elige la persona en el
+/// dialogo nativo del sistema operativo, y el backend es el unico que
+/// escribe.
+///
+/// Devuelve la ruta escrita, o `None` si el usuario cancela el dialogo.
 #[tauri::command]
-pub fn save_exported_file(path: String, data: Vec<u8>) -> Result<(), String> {
-    fs::write(&path, &data)
-        .map_err(|e| format!("Error guardando archivo: {}", e))?;
-    Ok(())
+pub async fn export_manuscript_to_file(
+    app: tauri::AppHandle,
+    format: String,
+    scene_ids: Option<Vec<String>>,
+    revisions: Option<std::collections::HashMap<String, String>>,
+) -> Result<Option<String>, String> {
+    // El manuscrito se construye en un hilo de trabajo: el mutex de la base de
+    // datos es bloqueante y tomarlo dentro del runtime asincrono dejaria sin
+    // respuesta al resto de comandos.
+    let app_para_generar = app.clone();
+    let (extension, bytes) =
+        tauri::async_runtime::spawn_blocking(move || -> Result<(String, Vec<u8>), String> {
+            let state = app_para_generar.state::<AppState>();
+            let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+            let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+
+            let manuscript = build_export_manuscript(conn, scene_ids, revisions.as_ref())?;
+            match format.as_str() {
+                "html" => Ok(("html".to_string(), export_as_html(&manuscript).into_bytes())),
+                "markdown" => Ok(("md".to_string(), export_as_markdown(&manuscript).into_bytes())),
+                "docx" => Ok(("docx".to_string(), export_as_docx(&manuscript)?)),
+                "pdf" => Ok(("pdf".to_string(), export_as_pdf(&manuscript))),
+                "txt" => Ok(("txt".to_string(), export_as_txt(&manuscript).into_bytes())),
+                _ => Err(format!("Formato no soportado: {}", format)),
+            }
+        })
+        .await
+        .map_err(|e| format!("Error exportando el manuscrito: {}", e))??;
+
+    // El dialogo nativo se abre desde el backend, nunca con una ruta que
+    // venga del frontend.
+    let (tx, mut rx) = tauri::async_runtime::channel::<Option<FilePath>>(1);
+    app.dialog()
+        .file()
+        .add_filter(extension.to_uppercase(), &[extension.as_str()])
+        .set_file_name(format!("manuscript.{}", extension))
+        .save_file(move |path| {
+            // El callback es sincrono: `try_send` no espera y el canal solo
+            // admite un mensaje.
+            let _ = tx.try_send(path);
+        });
+
+    let Some(path) = rx.recv().await else {
+        return Err("El dialogo se cerro".to_string());
+    };
+
+    let Some(path) = path else {
+        // El usuario cancelo: no se escribe nada.
+        return Ok(None);
+    };
+
+    let path = path
+        .into_path()
+        .map_err(|e| format!("La ruta elegida no es valida: {}", e))?;
+
+    fs::write(&path, &bytes).map_err(|e| format!("Error guardando archivo: {}", e))?;
+
+    Ok(Some(path.to_string_lossy().to_string()))
 }
 
 // ─── Universe Wiki Commands ──────────────────────────────────────────────────

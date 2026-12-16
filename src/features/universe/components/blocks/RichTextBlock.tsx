@@ -2,6 +2,7 @@ import React from 'react';
 import type { UniverseBlock, BlockContent } from '../../types';
 import { useI18n } from '../../../../i18n';
 import { TiptapEditor } from '../../../editor/TiptapEditor';
+import { sanitizeHtml } from '../../../../utils/sanitize';
 
 interface RichTextBlockProps {
   block: UniverseBlock;
@@ -17,7 +18,7 @@ export const RichTextBlock: React.FC<RichTextBlockProps> = ({ block, onUpdate, i
     return (
       <div
         className="prose prose-invert prose-sm max-w-none"
-        dangerouslySetInnerHTML={{ __html: content.html || `<p class="text-slate-500">${t('universe.blocks.noContent')}</p>` }}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(content.html || `<p class="text-slate-500">${t('universe.blocks.noContent')}</p>`) }}
       />
     );
   }

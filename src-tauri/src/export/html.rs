@@ -180,8 +180,12 @@ fn format_scene_content(content: &str) -> String {
 
     // Si contiene etiquetas HTML al inicio, asumimos que es HTML de Tiptap
     if trimmed.starts_with('<') {
+        // El marcado se sanea antes de escribirlo: un `<script>` o un
+        // `onerror` guardado en la escena se ejecutaria al abrir el archivo
+        // exportado en un navegador.
+        let saneado = strip_dangerous_tags(trimmed);
         // Convertir <br> en separadores de párrafo y envolver accordingly
-        let with_paragraphs = trimmed
+        let with_paragraphs = saneado
             .replace("&nbsp;", " ")
             .replace("\u{00A0}", " ")
             .replace("<br>", "\n")
@@ -211,5 +215,207 @@ fn format_scene_content(content: &str) -> String {
             .iter()
             .map(|p| format!("            <p>{}</p>\n", escape_html(p.trim())))
             .collect()
+    }
+}
+
+/// Elimina del contenido las etiquetas que pueden ejecutar codigo o cargar
+/// recursos externos, y deja intacto el resto del marcado.
+///
+/// Se descartan los elementos `script`, `style`, `iframe`, `object`, `embed`,
+/// `link`, `meta`, `base` y `form`; en `script` y `style` se tira tambien el
+/// contenido, que si no quedaria como texto visible en el archivo exportado.
+/// Tambien se descarta cualquier etiqueta que lleve un manejador de evento
+/// `on*` (`onerror`, `onclick`, ...).
+fn strip_dangerous_tags(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+
+    while let Some(open) = rest.find('<') {
+        out.push_str(&rest[..open]);
+        let tail = &rest[open..];
+        let Some(close) = tail.find('>') else {
+            out.push_str(tail);
+            break;
+        };
+
+        let tag = &tail[..close];
+        let name = tag_name(tag);
+        let forbidden = matches!(
+            name.as_str(),
+            "script" | "style" | "iframe" | "object" | "embed" | "link" | "meta" | "base" | "form"
+        );
+
+        if !forbidden && !has_event_handler(tag) {
+            out.push_str(&tail[..=close]);
+            rest = &tail[close + 1..];
+            continue;
+        }
+
+        // Elemento peligroso: se elimina su etiqueta y, en `script` y `style`,
+        // tambien su contenido.
+        let despues = &tail[close + 1..];
+        let con_cuerpo = (name == "script" || name == "style") && !tag.trim_end().ends_with("/>");
+        if con_cuerpo {
+            match find_closing_tag(despues, &name) {
+                Some(fin) => rest = &despues[fin..],
+                // Sin etiqueta de cierre: se descarta lo que queda.
+                None => {
+                    rest = "";
+                    break;
+                }
+            }
+        } else {
+            rest = despues;
+        }
+    }
+
+    out.push_str(rest);
+    out
+}
+
+/// Nombre del elemento de una etiqueta, en minusculas.
+fn tag_name(tag: &str) -> String {
+    tag.trim_start()
+        .trim_start_matches('<')
+        .trim_start_matches('/')
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase()
+}
+
+/// Indica si la etiqueta lleva un manejador de evento `on*`.
+fn has_event_handler(tag: &str) -> bool {
+    let mut rest = tag.trim_start().trim_start_matches('<').trim_start_matches('/');
+
+    // Se salta el nombre del elemento.
+    let nombre_len = rest.chars().take_while(|c| c.is_ascii_alphabetic()).count();
+    rest = rest[nombre_len..].trim_start();
+
+    while !rest.is_empty() {
+        // Nombre del atributo: hasta el `=` o el siguiente espacio.
+        let nombre: String = rest.chars().take_while(|c| !c.is_whitespace() && *c != '=').collect();
+        rest = rest[nombre.len()..].trim_start();
+
+        // Valor del atributo: entre comillas o hasta el siguiente espacio.
+        if rest.starts_with('=') {
+            rest = rest[1..].trim_start();
+            if let Some(valor) = rest.strip_prefix('"') {
+                rest = match valor.find('"') {
+                    Some(fin) => valor[fin + 1..].trim_start(),
+                    None => "",
+                };
+            } else if let Some(valor) = rest.strip_prefix('\'') {
+                rest = match valor.find('\'') {
+                    Some(fin) => valor[fin + 1..].trim_start(),
+                    None => "",
+                };
+            } else {
+                rest = rest.split_whitespace().next().unwrap_or("");
+            }
+        }
+
+        let nombre = nombre.trim_end_matches('/').to_ascii_lowercase();
+        if nombre.len() > 2 && nombre.starts_with("on") {
+            return true;
+        }
+    }
+
+    false
+}
+
+/// Devuelve el indice justo despues de la etiqueta de cierre `</nombre>`.
+fn find_closing_tag(text: &str, name: &str) -> Option<usize> {
+    let lower = text.to_ascii_lowercase();
+    let needle = format!("</{name}");
+    let mut desde = 0;
+
+    while let Some(pos) = lower[desde..].find(&needle) {
+        let inicio = desde + pos;
+        let fin = inicio + needle.len();
+
+        // El nombre de la etiqueta tiene que terminar en la posicion hallada.
+        let es_cierre = lower[fin..]
+            .chars()
+            .next()
+            .map(|c| c.is_whitespace() || c == '>' || c == '/')
+            .unwrap_or(true);
+        if es_cierre {
+            return match lower[fin..].find('>') {
+                Some(cierre) => Some(fin + cierre + 1),
+                None => Some(text.len()),
+            };
+        }
+
+        desde = fin;
+    }
+
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// El `script` desaparece entero: tambien su codigo, que si no se
+    /// quedaria como texto visible en el archivo exportado.
+    #[test]
+    fn los_scripts_desaparecen_con_su_codigo() {
+        let limpio = strip_dangerous_tags("<p>Antes</p><script>alert('hola')</script><p>Despues</p>");
+        assert!(!limpio.contains("script"));
+        assert!(!limpio.contains("alert"));
+        assert!(limpio.contains("Antes"));
+        assert!(limpio.contains("Despues"));
+    }
+
+    /// Con los estilos pasa lo mismo: el CSS no se convierte en texto.
+    #[test]
+    fn los_estilos_desaparecen_con_su_codigo() {
+        let limpio = strip_dangerous_tags("<style>p { color: red; }</style><p>Texto</p>");
+        assert!(!limpio.contains("style"));
+        assert!(!limpio.contains("color"));
+        assert!(limpio.contains("<p>Texto</p>"));
+    }
+
+    /// Una etiqueta con un manejador de eventos se elimina entera.
+    #[test]
+    fn las_etiquetas_con_manejadores_se_eliminan() {
+        let limpio = strip_dangerous_tags("<img src=\"x\" onerror=\"alert(1)\"><p>Texto</p>");
+        assert!(!limpio.contains("onerror"));
+        assert!(!limpio.contains("img"));
+        assert!(limpio.contains("<p>Texto</p>"));
+    }
+
+    /// Los elementos que cargan recursos externos tampoco se exportan.
+    #[test]
+    fn los_elementos_peligrosos_se_eliminan() {
+        let html = "<link rel=\"stylesheet\" href=\"x\"><meta charset=\"utf-8\"><base href=\"/\">\
+                    <iframe src=\"x\"></iframe><object data=\"x\"></object><embed src=\"x\">\
+                    <form action=\"x\"></form><p>Texto</p>";
+        let limpio = strip_dangerous_tags(html);
+        for prohibido in ["link", "meta", "base", "iframe", "object", "embed", "form"] {
+            assert!(!limpio.contains(&format!("<{}", prohibido)));
+        }
+        assert!(limpio.contains("<p>Texto</p>"));
+    }
+
+    /// El resto del marcado se queda tal cual: una palabra suelta dentro de
+    /// un atributo no convierte la etiqueta en peligrosa.
+    #[test]
+    fn el_resto_del_marcado_no_se_toca() {
+        let html = "<p class=\"x\">Hola</p><a href=\"#\" title=\"un onclick de ejemplo\">link</a>";
+        let limpio = strip_dangerous_tags(html);
+        assert!(limpio.contains("<p class=\"x\">Hola</p>"));
+        assert!(limpio.contains("title=\"un onclick de ejemplo\""));
+        assert!(limpio.contains("<a href=\"#\""));
+    }
+
+    /// El contenido de la escena se sanea antes de escribirlo en el HTML.
+    #[test]
+    fn el_contenido_de_la_escena_se_sanea_al_exportar() {
+        let exportado = format_scene_content("<p>Hola</p><script>alert(1)</script>");
+        assert!(!exportado.contains("script"));
+        assert!(!exportado.contains("alert"));
+        assert!(exportado.contains("Hola"));
     }
 }

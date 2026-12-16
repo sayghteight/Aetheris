@@ -97,8 +97,30 @@ pub fn save_workspace_state(state: State<'_, AppState>, data: WorkspaceState) ->
 
 // ─── Lore Master Commands ─────────────────────────────────────────────────────────
 
+/// Claves de fichero admitidas por el almacen generico de ajustes.
+///
+/// El frontend solo usa dos, y las dos son constantes suyas. Se admite
+/// exactamente esa lista: la clave llega por el puente IPC, y sin esta
+/// comprobacion un `..\\..` o una ruta absoluta permitiria leer o escribir
+/// cualquier fichero `.json` del sistema a traves de este comando.
+const CLAVES_AJUSTES: [&str; 2] = ["app_settings", "keyboard_shortcuts"];
+
+/// Valida que la clave sea una de las conocidas.
+///
+/// Devuelve error si la clave no esta en la lista, en lugar de construir la
+/// ruta: una ruta con `..` o absoluta cambia por completo el destino en
+/// Windows.
+fn sanitize_setting_key(key: &str) -> Result<&str, String> {
+    if CLAVES_AJUSTES.contains(&key) {
+        Ok(key)
+    } else {
+        Err(format!("Clave de ajustes no permitida: {}", key))
+    }
+}
+
 #[tauri::command]
 pub fn get_app_settings(key: String) -> Result<Option<String>, String> {
+    let key = sanitize_setting_key(&key)?;
     let config_dir = get_config_dir()?;
     let file_path = config_dir.join(format!("{}.json", key));
 
@@ -114,6 +136,7 @@ pub fn get_app_settings(key: String) -> Result<Option<String>, String> {
 
 #[tauri::command]
 pub fn save_app_settings(key: String, value: String) -> Result<(), String> {
+    let key = sanitize_setting_key(&key)?;
     let config_dir = get_config_dir()?;
     let file_path = config_dir.join(format!("{}.json", key));
 

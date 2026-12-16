@@ -33,6 +33,10 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # El runner no necesita credenciales de git para este workflow: se
+          # evita dejar el token de Github persistido en el disco.
+          persist-credentials: false
       - name: install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -52,7 +56,18 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
       - name: install frontend dependencies
-        run: npm install
+        run: npm ci --ignore-scripts
+      - name: supply-chain audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install cargo-audit --locked
+          # Sin `--deny warnings`: `chrono`, `bincode` y `zvariant` aparecen
+          # como *unmaintained* (no como vulnerabilidades) y asi el build
+          # fallaria. El `cargo audit` normal solo falla con vulnerabilidades
+          # reales.
+          cargo audit --file src-tauri/Cargo.lock
+          npm audit --audit-level=high
       - name: comprobar version
         id: version
         env:

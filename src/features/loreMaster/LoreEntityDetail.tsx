@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { getEntryTypeColor, type ArcBeat, type UniverseBlock, type UniverseEntry } from '../universe/types';
+import { sanitizeHtml } from '../../utils/sanitize';
 
 export interface TimelineEvent {
   id: string;
@@ -213,7 +214,7 @@ export const LoreEntityDetail: React.FC<LoreEntityDetailProps> = ({
           {descriptionHtml ? (
             <div
               className="prose prose-invert prose-sm max-w-none text-[var(--color-text-secondary)]"
-              dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(descriptionHtml) }}
             />
           ) : (
             <p className="text-sm text-[var(--color-text-muted)] italic">

@@ -87,8 +87,11 @@ export const GalleryBlock: React.FC<GalleryBlockProps> = ({ block, onUpdate, isE
         const filePath = files[i];
         setUploadProgress(`Subiendo ${i + 1}/${files.length}...`);
 
-        const { readFile } = await import('@tauri-apps/plugin-fs');
-        const fileData = await readFile(filePath);
+        // El archivo se lee desde el backend, que comprueba que es una imagen
+        // y su tamano. El webview no tiene ninguna capacidad de leer el disco.
+        const fileData = new Uint8Array(
+          await invoke<number[]>('read_local_asset', { path: filePath })
+        );
 
         const ext = filePath.split('.').pop()?.toLowerCase() || '';
         const mimeTypes: Record<string, string> = {

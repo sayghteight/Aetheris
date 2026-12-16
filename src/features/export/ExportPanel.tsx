@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { save } from '@tauri-apps/plugin-dialog';
 import { useI18n } from '../../i18n';
 import {
   ArrowLeft,
@@ -747,38 +746,22 @@ export const ExportPanel: React.FC = () => {
     setError(null);
 
     try {
-      const extensions: Record<ExportFormat, string> = {
-        pdf: 'pdf',
-        docx: 'docx',
-        html: 'html',
-        markdown: 'md',
-        txt: 'txt',
-      };
-
-      const filePath = await save({
-        filters: [
-          {
-            name: format.toUpperCase(),
-            extensions: [extensions[format]],
-          },
-        ],
-        defaultPath: `manuscript.${extensions[format]}`,
-      });
-
-      if (!filePath) {
-        setExporting(null);
-        return;
-      }
-
       const sceneIdsToExport = selectAll ? null : selectedSceneIds.size > 0 ? Array.from(selectedSceneIds) : null;
 
-      const data: number[] = await invoke('export_manuscript', {
+      // El backend abre el dialogo de guardado y escribe el archivo. El
+      // frontend no manda ninguna ruta: asi un webview comprometido no
+      // puede escribir en rutas arbitrarias del disco.
+      const savedPath = await invoke<string | null>('export_manuscript_to_file', {
         format,
         sceneIds: sceneIdsToExport,
         revisions: scenesWithRevision > 0 ? revisionsMap : null,
       });
 
-      await invoke('save_exported_file', { path: filePath, data });
+      if (!savedPath) {
+        // El usuario cancelo el dialogo.
+        setExporting(null);
+        return;
+      }
     } catch (err) {
       console.error('Export error:', err);
       setError(err instanceof Error ? err.message : 'Error desconocido al exportar');

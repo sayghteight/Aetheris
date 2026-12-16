@@ -29,6 +29,7 @@ import { useI18n } from '../../../../i18n';
 import { BlockEditor } from '../editor/BlockEditor';
 import type { UniverseEntry, LayoutType, EntryType, UniverseBlock, ArcBeat } from '../../types';
 import { getEntryTypeColor } from '../../types';
+import { sanitizeHtml } from '../../../../utils/sanitize';
 
 interface ProjectAsset {
   id: string;
@@ -171,7 +172,7 @@ const EntryHeader: React.FC<EntryHeaderProps> = ({
       ) : editedBriefDescription ? (
         <div
           className="mt-4 text-sm text-slate-400 prose prose-invert prose-sm max-w-none"
-          dangerouslySetInnerHTML={{ __html: editedBriefDescription }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(editedBriefDescription) }}
         />
       ) : null}
 
@@ -548,7 +549,7 @@ const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
         <div
           className="prose prose-invert prose-sm max-w-none mb-4"
           dangerouslySetInnerHTML={{
-            __html: (content as { type: 'rich-text'; html: string }).html || '',
+            __html: sanitizeHtml((content as { type: 'rich-text'; html: string }).html || ''),
           }}
         />
       );

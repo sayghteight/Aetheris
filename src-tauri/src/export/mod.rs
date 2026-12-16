@@ -66,7 +66,7 @@ pub fn export_as_markdown(manuscript: &ExportManuscript) -> String {
     markdown::generate(manuscript)
 }
 
-pub fn export_as_docx(manuscript: &ExportManuscript) -> Vec<u8> {
+pub fn export_as_docx(manuscript: &ExportManuscript) -> Result<Vec<u8>, String> {
     docx::generate(manuscript)
 }
 

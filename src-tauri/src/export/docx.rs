@@ -4,7 +4,7 @@ use std::io::Write;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-pub fn generate(manuscript: &ExportManuscript) -> Vec<u8> {
+pub fn generate(manuscript: &ExportManuscript) -> Result<Vec<u8>, String> {
     let mut buffer = Vec::new();
     let mut zip = ZipWriter::new(std::io::Cursor::new(&mut buffer));
 
@@ -12,32 +12,46 @@ pub fn generate(manuscript: &ExportManuscript) -> Vec<u8> {
         .compression_method(zip::CompressionMethod::Deflated);
 
     // [Content_Types].xml
-    zip.start_file("[Content_Types].xml", options).unwrap();
-    zip.write_all(CONTENT_TYPES.as_bytes()).unwrap();
+    zip.start_file("[Content_Types].xml", options)
+        .map_err(|e| format!("Error creando el DOCX: {e}"))?;
+    zip.write_all(CONTENT_TYPES.as_bytes())
+        .map_err(|e| format!("Error escribiendo el DOCX: {e}"))?;
 
     // _rels/.rels
-    zip.start_file("_rels/.rels", options).unwrap();
-    zip.write_all(RELS.as_bytes()).unwrap();
+    zip.start_file("_rels/.rels", options)
+        .map_err(|e| format!("Error creando el DOCX: {e}"))?;
+    zip.write_all(RELS.as_bytes())
+        .map_err(|e| format!("Error escribiendo el DOCX: {e}"))?;
 
     // word/_rels/document.xml.rels
-    zip.start_file("word/_rels/document.xml.rels", options).unwrap();
-    zip.write_all(DOC_RELS.as_bytes()).unwrap();
+    zip.start_file("word/_rels/document.xml.rels", options)
+        .map_err(|e| format!("Error creando el DOCX: {e}"))?;
+    zip.write_all(DOC_RELS.as_bytes())
+        .map_err(|e| format!("Error escribiendo el DOCX: {e}"))?;
 
     // word/document.xml
-    zip.start_file("word/document.xml", options).unwrap();
+    zip.start_file("word/document.xml", options)
+        .map_err(|e| format!("Error creando el DOCX: {e}"))?;
     let doc_xml = build_document_xml(manuscript);
-    zip.write_all(doc_xml.as_bytes()).unwrap();
+    zip.write_all(doc_xml.as_bytes())
+        .map_err(|e| format!("Error escribiendo el DOCX: {e}"))?;
 
     // word/styles.xml
-    zip.start_file("word/styles.xml", options).unwrap();
-    zip.write_all(STYLES.as_bytes()).unwrap();
+    zip.start_file("word/styles.xml", options)
+        .map_err(|e| format!("Error creando el DOCX: {e}"))?;
+    zip.write_all(STYLES.as_bytes())
+        .map_err(|e| format!("Error escribiendo el DOCX: {e}"))?;
 
     // word/settings.xml
-    zip.start_file("word/settings.xml", options).unwrap();
-    zip.write_all(SETTINGS.as_bytes()).unwrap();
+    zip.start_file("word/settings.xml", options)
+        .map_err(|e| format!("Error creando el DOCX: {e}"))?;
+    zip.write_all(SETTINGS.as_bytes())
+        .map_err(|e| format!("Error escribiendo el DOCX: {e}"))?;
 
-    zip.finish().unwrap();
-    buffer
+    zip.finish()
+        .map_err(|e| format!("Error finalizando el DOCX: {e}"))?;
+
+    Ok(buffer)
 }
 
 fn build_document_xml(manuscript: &ExportManuscript) -> String {

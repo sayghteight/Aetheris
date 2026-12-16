@@ -4,6 +4,7 @@ import { useUniverseStore } from '../../store/universeStore';
 import { useI18n } from '../../../../i18n';
 import type { EntryType } from '../../types';
 import { getEntryTypeColor } from '../../types';
+import { sanitizeHtml } from '../../../../utils/sanitize';
 
 const typeIcons: Record<EntryType, React.ComponentType<{ className?: string; color?: string }>> = {
   character: FileText,
@@ -128,7 +129,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                   {entry.briefDescription && (
                     <div
                       className="line-clamp-2 text-xs text-slate-400 prose prose-invert prose-xs max-w-none"
-                      dangerouslySetInnerHTML={{ __html: entry.briefDescription }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(entry.briefDescription) }}
                     />
                   )}
                   <div className="mt-auto flex flex-wrap gap-1 pt-2">

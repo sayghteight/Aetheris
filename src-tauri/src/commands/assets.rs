@@ -2,6 +2,34 @@
 
 use super::*;
 
+/// Lee un archivo local que la persona ha elegido en un dialogo nativo.
+///
+/// El frontend usa esto para subir una imagen al proyecto. Se lee desde Rust
+/// y no con el plugin `fs` a proposito: asi el webview no necesita ninguna
+/// capacidad de leer el disco (el plugin `fs` concedia lectura recursiva de
+/// `%APPDATA%` y `%LOCALAPPDATA%`), y el backend puede comprobar que el
+/// archivo es una imagen y que no es enorme antes de cargarlo en memoria.
+#[tauri::command]
+pub fn read_local_asset(path: String) -> Result<Vec<u8>, String> {
+    let archivo = Path::new(&path);
+
+    let extension = archivo
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    if !["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].contains(&extension.as_str()) {
+        return Err("Tipo de archivo no permitido".to_string());
+    }
+
+    let datos = fs::metadata(archivo).map_err(|e| format!("No se pudo leer el archivo: {}", e))?;
+    if datos.len() > 32 * 1024 * 1024 {
+        return Err("El archivo supera el limite de 32 MB".to_string());
+    }
+
+    fs::read(archivo).map_err(|e| format!("No se pudo leer el archivo: {}", e))
+}
+
 #[tauri::command]
 pub fn upload_asset(
     state: State<'_, AppState>,
@@ -54,41 +82,4 @@ pub fn get_asset(state: State<'_, AppState>, id: String) -> Result<Option<Projec
         Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
         Err(e) => Err(format!("Error consultando asset: {}", e)),
     }
-}
-
-#[tauri::command]
-pub fn get_all_assets(state: State<'_, AppState>) -> Result<Vec<ProjectAsset>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
-
-    let mut stmt = conn
-        .prepare("SELECT id, filename, mime_type, data, created_at FROM project_assets ORDER BY created_at DESC;")
-        .map_err(|e| e.to_string())?;
-
-    let assets = stmt
-        .query_map([], |row| {
-            Ok(ProjectAsset {
-                id: row.get(0)?,
-                filename: row.get(1)?,
-                mime_type: row.get(2)?,
-                data: row.get(3)?,
-                created_at: row.get(4)?,
-            })
-        })
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    Ok(assets)
-}
-
-#[tauri::command]
-pub fn delete_asset(state: State<'_, AppState>, id: String) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
-
-    conn.execute("DELETE FROM project_assets WHERE id = ?1;", [&id])
-        .map_err(|e| format!("Error eliminando asset: {}", e))?;
-
-    Ok(())
 }
