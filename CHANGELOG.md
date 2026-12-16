@@ -43,6 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The renderer of Markdown is up to date and its output is cleaned.** `marked` moves to 18.4.2,
+  which closes a published advisory about a document that could freeze the renderer, and the
+  HTML it produces is now cleaned before it is shown, in the end user license and in the change
+  log panel of the application.
+
 - **Dependencies are up to date.** The parser of the XML documents behind the `.docx` importer moves
   to 0.8.15, `postcss` to 8.5.35, `source-map-js` to 1.3.0, the view layer of the editor
   (`prosemirror-view`) to 1.44.4 and the bundler (`vite`) to 7.3.8.
@@ -51,6 +56,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the ZIP writer behind the Word export to 9.9, the HTTP client of the update check to 0.13 and
   the directory helper to 7. Six of the advisories on the ZIP library affected only the extraction
   of archives, which Aetheria never does, and they are closed as well.
+
+### Security
+
+- **A project file written by someone else can no longer run code inside Aetheria.** The content
+  of the scenes, of the entries of the universe and of the lore is HTML that the author writes,
+  and it is stored in the project database. Until now that HTML was put into the page exactly as
+  it was, so a project file could carry a script that ran as soon as the project was opened, with
+  the same powers as the application itself. That content is now cleaned with a list of allowed
+  tags and attributes before it is shown, the application runs under a content security policy
+  that forbids any script that does not come with it, and the global object that handed out the
+  bridge to the backend is no longer published to the page. Opening a project that somebody else
+  wrote is now as harmless as reading it.
+
+- **The export can no longer be pointed at any file of the disk.** The save dialog is now opened
+  by the backend, in the native dialog of the operating system, and the path is the one you choose
+  there. Before, the page could ask for any path and the application wrote the manuscript on it,
+  including in the Startup folder of Windows.
+
+- **The settings can no longer read or write files outside the settings folder.** Only the two
+  settings files the application uses are accepted by name now. A key that carries a relative
+  path is refused before any path is built.
+
+- **The window no longer has permission to read your user folders.** The permission that let the
+  application read `%APPDATA%` and `%LOCALAPPDATA%` recursively is gone. The images that you add
+  to the universe are read by the backend now, which only accepts image files and refuses
+  anything over 32 MB.
+
+- **The exported HTML no longer carries executable markup.** The exported file kept the markup
+  of the scenes as it was. The tags that can run code, and the ones that load files from the
+  Internet, are removed before the file is written.
+
+- **Splitting a scene with an accented letter no longer closes the application.** The position of
+  the cut was counted in bytes on one side and in characters on the other, so the first accented
+  letter of the text was enough to bring the application down. Both sides count in characters
+  now, and the two halves of the scene keep their tags balanced.
+
+- **A reversed selection no longer duplicates the manuscript.** The length of the selection was
+  subtracted without checking its order, and in a release build the result wrapped around and
+  copied the whole manuscript into the new scene.
+
+- **The search no longer treats `%` and `_` as wildcards.** Writing a `%` in the search box
+  matched everything; now it looks for the character `%`.
+
+### Internal
+
+- **Six commands that nobody used are gone.** They stayed registered in the bridge to the backend,
+  reachable from the page, without giving anything back: the greeting left over from the template
+  of Tauri, a second search that the global one already covered, the listing of every attachment
+  of the project with its bytes, the deletion of an attachment, the lore of a scene and the export
+  that returned the manuscript as bytes.
+- **The release workflow checks the dependencies before it publishes.** The frontend is installed
+  from the lockfile (`npm ci`) and without the scripts of the packages, the token of GitHub is no
+  longer left written on the runner, and the workflow fails if `cargo audit` or `npm audit` find
+  a vulnerability.
 
 ---
 
