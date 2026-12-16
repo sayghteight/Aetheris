@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.3-beta.3] — December 16, 2026
+
+### Fixed
+
+- **Opening a Word document could hang the application.** The XML parser behind the `.docx` importer
+  was updated to 0.8.15, which fixes eight published advisories. Four of them are denial-of-service
+  problems that a crafted document could trigger while it was being parsed: the namespace map of a
+  deeply namespaced document grew quadratically, the deduplication of repeated attributes was
+  quadratic as well, the trimming of the whitespace at the end of a closing tag could backtrack
+  quadratically, and the recovery from a malformed tag name was quadratic. The remaining four stop
+  an XML document from injecting a name of its own into the output.
+
+### Changed
+
+- **Dependencies are up to date.** The parser of the XML documents behind the `.docx` importer moves
+  to 0.8.15, `postcss` to 8.5.35, `source-map-js` to 1.3.0, the view layer of the editor
+  (`prosemirror-view`) to 1.44.4 and the bundler (`vite`) to 7.3.8.
+
+---
+
 ## [0.2.3-beta.2] — December 15, 2026
 
 ### Added
