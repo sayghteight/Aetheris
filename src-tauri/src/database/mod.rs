@@ -12,7 +12,8 @@ mod seed;
 use rusqlite::{Connection, Result};
 
 pub use migrations::{
-    migrate_legacy_universe_if_needed, migrate_manuscript_nodes, migrate_project_settings,
+    migrate_legacy_universe_if_needed, migrate_manuscript_nodes, migrate_plotline_entries,
+    migrate_project_settings,
 };
 pub use schema::create_schema;
 pub use seed::{seed_categories, seed_entry_types};
@@ -41,6 +42,10 @@ pub fn initialize_database(conn: &Connection) -> Result<()> {
 
     seed_entry_types(conn)?;
     seed_categories(conn)?;
+
+    // El tipo de linea narrativa falta en los proyectos anteriores a esta
+    // version: la siembra de arriba solo corre con las tablas vacias.
+    migrate_plotline_entries(conn)?;
 
     // ─── Migration: user_version 2 → 3 ────────────────────────────────────────
     // Check current user_version and migrate if needed
@@ -89,6 +94,10 @@ mod tests {
             "universe_blocks",
             "universe_relations",
             "character_appearances",
+            "location_appearances",
+            "scene_plotlines",
+            "tags",
+            "node_tags",
             "custom_calendars",
             "timeline_events",
             "commits",
@@ -115,8 +124,8 @@ mod tests {
         let conn = Connection::open_in_memory().unwrap();
         initialize_database(&conn).unwrap();
 
-        assert_eq!(contar(&conn, "SELECT COUNT(*) FROM universe_entry_types;"), 9);
-        assert_eq!(contar(&conn, "SELECT COUNT(*) FROM universe_categories;"), 8);
+        assert_eq!(contar(&conn, "SELECT COUNT(*) FROM universe_entry_types;"), 10);
+        assert_eq!(contar(&conn, "SELECT COUNT(*) FROM universe_categories;"), 9);
         assert_eq!(contar(&conn, "SELECT COUNT(*) FROM project_settings;"), 1);
 
         let version: i32 = conn

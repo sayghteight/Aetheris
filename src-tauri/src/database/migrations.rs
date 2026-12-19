@@ -275,3 +275,81 @@ pub fn migrate_legacy_universe_if_needed(conn: &Connection) -> Result<(), String
 
     Ok(())
 }
+
+/// Anade el tipo de entrada y la categoria de las lineas narrativas.
+///
+/// El tipo se siembra junto con el resto (`seed_entry_types`), pero esa siembra
+/// solo corre cuando la tabla esta vacia: los proyectos que ya existen se
+/// quedan sin el tipo. Esta migracion lo anade a los que falten, y es
+/// idempotente porque el `INSERT OR IGNORE` no duplica lo que ya esta.
+pub fn migrate_plotline_entries(conn: &Connection) -> Result<()> {
+    conn.execute(
+        "INSERT OR IGNORE INTO universe_entry_types (id, name_es, name_en, icon, color)
+         VALUES ('plotline', 'Linea narrativa', 'Plotline', 'git-branch', '#22d3ee');",
+        [],
+    )?;
+
+    conn.execute(
+        "INSERT OR IGNORE INTO universe_categories (id, name, description, icon, color, sort_order, created_at, updated_at)
+         VALUES ('cat-plotlines', 'Lineas narrativas', 'Tramas que atraviesan la historia', 'git-branch', '#22d3ee', 8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);",
+        [],
+    )?;
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_migracion_anade_el_tipo_de_linea_narrativa_sin_duplicar() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute(
+            "CREATE TABLE universe_entry_types (
+                id TEXT PRIMARY KEY,
+                name_es TEXT NOT NULL,
+                name_en TEXT NOT NULL,
+                icon TEXT NOT NULL,
+                color TEXT NOT NULL
+            );",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "CREATE TABLE universe_categories (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                description TEXT,
+                icon TEXT,\
+                color TEXT,
+                sort_order INTEGER DEFAULT 0,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );",
+            [],
+        )
+        .unwrap();
+
+        migrate_plotline_entries(&conn).unwrap();
+        migrate_plotline_entries(&conn).unwrap();
+
+        let tipos: i32 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM universe_entry_types WHERE id = 'plotline';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let categorias: i32 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM universe_categories WHERE id = 'cat-plotlines';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(tipos, 1);
+        assert_eq!(categorias, 1);
+    }
+}

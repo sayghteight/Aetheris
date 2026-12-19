@@ -141,7 +141,7 @@ fn extract_entity_references_from_content(content: &str, character_names: &[Stri
     entity_ids
 }
 
-fn extract_plain_text_from_json(value: &serde_json::Value) -> String {
+pub(crate) fn extract_plain_text_from_json(value: &serde_json::Value) -> String {
     match value {
         serde_json::Value::String(s) => s.clone(),
         serde_json::Value::Array(arr) => {

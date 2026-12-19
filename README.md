@@ -71,6 +71,15 @@ Read how you write, scene by scene:
 - **Suggestions** — alternatives for the filler words and the verbs, from a curated dictionary
 - **Manuscript Summary** — sentences, average sentence length, share of dialogue and adverbs
 
+### 🧩 Corkboard
+See the whole story at a glance, one card per scene:
+- **Cards** — synopsis, tags, characters, locations, plotlines, word count and share of the manuscript
+- **Grouping** — by part, by chapter, by tag or by status
+- **Filters** — by character, location, tag, plotline or status, plus a search over titles and synopses
+- **Warnings** — scenes without a synopsis, empty scenes, very short scenes and scenes where nobody appears
+- **Editable** — the synopsis is written on the card and saved by itself, in the same field the manuscript view edits
+- **Reorder** — a card is dragged by its handle and dropped on another one: the scene takes its place in the manuscript, not in a copy of it, and the move is undone with the button in the header or with `Ctrl+Z`
+
 ### 📊 Metrics per Novel
 - **Writing dashboard** — words written, sessions, time spent and daily average, over 7, 30, 90 days or a year
 - **Writing calendar** — one column per week, in the style of GitHub, with the daily goal marked

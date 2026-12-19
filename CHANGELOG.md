@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **The Corkboard puts every scene of the novel on a card.** The new section shows each scene with its
+  synopsis, its tags, the characters, the locations and the plotlines that belong to it, the number of
+  words it holds and the share of the manuscript it represents. Cards can be grouped by part, by
+  chapter, by tag or by status, and filtered by character, location, tag, plotline or status. The
+  synopsis is edited on the card and saved on its own: it is the same field that the manuscript view
+  edits, not a copy of it. The section is reachable from the sidebar and from a button in the tree of
+  the manuscript.
+
+- **The manuscript tree can be read by status.** The tree now has two modes: the structure of parts,
+  chapters and scenes, and a flat list of the scenes grouped by draft, review and final. The coloured
+  dot next to every node changes its status with a click.
+
+- **Tags have a colour of their own.** A tag is no longer a free text field: it has a name and a
+  colour, and that colour is what paints the card in the Corkboard. Tags are created from the board.
+
+- **The places of the universe are looked up in the text of the scene.** Like the characters, the
+  locations are now found in the text of each scene when it is saved. The lookup only counts a name
+  written in capital letters, so "La Ciudad" is a place and "la ciudad" is only a phrase.
+
+- **Plotlines are entries of the universe.** A plotline is a new kind of entry with a category of its
+  own, and the scenes that belong to it are marked from the board.
+
+- **Scenes can be moved from the board.** A card can be dragged by its handle and dropped on another
+  card: the scene then takes the place of the card it was dropped on, in the manuscript itself and not
+  in a copy of it. The move is undone with the button in the header of the board or with `Ctrl+Z`, and
+  the undo puts the tree back exactly as it was, down to the database. Dragging is only offered when
+  the board shows the real order of the manuscript: with a search or a filter on, or when the cards
+  are grouped by tag or by status, the handle is disabled and the board says why.
+
+### Changed
+
+- The project file has three new tables: the tags of the manuscript, the places that appear in each
+  scene and the plotlines each scene belongs to. They are created when the project is opened, so no
+  action is needed from the writer.
+
+---
+
 ## [0.2.3-beta.3] — December 16, 2026
 
 ### Fixed

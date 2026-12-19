@@ -325,6 +325,10 @@ pub fn save_scene_content(
     // Update character tracking for this scene
     update_character_tracking_for_scene(conn, node_id, content)?;
 
+    // Y las localizaciones que aparecen en ella: el corkboard las usa para
+    // saber donde ocurre cada escena.
+    update_location_tracking_for_scene(conn, node_id, content)?;
+
     // Registro de la actividad de escritura: palabras del día, sesión, minutos
     // estimados y escenas tocadas. Un fallo aquí no debe impedir guardar el
     // texto, así que el error se ignora.

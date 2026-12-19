@@ -230,6 +230,20 @@ pub fn run() {
             commands::get_scenes_for_character,
             commands::get_lore_appearances,
             commands::auto_convert_mentions,
+            // Corkboard
+            commands::get_corkboard_data,
+            commands::get_tags,
+            commands::create_tag,
+            commands::update_tag,
+            commands::delete_tag,
+            commands::set_node_synopsis,
+            commands::set_node_status,
+            commands::set_node_tags,
+            commands::set_scene_plotlines,
+            commands::rebuild_location_tracking,
+            // Mover nodos por el arbol
+            commands::move_manuscript_node,
+            commands::restore_node_order,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

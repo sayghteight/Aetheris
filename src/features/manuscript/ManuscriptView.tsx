@@ -1,5 +1,10 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { useManuscriptStore, ManuscriptNode } from '../../store/manuscriptStore';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import {
+  useManuscriptStore,
+  ManuscriptNode,
+  MANUSCRIPT_STATUSES,
+  MANUSCRIPT_STATUS_COLORS,
+} from '../../store/manuscriptStore';
 import { useNavigationStore } from '../../store/navigationStore';
 import { useWorkspaceStore, scheduleWorkspaceSave } from '../../store/workspaceStore';
 import { useI18n } from '../../i18n';
@@ -22,6 +27,7 @@ import {
   StickyNote,
   Trash2,
   Sparkles,
+  ScrollText,
 } from 'lucide-react';
 import { LoreMasterPanel } from '../loreMaster/LoreMasterPanel';
 import { useLoreStore } from '../loreMaster/loreStore';
@@ -45,7 +51,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
     });
   }, [setSelectedUniverse, openTab]);
   const { t } = useI18n();
-  const { nodes, fetchNodes, createNode, updateNode, deleteNode, mergeScenes, splitSceneAtCursor, undo } = useManuscriptStore();
+  const { nodes, fetchNodes, createNode, updateNode, updateStatus, deleteNode, mergeScenes, splitSceneAtCursor, undo } = useManuscriptStore();
   const { appearances, load: loadAppearances } = useLoreStore();
   const { activeSceneId, setActiveSceneId, selectedNodeId, setSelectedNodeId } = useNavigationStore();
   const {
@@ -78,6 +84,8 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const [mergeDialogScenes, setMergeDialogScenes] = useState<ManuscriptNode[] | null>(null);
   const [splitDialogScene, setSplitDialogScene] = useState<{ id: string; title: string } | null>(null);
+  // El arbol se puede ver por estructura o agrupado por estado de trabajo.
+  const [treeMode, setTreeMode] = useState<'structure' | 'status'>('structure');
 
   // Keyboard shortcut for undo
   useEffect(() => {
@@ -288,6 +296,78 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
       updateNode(selectedNode.id, { ...selectedNode, [field]: value || null });
     },
     [selectedNode, updateNode]
+  );
+
+  // Las escenas agrupadas por estado, para el segundo modo del arbol.
+  const scenesByStatus = useMemo(() => {
+    const groups = new Map<string, ManuscriptNode[]>();
+    MANUSCRIPT_STATUSES.forEach((status) => groups.set(status, []));
+    for (const node of nodes) {
+      if (node.type === 'scene') {
+        groups.get(node.status)?.push(node);
+      }
+    }
+    return groups;
+  }, [nodes]);
+
+  const openCorkboard = () => {
+    openTab({ type: 'corkboard', title: 'Corkboard' });
+  };
+
+  const renderStatusTree = () => (
+    <div className="space-y-3">
+      {MANUSCRIPT_STATUSES.map((status) => {
+        const scenes = scenesByStatus.get(status) ?? [];
+        return (
+          <div key={status}>
+            <div className="flex items-center gap-1.5 px-2 py-1">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: MANUSCRIPT_STATUS_COLORS[status] }}
+              />
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                {t(`corkboard.statuses.${status}`)}
+              </span>
+              <span className="text-[10px] text-[var(--color-text-muted)]">{scenes.length}</span>
+            </div>
+
+            {scenes.length === 0 && (
+              <p className="px-2 py-1 text-[10px] text-[var(--color-text-muted)]">
+                {t('manuscript.noScenesInStatus')}
+              </p>
+            )}
+
+            {scenes.map((scene) => {
+              const chapter = scene.parent_id
+                ? nodes.find((n) => n.id === scene.parent_id)
+                : null;
+              return (
+                <button
+                  key={scene.id}
+                  onClick={() => {
+                    setSelectedNodeId(scene.id);
+                    setActiveSceneId(scene.id);
+                  }}
+                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${
+                    selectedNodeId === scene.id
+                      ? 'bg-[var(--color-brand-bg)] text-[var(--color-brand)]'
+                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]'
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                  <span className="truncate text-xs">{scene.title}</span>
+                  {chapter && (
+                    <span className="ml-auto shrink-0 text-[10px] text-[var(--color-text-muted)]">
+                      {chapter.title}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
   );
 
   const renderNode = (node: ManuscriptNode, depth: number = 0) => {
@@ -581,15 +661,22 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
 
         {/* Title - only when expanded */}
         {sidebarExpanded && (
-          <div className="px-3 py-2 border-b border-[var(--color-border)]">
+          <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--color-border)]">
             <h2 className="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider">Manuscrito</h2>
+            <button
+              onClick={openCorkboard}
+              title={t('corkboard.openFromManuscript')}
+              className="p-1 rounded text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-brand)]"
+            >
+              <ScrollText className="h-4 w-4" />
+            </button>
           </div>
         )}
 
         {/* Tree content */}
         {sidebarExpanded && (
           <>
-            <div className="px-2 py-2 border-b border-[var(--color-border)]">
+            <div className="px-2 py-2 border-b border-[var(--color-border)] space-y-2">
               <button
                 onClick={() => { setIsAddingRoot(true); setNewRootType('part'); }}
                 className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-brand)] transition-colors"
@@ -597,15 +684,41 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
                 <PlusCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('manuscript.newPart')}</span>
               </button>
+
+              {/* Estructura o estado: las dos formas de ver el manuscrito */}
+              <div className="flex rounded-lg border border-[var(--color-border)] p-0.5">
+                <button
+                  onClick={() => setTreeMode('structure')}
+                  className={`flex-1 rounded-md px-1.5 py-1 text-[10px] font-medium transition-colors ${
+                    treeMode === 'structure'
+                      ? 'bg-[var(--color-brand-bg)] text-[var(--color-brand)]'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+                  }`}
+                >
+                  {t('manuscript.treeStructure')}
+                </button>
+                <button
+                  onClick={() => setTreeMode('status')}
+                  className={`flex-1 rounded-md px-1.5 py-1 text-[10px] font-medium transition-colors ${
+                    treeMode === 'status'
+                      ? 'bg-[var(--color-brand-bg)] text-[var(--color-brand)]'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+                  }`}
+                >
+                  {t('manuscript.treeByStatus')}
+                </button>
+              </div>
             </div>
 
             <div ref={treeRef} className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5" onScroll={e => {
               setTreeScrollPosition(e.currentTarget.scrollTop);
               scheduleWorkspaceSave();
             }}>
-              {rootNodes.map(node => renderNode(node))}
+              {treeMode === 'status'
+                ? renderStatusTree()
+                : rootNodes.map(node => renderNode(node))}
 
-              {rootNodes.length === 0 && !isAddingRoot && (
+              {treeMode === 'structure' && rootNodes.length === 0 && !isAddingRoot && (
                 <EmptyState variant="manuscript-tree" />
               )}
 

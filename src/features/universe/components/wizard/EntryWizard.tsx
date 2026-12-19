@@ -13,6 +13,7 @@ import {
   Lightbulb,
   FileText,
   Check,
+  GitBranch,
 } from 'lucide-react';
 import { useUniverseStore } from '../../store/universeStore';
 import { useI18n } from '../../../../i18n';
@@ -35,6 +36,7 @@ const entryTypeConfig: Array<{
   { id: 'item', nameEs: 'Objeto', nameEn: 'Item', icon: Gem },
   { id: 'event', nameEs: 'Evento', nameEn: 'Event', icon: Calendar },
   { id: 'concept', nameEs: 'Concepto', nameEn: 'Concept', icon: Lightbulb },
+  { id: 'plotline', nameEs: 'Línea narrativa', nameEn: 'Plotline', icon: GitBranch },
   { id: 'other', nameEs: 'Otro', nameEn: 'Other', icon: FileText },
 ];
 

@@ -34,3 +34,14 @@ pub struct SceneInfo {
     pub sort_order: i32,
     pub parent_id: String,
 }
+
+/// El sitio de un nodo en el arbol.
+///
+/// Es lo que se guarda para poder devolver las cosas a su sitio: con la
+/// posicion de cada nodo se reconstruye el arbol entero.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct NodeOrder {
+    pub id: String,
+    pub parent_id: Option<String>,
+    pub sort_order: i32,
+}

@@ -10,6 +10,7 @@
 
 mod asset;
 mod character;
+mod corkboard;
 mod dictionary;
 mod lore;
 mod manuscript;
@@ -25,11 +26,12 @@ mod updater;
 
 pub use asset::ProjectAsset;
 pub use character::CharacterTrackingData;
+pub use corkboard::{CorkboardCard, CorkboardData, CorkboardEntity, CorkboardTag};
 pub use dictionary::PersonalDictionaryWord;
 pub use lore::{
     EntityAppearance, LoreAppearances, LoreEntity, LoreForScene, LoreRelation, SceneEntity,
 };
-pub use manuscript::{ChapterInfo, ManuscriptNode, SceneInfo};
+pub use manuscript::{ChapterInfo, ManuscriptNode, NodeOrder, SceneInfo};
 pub use metrics::{ChapterStat, DailyGoalProgress, DailyStat, SceneStat, WritingMetrics};
 pub use project::{ProjectMetadata, ProjectProgress, ProjectSettings, RecentProject};
 pub use scene::{SceneRevision, SceneRevisionMeta};

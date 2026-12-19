@@ -1,8 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { History, Plus, Eye, X, ArrowLeft, FileClock, RotateCcw, Trash2, GitCompare } from 'lucide-react';
+import { ChevronDown, History, Plus, Eye, X, ArrowLeft, FileClock, RotateCcw, Trash2, GitCompare } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { useI18n } from '../../../i18n';
 import { useRevisionStore, SceneRevision, SceneRevisionMeta } from '../../../store/revisionStore';
+import {
+  useManuscriptStore,
+  ManuscriptNode,
+  MANUSCRIPT_STATUSES,
+  MANUSCRIPT_STATUS_COLORS,
+} from '../../../store/manuscriptStore';
 import { TiptapEditor } from '../../editor/TiptapEditor';
 import { RevisionDiffView } from './RevisionDiffView';
 import { htmlToPlainText } from './diff';
@@ -31,10 +37,22 @@ export const RevisionsControl: React.FC<RevisionsControlProps> = ({ sceneId, flu
   const { t } = useI18n();
   const { revisions, isSaving, error, fetchRevisions, createRevision } = useRevisionStore();
 
+  // El estado de la escena se cambia desde aqui, sin tener que ir al punto de
+  // color del arbol del manuscrito.
+  const { nodes, updateStatus } = useManuscriptStore();
+  const nodo = nodes.find((n) => n.id === sceneId);
+
   const [showCreate, setShowCreate] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [label, setLabel] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
+
+  // El estado guardado puede ser cualquier cosa si el nodo viene de fuera: si
+  // no es uno de los tres, se enseña el de por defecto.
+  const estado =
+    nodo && (MANUSCRIPT_STATUSES as readonly string[]).includes(nodo.status)
+      ? nodo.status
+      : 'draft';
 
   useEffect(() => {
     fetchRevisions(sceneId);
@@ -64,6 +82,37 @@ export const RevisionsControl: React.FC<RevisionsControlProps> = ({ sceneId, flu
             {revisions.length}
           </span>
         </div>
+
+        {/* Estado de la escena: un desplegable para cambiarlo sin ir al arbol. */}
+        {nodo && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+              {t('manuscript.status')}
+            </span>
+            <div className="relative flex items-center">
+              <span
+                className="pointer-events-none absolute left-2 h-2 w-2 rounded-full"
+                style={{ backgroundColor: MANUSCRIPT_STATUS_COLORS[estado] ?? '#64748b' }}
+              />
+              <select
+                value={estado}
+                onChange={(e) =>
+                  void updateStatus(sceneId, e.target.value as ManuscriptNode['status'])
+                }
+                title={`${t('manuscript.status')}: ${t(`manuscript.${estado}`)}`}
+                aria-label={t('manuscript.status')}
+                className="appearance-none rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-1.5 pl-6 pr-8 text-xs text-[var(--color-text-secondary)] outline-none transition-colors hover:bg-[var(--color-bg-hover)] focus:border-[var(--color-brand)]"
+              >
+                {MANUSCRIPT_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {t(`manuscript.${status}`)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--color-text-muted)]" />
+            </div>
+          </div>
+        )}
 
         <button
           onClick={() => setShowHistory(true)}

@@ -386,5 +386,91 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
         [],
     )?;
 
+    // ─── Corkboard: etiquetas, localizaciones y lineas narrativas ─────────────────
+    // Etiquetas del manuscrito. Una etiqueta tiene color propio y se puede
+    // aplicar a cualquier nodo (capitulo o escena). El corkboard usa ese color
+    // para pintar la tarjeta.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS tags (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            color TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_name ON tags(name COLLATE NOCASE);",
+        [],
+    )?;
+
+    // Que etiquetas tiene cada nodo del manuscrito.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS node_tags (
+            node_id TEXT NOT NULL,
+            tag_id TEXT NOT NULL,
+            PRIMARY KEY (node_id, tag_id),
+            FOREIGN KEY(node_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE,
+            FOREIGN KEY(tag_id) REFERENCES tags(id) ON DELETE CASCADE
+        );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_node_tags_tag ON node_tags(tag_id);",
+        [],
+    )?;
+
+    // Localizaciones que aparecen en cada escena. Es el hermano de
+    // `character_appearances`: se calcula al guardar la escena leyendo el texto
+    // en busca del nombre del lugar.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS location_appearances (
+            id TEXT PRIMARY KEY,
+            location_id TEXT NOT NULL,
+            scene_id TEXT NOT NULL,
+            chapter_id TEXT NOT NULL,
+            part_id TEXT,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(location_id, scene_id),
+            FOREIGN KEY(location_id) REFERENCES universe_entries(id) ON DELETE CASCADE,
+            FOREIGN KEY(scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE,
+            FOREIGN KEY(chapter_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
+        );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_location_appearances_location ON location_appearances(location_id);",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_location_appearances_scene ON location_appearances(scene_id);",
+        [],
+    )?;
+
+    // Linea narrativa a la que pertenece cada escena. A diferencia de los
+    // personajes y los lugares, esta relacion no se deduce del texto: la
+    // marca el escritor.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS scene_plotlines (
+            scene_id TEXT NOT NULL,
+            plotline_id TEXT NOT NULL,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (scene_id, plotline_id),
+            FOREIGN KEY(scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE,
+            FOREIGN KEY(plotline_id) REFERENCES universe_entries(id) ON DELETE CASCADE
+        );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_scene_plotlines_plotline ON scene_plotlines(plotline_id);",
+        [],
+    )?;
+
     Ok(())
 }

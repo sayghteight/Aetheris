@@ -14,6 +14,7 @@ import {
   Calendar,
   Lightbulb,
   FileText,
+  GitBranch,
   ExternalLink,
   Loader2,
   BookOpen,
@@ -50,6 +51,7 @@ const typeIcons: Record<EntryType, React.ComponentType<{ className?: string; col
   item: Gem,
   event: Calendar,
   concept: Lightbulb,
+  plotline: GitBranch,
   other: FileText,
 };
 

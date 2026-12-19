@@ -15,6 +15,7 @@ const typeIcons: Record<EntryType, React.ComponentType<{ className?: string; col
   item: FileText,
   event: FileText,
   concept: FileText,
+  plotline: FileText,
   other: FileText,
 };
 

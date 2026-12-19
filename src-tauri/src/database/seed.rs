@@ -24,6 +24,7 @@ pub fn seed_entry_types(conn: &Connection) -> Result<()> {
             ('item', 'Objeto', 'Item', 'gem', '#38bdf8'),
             ('event', 'Evento', 'Event', 'calendar', '#fbbf24'),
             ('concept', 'Concepto', 'Concept', 'lightbulb', '#94a3b8'),
+            ('plotline', 'Linea narrativa', 'Plotline', 'git-branch', '#22d3ee'),
             ('other', 'Otro', 'Other', 'file-text', '#6ee7b7');",
             [],
         )?;
@@ -50,7 +51,8 @@ pub fn seed_categories(conn: &Connection) -> Result<()> {
             ('cat-kingdoms', 'Reinos', 'Reinos, imperios y entidades politicas', 'crown', '#a78bfa', 4, ?1, ?2),
             ('cat-creatures', 'Criaturas', 'Bestias, monstruos y seres fantasticos', 'paw-print', '#f87171', 5, ?1, ?2),
             ('cat-events', 'Eventos', 'Sucesos historicos y momentos clave', 'calendar', '#fbbf24', 6, ?1, ?2),
-            ('cat-concepts', 'Conceptos', 'Ideas, temas y elementos abstractos', 'lightbulb', '#94a3b8', 7, ?1, ?2);",
+            ('cat-concepts', 'Conceptos', 'Ideas, temas y elementos abstractos', 'lightbulb', '#94a3b8', 7, ?1, ?2),
+            ('cat-plotlines', 'Lineas narrativas', 'Tramas que atraviesan la historia', 'git-branch', '#22d3ee', 8, ?1, ?2);",
             [&now, &now],
         )?;
     }

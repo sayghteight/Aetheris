@@ -9,6 +9,7 @@ export type EntryType =
   | 'item'
   | 'event'
   | 'concept'
+  | 'plotline'
   | 'other';
 
 export type LayoutType = '1-col' | '2-col' | '3-col';
@@ -317,6 +318,7 @@ export function getEntryTypeColor(type: EntryType): string {
     item: '#38bdf8',
     event: '#fbbf24',
     concept: '#94a3b8',
+    plotline: '#22d3ee',
     other: '#6ee7b7',
   };
   return colors[type];
@@ -340,6 +342,7 @@ export function getEntryTypeColorSafe(type: string): string {
     item: '#38bdf8',
     event: '#fbbf24',
     concept: '#94a3b8',
+    plotline: '#22d3ee',
     other: '#6ee7b7',
   };
   return colors[type] ?? '#94a3b8';
@@ -355,6 +358,7 @@ export function getEntryTypeIcon(type: EntryType): string {
     item: 'gem',
     event: 'calendar',
     concept: 'lightbulb',
+    plotline: 'git-branch',
     other: 'file-text',
   };
   return icons[type];
