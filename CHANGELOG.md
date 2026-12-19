@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [0.2.3-beta.4] — December 19, 2026
 
 ### Added
 
@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a width each. The page keeps the order it had, and the width of the page it had becomes the width of
   its blocks: a page of two columns becomes blocks of half width, a page of three columns blocks of a
   third.
+- The version is now **0.2.3-beta.4** in `package.json`, `package-lock.json`, `Cargo.toml`,
+  `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
 
 ### Fixed
 
