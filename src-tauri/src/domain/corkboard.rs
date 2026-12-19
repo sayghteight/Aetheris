@@ -1,19 +1,38 @@
 //! Corkboard: la vision panoramica de la historia.
 //!
 //! El corkboard no guarda datos propios: lee el manuscrito (nodos, sinopsis,
-//! palabras) y lo cruza con las entidades del universo (personajes, lugares,
-//! lineas narrativas) y con las etiquetas que el escritor ha puesto. Todo lo
-//! que sale de aqui se puede volver a escribir en su sitio de origen.
+//! palabras) y lo cruza con las entidades del universo y con las etiquetas que
+//! el escritor ha puesto. Todo lo que sale de aqui se puede volver a escribir
+//! en su sitio de origen.
 
 use serde::{Serialize, Deserialize};
 
-/// Una entidad del universo que aparece en una escena: un personaje, un lugar
-/// o una linea narrativa.
+/// Una entidad del universo que aparece en una escena.
+///
+/// Puede ser de cualquier tipo: un personaje, un lugar, una faccion, una
+/// linea narrativa. El color lo pone el tipo de la entidad.
 #[derive(Serialize, Deserialize, Clone)]
 pub struct CorkboardEntity {
     pub id: String,
     pub name: String,
     /// Color del tipo de entidad, para pintar el chip.
+    pub color: String,
+    /// Tipo de entidad: `character`, `location`, `plotline`...
+    pub entry_type: String,
+    /// Como se ha establecido la aparicion: `mention` (deducida del texto) o
+    /// `manual` (marcada por la autora).
+    pub kind: String,
+}
+
+/// Un tipo de entidad del universo.
+///
+/// El tablero los necesita para saber como se llama cada grupo y de que
+/// color se pinta.
+#[derive(Serialize, Deserialize, Clone)]
+pub struct CorkboardEntityType {
+    pub id: String,
+    pub name_es: String,
+    pub name_en: String,
     pub color: String,
 }
 
@@ -48,9 +67,8 @@ pub struct CorkboardCard {
     /// Orden de la escena dentro de su padre.
     pub order: i32,
     pub tags: Vec<CorkboardTag>,
-    pub characters: Vec<CorkboardEntity>,
-    pub locations: Vec<CorkboardEntity>,
-    pub plotlines: Vec<CorkboardEntity>,
+    /// Todas las entidades del universo que aparecen en la escena.
+    pub entities: Vec<CorkboardEntity>,
     /// Avisos sobre la escena. Ver `WARNINGS` en el modulo de comandos.
     pub warnings: Vec<String>,
 }
@@ -63,8 +81,9 @@ pub struct CorkboardData {
     pub total_scenes: i64,
     /// Todas las etiquetas del manuscrito, para el filtro y el boton de crear.
     pub tags: Vec<CorkboardTag>,
-    /// Personajes, lugares y lineas narrativas, para los filtros.
-    pub characters: Vec<CorkboardEntity>,
-    pub locations: Vec<CorkboardEntity>,
-    pub plotlines: Vec<CorkboardEntity>,
+    /// Todas las entidades del universo, para el filtro y para marcar una
+    /// entidad en una escena a mano.
+    pub entities: Vec<CorkboardEntity>,
+    /// Los tipos de entidad, con su nombre y su color.
+    pub entity_types: Vec<CorkboardEntityType>,
 }

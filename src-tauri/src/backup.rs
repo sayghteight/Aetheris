@@ -214,6 +214,22 @@ fn sql_path(path: &Path) -> String {
     path.to_string_lossy().replace('\'', "''")
 }
 
+/// Copia la base de datos antes de migrarla.
+///
+/// La migracion cambia el esquema del proyecto: antes de tocarla se guarda una
+/// copia integra, para que la novela se pueda dejar como estaba. La copia vive
+/// en la carpeta de backups del proyecto, con la version que tenia.
+pub fn backup_before_migration(
+    conn: &Connection,
+    ctx: &ProjectContext,
+    from_version: i32,
+) -> Result<PathBuf, String> {
+    let dir = project_backup_dir(ctx)?;
+    let dest = dir.join(format!("antes-de-migrar-v{}.aer", from_version));
+    write_database_copy(conn, &dest)?;
+    Ok(dest)
+}
+
 /// Copia consistente de la base de datos.
 ///
 /// Se usa `VACUUM INTO`, que genera un archivo nuevo y compacto a partir de

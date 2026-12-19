@@ -12,6 +12,18 @@ export interface CorkboardEntity {
   id: string;
   name: string;
   color: string;
+  /** Tipo de entidad: `character`, `location`, `plotline`... */
+  entry_type: string;
+  /** Como se ha establecido la aparicion: `mention` o `manual`. */
+  kind: string;
+}
+
+/** Un tipo de entidad del universo: como se llama y de que color se pinta. */
+export interface CorkboardEntityType {
+  id: string;
+  name_es: string;
+  name_en: string;
+  color: string;
 }
 
 /** Una etiqueta del manuscrito, con su color. */
@@ -37,9 +49,8 @@ export interface CorkboardCard {
   parent_id: string | null;
   order: number;
   tags: CorkboardTag[];
-  characters: CorkboardEntity[];
-  locations: CorkboardEntity[];
-  plotlines: CorkboardEntity[];
+  /** Todas las entidades del universo que aparecen en la escena. */
+  entities: CorkboardEntity[];
   warnings: string[];
 }
 
@@ -49,9 +60,11 @@ export interface CorkboardData {
   total_words: number;
   total_scenes: number;
   tags: CorkboardTag[];
-  characters: CorkboardEntity[];
-  locations: CorkboardEntity[];
-  plotlines: CorkboardEntity[];
+  /** Todas las entidades del universo, para el filtro y para marcar una
+   *  entidad en una escena a mano. */
+  entities: CorkboardEntity[];
+  /** Los tipos de entidad, con su nombre y su color. */
+  entity_types: CorkboardEntityType[];
 }
 
 /** Ejes por los que se pueden agrupar las tarjetas. */
@@ -59,18 +72,14 @@ export type CorkboardGroupBy = 'part' | 'chapter' | 'tag' | 'status' | 'none';
 
 /** Filtros que se pueden activar a la vez. */
 export interface CorkboardFilters {
-  characters: string[];
-  locations: string[];
+  entities: string[];
   tags: string[];
-  plotlines: string[];
   statuses: string[];
 }
 
 export const EMPTY_FILTERS: CorkboardFilters = {
-  characters: [],
-  locations: [],
+  entities: [],
   tags: [],
-  plotlines: [],
   statuses: [],
 };
 
@@ -131,11 +140,13 @@ interface CorkboardState {
   updateSynopsis: (cardId: string, synopsis: string) => Promise<void>;
   updateStatus: (cardId: string, status: string) => Promise<void>;
   setCardTags: (cardId: string, tagIds: string[]) => Promise<void>;
-  setCardPlotlines: (cardId: string, plotlineIds: string[]) => Promise<void>;
+  /** Marca o quita una entidad en una escena a mano. */
+  setSceneEntity: (cardId: string, entityId: string, present: boolean) => Promise<void>;
   createTag: (name: string, color: string) => Promise<CorkboardTag | null>;
   updateTag: (tagId: string, name: string, color: string) => Promise<void>;
   deleteTag: (tagId: string) => Promise<void>;
-  rebuildLocations: () => Promise<void>;
+  /** Vuelve a buscar las entidades en el texto de las escenas. */
+  rebuildAppearances: () => Promise<void>;
 }
 
 export const useCorkboardStore = create<CorkboardState>((set, get) => ({
@@ -271,12 +282,12 @@ export const useCorkboardStore = create<CorkboardState>((set, get) => ({
     }
   },
 
-  setCardPlotlines: async (cardId, plotlineIds) => {
+  setSceneEntity: async (cardId, entityId, present) => {
     try {
-      await invoke('set_scene_plotlines', { sceneId: cardId, plotlineIds });
+      await invoke('set_scene_entity', { sceneId: cardId, entityId, present });
       await get().load();
     } catch (e: any) {
-      set({ error: e.message || 'No se pudieron guardar las lineas narrativas' });
+      set({ error: e.message || 'No se pudo guardar la entidad en la escena' });
     }
   },
 
@@ -309,12 +320,12 @@ export const useCorkboardStore = create<CorkboardState>((set, get) => ({
     }
   },
 
-  rebuildLocations: async () => {
+  rebuildAppearances: async () => {
     try {
-      await invoke('rebuild_location_tracking');
+      await invoke('rebuild_appearances');
       await get().load();
     } catch (e: any) {
-      set({ error: e.message || 'No se pudieron reconstruir las localizaciones' });
+      set({ error: e.message || 'No se pudieron buscar las entidades en el texto' });
     }
   },
 }));
@@ -337,24 +348,14 @@ export function selectVisibleCards(
       if (!haystack.includes(query)) return false;
     }
 
-    if (filters.characters.length > 0) {
-      const ids = card.characters.map((c) => c.id);
-      if (!filters.characters.some((id) => ids.includes(id))) return false;
-    }
-
-    if (filters.locations.length > 0) {
-      const ids = card.locations.map((l) => l.id);
-      if (!filters.locations.some((id) => ids.includes(id))) return false;
+    if (filters.entities.length > 0) {
+      const ids = card.entities.map((e) => e.id);
+      if (!filters.entities.some((id) => ids.includes(id))) return false;
     }
 
     if (filters.tags.length > 0) {
       const ids = card.tags.map((t) => t.id);
       if (!filters.tags.some((id) => ids.includes(id))) return false;
-    }
-
-    if (filters.plotlines.length > 0) {
-      const ids = card.plotlines.map((p) => p.id);
-      if (!filters.plotlines.some((id) => ids.includes(id))) return false;
     }
 
     if (filters.statuses.length > 0 && !filters.statuses.includes(card.status)) {

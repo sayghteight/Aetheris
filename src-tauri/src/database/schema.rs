@@ -46,6 +46,9 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             status TEXT CHECK(status IN ('draft', 'review', 'final')) DEFAULT 'draft',
             color TEXT,
             tags TEXT,
+            synopsis TEXT,
+            writing_goals TEXT,
+            author_notes TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(parent_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
@@ -225,7 +228,8 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             name_es TEXT NOT NULL,
             name_en TEXT NOT NULL,
             icon TEXT NOT NULL,
-            color TEXT NOT NULL
+            color TEXT NOT NULL,
+            detect_mentions INTEGER NOT NULL DEFAULT 1
         );",
         [],
     )?;
@@ -255,10 +259,10 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             brief_description TEXT,
             icon TEXT,
             cover_image_id TEXT,
-            layout TEXT DEFAULT '1-col',
             is_featured INTEGER DEFAULT 0,
             tags TEXT,
             metadata TEXT,
+            aliases TEXT DEFAULT '[]',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (category_id) REFERENCES universe_categories(id) ON DELETE CASCADE,
@@ -268,18 +272,27 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
     )?;
 
     // Blocks
+    //
+    // Los bloques de una entrada forman una sola lista: `block_order` es el
+    // orden global dentro de la entrada y `width` el ancho que ocupa cada uno
+    // ('full', 'half' o 'third'). No hay columnas: la ficha se compone sola.
     conn.execute(
         "CREATE TABLE IF NOT EXISTS universe_blocks (
             id TEXT PRIMARY KEY,
             entry_id TEXT NOT NULL,
-            column_index INTEGER NOT NULL,
             block_order INTEGER NOT NULL,
             block_type TEXT NOT NULL,
             content TEXT NOT NULL,
+            width TEXT NOT NULL DEFAULT 'full',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (entry_id) REFERENCES universe_entries(id) ON DELETE CASCADE
         );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_universe_blocks_entry ON universe_blocks(entry_id, block_order);",
         [],
     )?;
 
@@ -298,31 +311,37 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
         [],
     )?;
 
-    // ─── Character Tracking Table ─────────────────────────────────────────────────
+    // ─── Apariciones de entidades ───────────────────────────────────────────────
+    // Qué entidades del universo aparecen en cada escena.
+    //
+    // Es la única tabla de apariciones: la leen el corkboard, el Lore Master y
+    // el árbol del manuscrito, de modo que los tres cuentan lo mismo. El tipo
+    // de la aparicion dice de donde sale:
+    //
+    // - `mention`: se ha deducido del texto de la escena.
+    // - `manual`: lo ha marcado la autora.
+    // - `excluded`: la autora lo ha quitado, aunque el texto lo mencione.
     conn.execute(
-        "CREATE TABLE IF NOT EXISTS character_appearances (
+        "CREATE TABLE IF NOT EXISTS entity_appearances (
             id TEXT PRIMARY KEY,
-            character_id TEXT NOT NULL,
+            entity_id TEXT NOT NULL,
             scene_id TEXT NOT NULL,
-            chapter_id TEXT NOT NULL,
-            part_id TEXT,
+            kind TEXT NOT NULL DEFAULT 'mention',
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(character_id, scene_id),
-            FOREIGN KEY (character_id) REFERENCES universe_entries(id) ON DELETE CASCADE,
-            FOREIGN KEY (scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE,
-            FOREIGN KEY (chapter_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
+            UNIQUE(entity_id, scene_id),
+            FOREIGN KEY (entity_id) REFERENCES universe_entries(id) ON DELETE CASCADE,
+            FOREIGN KEY (scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
         );",
         [],
     )?;
 
-    // Create index for faster lookups
     conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_character_appearances_character ON character_appearances(character_id);",
+        "CREATE INDEX IF NOT EXISTS idx_entity_appearances_entity ON entity_appearances(entity_id);",
         [],
     )?;
 
     conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_character_appearances_scene ON character_appearances(scene_id);",
+        "CREATE INDEX IF NOT EXISTS idx_entity_appearances_scene ON entity_appearances(scene_id);",
         [],
     )?;
 
@@ -420,55 +439,6 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
 
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_node_tags_tag ON node_tags(tag_id);",
-        [],
-    )?;
-
-    // Localizaciones que aparecen en cada escena. Es el hermano de
-    // `character_appearances`: se calcula al guardar la escena leyendo el texto
-    // en busca del nombre del lugar.
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS location_appearances (
-            id TEXT PRIMARY KEY,
-            location_id TEXT NOT NULL,
-            scene_id TEXT NOT NULL,
-            chapter_id TEXT NOT NULL,
-            part_id TEXT,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(location_id, scene_id),
-            FOREIGN KEY(location_id) REFERENCES universe_entries(id) ON DELETE CASCADE,
-            FOREIGN KEY(scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE,
-            FOREIGN KEY(chapter_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
-        );",
-        [],
-    )?;
-
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_location_appearances_location ON location_appearances(location_id);",
-        [],
-    )?;
-
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_location_appearances_scene ON location_appearances(scene_id);",
-        [],
-    )?;
-
-    // Linea narrativa a la que pertenece cada escena. A diferencia de los
-    // personajes y los lugares, esta relacion no se deduce del texto: la
-    // marca el escritor.
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS scene_plotlines (
-            scene_id TEXT NOT NULL,
-            plotline_id TEXT NOT NULL,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (scene_id, plotline_id),
-            FOREIGN KEY(scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE,
-            FOREIGN KEY(plotline_id) REFERENCES universe_entries(id) ON DELETE CASCADE
-        );",
-        [],
-    )?;
-
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_scene_plotlines_plotline ON scene_plotlines(plotline_id);",
         [],
     )?;
 

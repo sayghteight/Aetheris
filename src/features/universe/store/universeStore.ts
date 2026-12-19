@@ -11,7 +11,7 @@ import type {
   EntryWizardData,
   UniverseViewState,
   BlockType,
-  LayoutType,
+  BlockWidth,
   BlockContent,
 } from '../types';
 
@@ -35,16 +35,18 @@ interface UniverseState {
   loadUniverse: () => Promise<void>;
 
   // Actions - Entry CRUD
-  createEntry: (data: EntryWizardData, layout?: LayoutType) => Promise<UniverseEntry>;
+  createEntry: (data: EntryWizardData) => Promise<UniverseEntry>;
   updateEntry: (entry: UniverseEntry, blocks: UniverseBlock[]) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
 
   // Actions - Block CRUD
-  addBlock: (entryId: string, columnIndex: 0 | 1 | 2, blockType: BlockType) => Promise<UniverseBlock>;
+  addBlock: (entryId: string, blockType: BlockType, width?: BlockWidth) => Promise<UniverseBlock>;
   updateBlock: (blockId: string, updates: Partial<UniverseBlock>) => Promise<void>;
   deleteBlock: (blockId: string) => Promise<void>;
-  moveBlock: (blockId: string, targetColumn: 0 | 1 | 2, targetOrder: number) => Promise<void>;
-  reorderBlocks: (entryId: string, columnIndex: 0 | 1 | 2, blockIds: string[]) => Promise<void>;
+  /** Mueve un bloque a otra posicion de la lista de su entrada. */
+  moveBlock: (blockId: string, targetOrder: number) => Promise<void>;
+  /** Deja los bloques de la entrada en el orden dado. */
+  reorderBlocks: (entryId: string, blockIds: string[]) => Promise<void>;
 
   // Actions - Category CRUD
   createCategory: (name: string, description?: string, icon?: string, color?: string) => Promise<UniverseCategory>;
@@ -144,9 +146,9 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
         briefDescription: e.briefDescription,
         icon: e.icon,
         coverImageId: e.coverImageId,
-        layout: (e.layout || '1-col') as LayoutType,
         isFeatured: e.isFeatured || false,
         tags: e.tags || [],
+        aliases: e.aliases || [],
         metadata: e.metadata || {},
         createdAt: e.createdAt,
         updatedAt: e.updatedAt,
@@ -177,7 +179,7 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
 
   // ─── Entry CRUD ────────────────────────────────────────────────────────────
 
-  createEntry: async (data: EntryWizardData, layout: LayoutType = '1-col') => {
+  createEntry: async (data: EntryWizardData) => {
     const { entries, blocks } = get();
 
     const entry: UniverseEntry = {
@@ -188,22 +190,22 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
       briefDescription: data.description,
       icon: data.icon,
       coverImageId: data.coverImageId,
-      layout,
       isFeatured: false,
       tags: [],
+      aliases: data.aliases || [],
       metadata: {},
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
-    // Create default rich-text block
+    // El bloque de texto con el que arranca la ficha.
     const defaultBlock: UniverseBlock = {
       id: crypto.randomUUID(),
       entryId: entry.id,
-      columnIndex: 0,
       blockOrder: 0,
       blockType: 'rich-text',
       content: { type: 'rich-text', html: '' },
+      width: 'full',
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
     };
@@ -219,9 +221,9 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
           briefDescription: entry.briefDescription,
           icon: entry.icon,
           coverImageId: entry.coverImageId,
-          layout: entry.layout,
           isFeatured: entry.isFeatured,
           tags: entry.tags,
+          aliases: entry.aliases,
           metadata: entry.metadata,
           createdAt: now,
           updatedAt: now,
@@ -230,10 +232,10 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
           {
             id: defaultBlock.id,
             entryId: defaultBlock.entryId,
-            columnIndex: defaultBlock.columnIndex,
             blockOrder: defaultBlock.blockOrder,
             blockType: defaultBlock.blockType,
             content: defaultBlock.content,
+            width: defaultBlock.width,
             createdAt: now,
             updatedAt: now,
           },
@@ -269,9 +271,9 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
           briefDescription: entry.briefDescription,
           icon: entry.icon,
           coverImageId: entry.coverImageId,
-          layout: entry.layout,
           isFeatured: entry.isFeatured,
           tags: entry.tags,
+          aliases: entry.aliases,
           metadata: entry.metadata,
           createdAt: entryCreatedAt,
           updatedAt: now,
@@ -279,10 +281,10 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
         blocks: entryBlocks.map((b) => ({
           id: b.id,
           entryId: b.entryId,
-          columnIndex: b.columnIndex,
           blockOrder: b.blockOrder,
           blockType: b.blockType,
           content: b.content,
+          width: b.width,
           createdAt: b.createdAt ?? now,
           updatedAt: now,
         })),
@@ -321,27 +323,25 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
 
   // ─── Block CRUD ────────────────────────────────────────────────────────────
 
-  addBlock: async (entryId: string, columnIndex: 0 | 1 | 2, blockType: BlockType) => {
+  addBlock: async (entryId: string, blockType: BlockType, width: BlockWidth = 'full') => {
     const { blocks } = get();
     const entryBlocks = blocks.get(entryId) || [];
-    const order = entryBlocks.filter((b) => b.columnIndex === columnIndex).length;
+    const order = entryBlocks.length;
 
     const newBlock: UniverseBlock = {
       id: crypto.randomUUID(),
       entryId,
-      columnIndex,
       blockOrder: order,
       blockType,
       content: getDefaultContent(blockType),
+      width,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
     // Update local state immediately (optimistic)
     const newBlocks = new Map(blocks);
-    const updatedEntryBlocks = [...entryBlocks, newBlock];
-    newBlocks.set(entryId, updatedEntryBlocks);
-    console.log('[addBlock] entryId:', entryId, 'columnIndex:', columnIndex, 'new blockOrder:', order, 'total blocks:', updatedEntryBlocks.length);
+    newBlocks.set(entryId, [...entryBlocks, newBlock]);
     set({ blocks: newBlocks });
 
     return newBlock;
@@ -380,7 +380,7 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
     }
   },
 
-  moveBlock: async (blockId: string, targetColumn: 0 | 1 | 2, targetOrder: number) => {
+  moveBlock: async (blockId: string, targetOrder: number) => {
     const { blocks } = get();
     const newBlocks = new Map(blocks);
 
@@ -388,36 +388,16 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
       const idx = entryBlocks.findIndex((b) => b.id === blockId);
       if (idx !== -1) {
         const block = entryBlocks[idx];
-        const oldColumn = block.columnIndex;
 
-        // Remove from old position
+        // Se saca de su sitio y se mete en el nuevo.
         const filtered = entryBlocks.filter((b) => b.id !== blockId);
+        filtered.splice(Math.max(0, Math.min(targetOrder, filtered.length)), 0, block);
 
-        // Update block
-        block.columnIndex = targetColumn;
-        block.blockOrder = targetOrder;
-        block.updatedAt = new Date().toISOString();
-
-        // Insert at new position
-        filtered.splice(targetOrder, 0, block);
-
-        // Reorder all blocks in target column
-        let order = 0;
-        for (const b of filtered) {
-          if (b.columnIndex === targetColumn) {
-            b.blockOrder = order++;
-          }
-        }
-
-        // Reorder blocks in old column if different
-        if (oldColumn !== targetColumn) {
-          let oldOrder = 0;
-          for (const b of filtered) {
-            if (b.columnIndex === oldColumn) {
-              b.blockOrder = oldOrder++;
-            }
-          }
-        }
+        // El orden global se renumera para que no queden huecos.
+        filtered.forEach((b, i) => {
+          b.blockOrder = i;
+          b.updatedAt = new Date().toISOString();
+        });
 
         newBlocks.set(entryId, filtered);
         set({ blocks: newBlocks });
@@ -426,22 +406,23 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
     }
   },
 
-  reorderBlocks: async (entryId: string, columnIndex: 0 | 1 | 2, blockIds: string[]) => {
+  reorderBlocks: async (entryId: string, blockIds: string[]) => {
     const { blocks } = get();
     const newBlocks = new Map(blocks);
     const entryBlocks = newBlocks.get(entryId) || [];
 
-    // Reorder based on blockIds array
-    blockIds.forEach((id, index) => {
-      const block = entryBlocks.find((b) => b.id === id);
-      if (block) {
-        block.blockOrder = index;
-        block.columnIndex = columnIndex;
-        block.updatedAt = new Date().toISOString();
-      }
+    // Los bloques quedan en el orden dado y en el que se quedan, al final.
+    const reordenados = blockIds
+      .map((id) => entryBlocks.find((b) => b.id === id))
+      .filter((b): b is UniverseBlock => b !== undefined);
+    const sobrantes = entryBlocks.filter((b) => !blockIds.includes(b.id));
+
+    reordenados.forEach((block, index) => {
+      block.blockOrder = index;
+      block.updatedAt = new Date().toISOString();
     });
 
-    newBlocks.set(entryId, [...entryBlocks]);
+    newBlocks.set(entryId, [...reordenados, ...sobrantes]);
     set({ blocks: newBlocks });
   },
 

@@ -91,48 +91,18 @@ pub fn migrate_project_settings(conn: &Connection) -> Result<()> {
 
 /// Anade a `manuscript_nodes` las columnas de metadatos.
 ///
-/// La tabla se recrea porque las columnas nuevas van en medio del CREATE
-/// original y SQLite no permite reordenar columnas con `ALTER TABLE`.
+/// Las columnas se anaden con `ALTER TABLE` y la tabla no se toca: recrearla
+/// borraria el texto de las escenas, el historial de revisiones y las
+/// etiquetas, porque esas tablas cuelgan de `manuscript_nodes` con
+/// `ON DELETE CASCADE`.
 pub fn migrate_manuscript_nodes(conn: &Connection) -> Result<()> {
-    // Migración 1 → 2: agregar columnas de metadatos a manuscript_nodes
-    let has_synopsis: i32 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM pragma_table_info('manuscript_nodes') WHERE name = 'synopsis';",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
-
-    if has_synopsis == 0 {
-        // Recrear tabla con las nuevas columnas
-        conn.execute(
-            "CREATE TABLE manuscript_nodes_new (
-                id TEXT PRIMARY KEY,
-                parent_id TEXT,
-                title TEXT NOT NULL,
-                type TEXT CHECK(type IN ('part', 'chapter', 'scene', 'folder')) NOT NULL,
-                sort_order INTEGER NOT NULL,
-                status TEXT CHECK(status IN ('draft', 'review', 'final')) DEFAULT 'draft',
-                color TEXT,
-                tags TEXT,
-                synopsis TEXT,
-                writing_goals TEXT,
-                author_notes TEXT,
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY(parent_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
-            );",
-            [],
-        )?;
-
-        conn.execute(
-            "INSERT INTO manuscript_nodes_new (id, parent_id, title, type, sort_order, status, color, tags, created_at, updated_at)
-             SELECT id, parent_id, title, type, sort_order, status, color, tags, created_at, updated_at FROM manuscript_nodes;",
-            [],
-        )?;
-
-        conn.execute("DROP TABLE manuscript_nodes;", [])?;
-        conn.execute("ALTER TABLE manuscript_nodes_new RENAME TO manuscript_nodes;", [])?;
+    for columna in ["synopsis", "writing_goals", "author_notes"] {
+        if !has_column(conn, "manuscript_nodes", columna) {
+            conn.execute(
+                &format!("ALTER TABLE manuscript_nodes ADD COLUMN {} TEXT;", columna),
+                [],
+            )?;
+        }
     }
 
     Ok(())
@@ -242,14 +212,13 @@ pub fn migrate_legacy_universe_if_needed(conn: &Connection) -> Result<(), String
                         legacy_type_to_entry_type(&entry.entry_type).to_string()
                     };
 
-                    let layout = "1-col";
                     let created_at = entry.created_at.clone().unwrap_or_else(|| chrono::Utc::now().to_rfc3339());
 
                     // Insert entry
                     conn.execute(
-                        "INSERT INTO universe_entries (id, category_id, entry_type, name, brief_description, layout, created_at, updated_at)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
-                        (&entry_id, &category_id, &entry_type, &entry.name, &entry.content, layout, &created_at, &created_at),
+                        "INSERT INTO universe_entries (id, category_id, entry_type, name, brief_description, created_at, updated_at)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7);",
+                        (&entry_id, &category_id, &entry_type, &entry.name, &entry.content, &created_at, &created_at),
                     )
                     .map_err(|e| format!("Error migrando entrada: {}", e))?;
 
@@ -261,12 +230,8 @@ pub fn migrate_legacy_universe_if_needed(conn: &Connection) -> Result<(), String
                             "html": entry.content
                         }).to_string();
 
-                        conn.execute(
-                            "INSERT INTO universe_blocks (id, entry_id, column_index, block_order, block_type, content, created_at, updated_at)
-                             VALUES (?1, ?2, 0, 0, 'rich-text', ?3, ?4, ?5);",
-                            (&block_id, &entry_id, &block_content, &created_at, &created_at),
-                        )
-                        .map_err(|e| format!("Error migrando bloque: {}", e))?;
+                        insert_block(conn, &block_id, &entry_id, &block_content, &created_at)
+                            .map_err(|e| format!("Error migrando bloque: {}", e))?;
                     }
                 }
             }
@@ -284,8 +249,8 @@ pub fn migrate_legacy_universe_if_needed(conn: &Connection) -> Result<(), String
 /// idempotente porque el `INSERT OR IGNORE` no duplica lo que ya esta.
 pub fn migrate_plotline_entries(conn: &Connection) -> Result<()> {
     conn.execute(
-        "INSERT OR IGNORE INTO universe_entry_types (id, name_es, name_en, icon, color)
-         VALUES ('plotline', 'Linea narrativa', 'Plotline', 'git-branch', '#22d3ee');",
+        "INSERT OR IGNORE INTO universe_entry_types (id, name_es, name_en, icon, color, detect_mentions)
+         VALUES ('plotline', 'Linea narrativa', 'Plotline', 'git-branch', '#22d3ee', 0);",
         [],
     )?;
 
@@ -298,9 +263,429 @@ pub fn migrate_plotline_entries(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Dice si una tabla tiene una columna.
+fn has_column(conn: &Connection, tabla: &str, columna: &str) -> bool {
+    conn.query_row(
+        &format!(
+            "SELECT COUNT(*) FROM pragma_table_info('{}') WHERE name = '{}';",
+            tabla, columna
+        ),
+        [],
+        |row| row.get::<_, i32>(0),
+    )
+    .unwrap_or(0)
+        > 0
+}
+
+/// Dice si existe una tabla.
+fn table_exists(conn: &Connection, tabla: &str) -> bool {
+    conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1;",
+        [tabla],
+        |row| row.get::<_, i32>(0),
+    )
+    .unwrap_or(0)
+        > 0
+}
+
+/// Una las apariciones de las tres tablas antiguas en una sola.
+///
+/// Los personajes, los lugares y las lineas narrativas se guardaban en tablas
+/// separadas y con reglas de coincidencia distintas: el corkboard leia unas y
+/// el Lore Master calculaba las suyas. A partir de aqui las apariciones viven
+/// todas en `entity_appearances`, y la columna `kind` dice de donde sale cada
+/// una: `mention` (deducida del texto), `manual` (marcada por la autora) o
+/// `excluded` (la autora la ha quitado).
+///
+/// La copia solo trae las filas cuya entidad y cuya escena siguen existiendo:
+/// una fila huerfana no puede violate las claves foraneas de la tabla nueva.
+///
+/// Devuelve si ha copiado algo, para que quien llame sepa si tiene que
+/// recalcular las apariciones con las reglas nuevas.
+pub fn migrate_entity_appearances(conn: &Connection) -> Result<bool> {
+    // Los alias de una entidad: otras formas de escribir su nombre.
+    if !has_column(conn, "universe_entries", "aliases") {
+        conn.execute(
+            "ALTER TABLE universe_entries ADD COLUMN aliases TEXT DEFAULT '[]';",
+            [],
+        )?;
+    }
+
+    // Que tipos de entidad se buscan en el texto de las escenas.
+    if !has_column(conn, "universe_entry_types", "detect_mentions") {
+        conn.execute(
+            "ALTER TABLE universe_entry_types ADD COLUMN detect_mentions INTEGER NOT NULL DEFAULT 1;",
+            [],
+        )?;
+    }
+
+    // Las lineas narrativas no se deducen del texto: a que trama pertenece una
+    // escena lo decide la autora, no lo que se menciona en ella.
+    conn.execute(
+        "UPDATE universe_entry_types SET detect_mentions = 0 WHERE id = 'plotline';",
+        [],
+    )?;
+
+    let mut copiadas = false;
+
+    if table_exists(conn, "character_appearances") {
+        let cambios = conn
+            .execute(
+                "INSERT OR IGNORE INTO entity_appearances (id, entity_id, scene_id, kind, updated_at)
+                 SELECT a.id, a.character_id, a.scene_id, 'mention', a.updated_at
+                 FROM character_appearances a
+                 JOIN universe_entries e ON e.id = a.character_id
+                 JOIN manuscript_nodes n ON n.id = a.scene_id;",
+                [],
+            )?;
+        copiadas = copiadas || cambios > 0;
+    }
+
+    if table_exists(conn, "location_appearances") {
+        let cambios = conn
+            .execute(
+                "INSERT OR IGNORE INTO entity_appearances (id, entity_id, scene_id, kind, updated_at)
+                 SELECT a.id, a.location_id, a.scene_id, 'mention', a.updated_at
+                 FROM location_appearances a
+                 JOIN universe_entries e ON e.id = a.location_id
+                 JOIN manuscript_nodes n ON n.id = a.scene_id;",
+                [],
+            )?;
+        copiadas = copiadas || cambios > 0;
+    }
+
+    if table_exists(conn, "scene_plotlines") {
+        let cambios = conn
+            .execute(
+                "INSERT OR IGNORE INTO entity_appearances (id, entity_id, scene_id, kind, updated_at)
+                 SELECT a.plotline_id || '|' || a.scene_id, a.plotline_id, a.scene_id, 'manual', a.updated_at
+                 FROM scene_plotlines a
+                 JOIN universe_entries e ON e.id = a.plotline_id
+                 JOIN manuscript_nodes n ON n.id = a.scene_id;",
+                [],
+            )?;
+        copiadas = copiadas || cambios > 0;
+    }
+
+    // Las tablas antiguas ya no las usa nadie.
+    for tabla in [
+        "character_appearances",
+        "location_appearances",
+        "scene_plotlines",
+    ] {
+        conn.execute(&format!("DROP TABLE IF EXISTS {};", tabla), [])?;
+    }
+
+    Ok(copiadas)
+}
+
+/// Convierte las columnas de los bloques en un orden global y un ancho.
+///
+/// Antes de la version 6 los bloques de una entrada se repartian en columnas:
+/// cada bloque tenia su `column_index` y su `block_order` dentro de la
+/// columna. Ahora la entrada tiene una sola lista: `block_order` es el orden
+/// global y `width` el ancho que ocupa el bloque ('full', 'half' o 'third').
+///
+/// El orden se conserva: los bloques se intercalan por filas, que es como se
+/// leian antes, y el ancho sale del diseno que tenia la entrada: una columna
+/// (todo el ancho), dos columnas (la mitad) o tres (un tercio).
+pub fn migrate_block_widths(conn: &Connection) -> Result<()> {
+    // El ancho del bloque.
+    if !has_column(conn, "universe_blocks", "width") {
+        conn.execute(
+            "ALTER TABLE universe_blocks ADD COLUMN width TEXT NOT NULL DEFAULT 'full';",
+            [],
+        )?;
+    }
+
+    let con_columnas = has_column(conn, "universe_blocks", "column_index");
+    let con_diseno = has_column(conn, "universe_entries", "layout");
+
+    // El diseno de cada entrada: decide el ancho de sus bloques.
+    let disenos: std::collections::HashMap<String, String> = if con_diseno {
+        let mut stmt = conn
+            .prepare("SELECT id, COALESCE(layout, '1-col') FROM universe_entries;")?;
+        let pares: Vec<(String, String)> = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .filter_map(|r| r.ok())
+            .collect();
+        pares.into_iter().collect()
+    } else {
+        std::collections::HashMap::new()
+    };
+
+    let mut stmt = conn.prepare("SELECT id FROM universe_entries;")?;
+    let entradas: Vec<String> = stmt
+        .query_map([], |row| row.get(0))?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    for entry_id in entradas {
+        let ancho = match disenos.get(&entry_id).map(|d| d.as_str()) {
+            Some("2-col") => "half",
+            Some("3-col") => "third",
+            _ => "full",
+        };
+
+        // Los bloques de la entrada, con su columna y su orden.
+        let bloques: Vec<(String, i32)> = if con_columnas {
+            let mut stmt = conn.prepare(
+                "SELECT id, column_index FROM universe_blocks WHERE entry_id = ?1 ORDER BY block_order ASC, column_index ASC;",
+            )?;
+            let filas: Vec<(String, i32)> = stmt
+                .query_map([&entry_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .filter_map(|r| r.ok())
+                .collect();
+            filas
+        } else {
+            let mut stmt = conn.prepare(
+                "SELECT id, 0 FROM universe_blocks WHERE entry_id = ?1 ORDER BY block_order ASC;",
+            )?;
+            let filas: Vec<(String, i32)> = stmt
+                .query_map([&entry_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .filter_map(|r| r.ok())
+                .collect();
+            filas
+        };
+
+        if bloques.is_empty() {
+            continue;
+        }
+
+        // Se agrupan por columna y se intercalan por filas: asi cada bloque
+        // sigue donde estaba y la lista nueva mantiene el orden de lectura.
+        let mut columnas: Vec<(i32, Vec<String>)> = Vec::new();
+        for (id, columna) in bloques {
+            match columnas.iter_mut().find(|(c, _)| *c == columna) {
+                Some((_, ids)) => ids.push(id),
+                None => columnas.push((columna, vec![id])),
+            }
+        }
+
+        let filas = columnas.iter().map(|(_, ids)| ids.len()).max().unwrap_or(0);
+        let mut orden: Vec<String> = Vec::with_capacity(filas * columnas.len());
+        for fila in 0..filas {
+            for (_, ids) in &columnas {
+                if let Some(id) = ids.get(fila) {
+                    orden.push(id.clone());
+                }
+            }
+        }
+
+        for (posicion, id) in orden.iter().enumerate() {
+            conn.execute(
+                "UPDATE universe_blocks SET block_order = ?1, width = ?2 WHERE id = ?3;",
+                (posicion as i32, ancho, id),
+            )?;
+        }
+    }
+
+    // Las columnas ya no existen: se borran.
+    if con_columnas {
+        conn.execute("ALTER TABLE universe_blocks DROP COLUMN column_index;", [])?;
+    }
+    if con_diseno {
+        conn.execute("ALTER TABLE universe_entries DROP COLUMN layout;", [])?;
+    }
+
+    Ok(())
+}
+
+/// Inserta un bloque en una entrada.
+///
+/// La columna `column_index` desaparece en la version 6, pero los proyectos
+/// antiguos la todavia tienen: se comprueba antes de escribir.
+fn insert_block(
+    conn: &Connection,
+    id: &str,
+    entry_id: &str,
+    content: &str,
+    now: &str,
+) -> Result<()> {
+    if has_column(conn, "universe_blocks", "column_index") {
+        conn.execute(
+            "INSERT INTO universe_blocks (id, entry_id, column_index, block_order, block_type, content, created_at, updated_at)
+             VALUES (?1, ?2, 0, 0, 'rich-text', ?3, ?4, ?5);",
+            (id, entry_id, content, now, now),
+        )?;
+    } else {
+        conn.execute(
+            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, created_at, updated_at)
+             VALUES (?1, ?2, 0, 'rich-text', ?3, ?4, ?5);",
+            (id, entry_id, content, now, now),
+        )?;
+    }
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Un proyecto con el esquema viejo: las apariciones en tres tablas.
+    fn proyecto_viejo() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::database::create_schema(&conn).unwrap();
+        crate::database::seed_entry_types(&conn).unwrap();
+        crate::database::seed_categories(&conn).unwrap();
+        crate::database::migrate_plotline_entries(&conn).unwrap();
+
+        conn.execute(
+            "CREATE TABLE character_appearances (
+                id TEXT PRIMARY KEY,
+                character_id TEXT NOT NULL,
+                scene_id TEXT NOT NULL,
+                chapter_id TEXT NOT NULL,
+                part_id TEXT,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "CREATE TABLE location_appearances (
+                id TEXT PRIMARY KEY,
+                location_id TEXT NOT NULL,
+                scene_id TEXT NOT NULL,
+                chapter_id TEXT NOT NULL,
+                part_id TEXT,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "CREATE TABLE scene_plotlines (
+                scene_id TEXT NOT NULL,
+                plotline_id TEXT NOT NULL,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (scene_id, plotline_id)
+            );",
+            [],
+        )
+        .unwrap();
+
+        conn.execute(
+            "INSERT INTO universe_entries (id, category_id, entry_type, name) VALUES
+                ('serena', 'cat-characters', 'character', 'Serena'),
+                ('ciudad', 'cat-locations', 'location', 'La Ciudad'),
+                ('trama', 'cat-plotlines', 'plotline', 'La busqueda');",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES
+                ('cap-1', NULL, 'Capitulo I', 'chapter', 1),
+                ('esc-1', 'cap-1', 'La llegada', 'scene', 1);",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO character_appearances (id, character_id, scene_id, chapter_id)
+             VALUES ('ap1', 'serena', 'esc-1', 'cap-1');",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO location_appearances (id, location_id, scene_id, chapter_id)
+             VALUES ('la1', 'ciudad', 'esc-1', 'cap-1');",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO scene_plotlines (scene_id, plotline_id) VALUES ('esc-1', 'trama');",
+            [],
+        )
+        .unwrap();
+
+        conn
+    }
+
+    #[test]
+    fn las_apariciones_viejas_se_mueven_a_la_tabla_nueva() {
+        let conn = proyecto_viejo();
+
+        let copiadas = migrate_entity_appearances(&conn).unwrap();
+        assert!(copiadas, "la migracion tiene que avisar de que copio datos");
+
+        let tipos: Vec<(String, String)> = {
+            let mut stmt = conn
+                .prepare("SELECT entity_id, kind FROM entity_appearances ORDER BY entity_id;")
+                .unwrap();
+            stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+                .unwrap()
+                .filter_map(|r| r.ok())
+                .collect()
+        };
+
+        assert_eq!(
+            tipos,
+            vec![
+                ("ciudad".to_string(), "mention".to_string()),
+                ("serena".to_string(), "mention".to_string()),
+                ("trama".to_string(), "manual".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn las_tablas_viejas_desaparecen() {
+        let conn = proyecto_viejo();
+        migrate_entity_appearances(&conn).unwrap();
+
+        for tabla in [
+            "character_appearances",
+            "location_appearances",
+            "scene_plotlines",
+        ] {
+            let existe: i32 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1;",
+                    [tabla],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(existe, 0, "la tabla {} sigue existiendo", tabla);
+        }
+    }
+
+    #[test]
+    fn la_migracion_es_idempotente() {
+        let conn = proyecto_viejo();
+
+        assert!(migrate_entity_appearances(&conn).unwrap());
+        // La segunda vez ya no hay nada que copiar.
+        assert!(!migrate_entity_appearances(&conn).unwrap());
+
+        let total: i32 = conn
+            .query_row("SELECT COUNT(*) FROM entity_appearances;", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(total, 3);
+    }
+
+    #[test]
+    fn las_lineas_narrativas_no_se_buscan_en_el_texto() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::database::create_schema(&conn).unwrap();
+        conn.execute(
+            "INSERT INTO universe_entry_types (id, name_es, name_en, icon, color, detect_mentions)
+             VALUES ('plotline', 'Linea narrativa', 'Plotline', 'git-branch', '#22d3ee', 1);",
+            [],
+        )
+        .unwrap();
+
+        migrate_entity_appearances(&conn).unwrap();
+
+        let detecta: i32 = conn
+            .query_row(
+                "SELECT detect_mentions FROM universe_entry_types WHERE id = 'plotline';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(detecta, 0);
+    }
 
     #[test]
     fn la_migracion_anade_el_tipo_de_linea_narrativa_sin_duplicar() {
@@ -311,7 +696,8 @@ mod tests {
                 name_es TEXT NOT NULL,
                 name_en TEXT NOT NULL,
                 icon TEXT NOT NULL,
-                color TEXT NOT NULL
+                color TEXT NOT NULL,
+                detect_mentions INTEGER NOT NULL DEFAULT 1
             );",
             [],
         )
@@ -352,4 +738,187 @@ mod tests {
         assert_eq!(tipos, 1);
         assert_eq!(categorias, 1);
     }
+
+    /// Un proyecto con el esquema de las columnas: la entrada tiene su diseno
+    /// y los bloques su columna.
+    fn proyecto_con_columnas() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::database::create_schema(&conn).unwrap();
+        crate::database::seed_entry_types(&conn).unwrap();
+        crate::database::seed_categories(&conn).unwrap();
+
+        // La tabla de bloques, como estaba antes.
+        conn.execute("DROP TABLE universe_blocks;", []).unwrap();
+        conn.execute(
+            "CREATE TABLE universe_blocks (
+                id TEXT PRIMARY KEY,
+                entry_id TEXT NOT NULL,
+                column_index INTEGER NOT NULL,
+                block_order INTEGER NOT NULL,
+                block_type TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (entry_id) REFERENCES universe_entries(id) ON DELETE CASCADE
+            );",
+            [],
+        )
+        .unwrap();
+
+        // Y el diseno de la entrada.
+        conn.execute(
+            "ALTER TABLE universe_entries ADD COLUMN layout TEXT DEFAULT '1-col';",
+            [],
+        )
+        .unwrap();
+
+        conn
+    }
+
+    /// Los ids de los bloques de la entrada, en el orden en que quedan.
+    fn orden_de_bloques(conn: &Connection, entry_id: &str) -> Vec<String> {
+        let mut stmt = conn
+            .prepare(
+                "SELECT id FROM universe_blocks WHERE entry_id = ?1 ORDER BY block_order ASC;",
+            )
+            .unwrap();
+        let ids: Vec<String> = stmt
+            .query_map([entry_id], |row| row.get(0))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect();
+        ids
+    }
+
+    #[test]
+    fn los_bloques_pasan_a_un_orden_global() {
+        let conn = proyecto_con_columnas();
+        conn.execute(
+            "INSERT INTO universe_entries (id, category_id, entry_type, name, layout) VALUES
+                ('e1', 'cat-characters', 'character', 'Serena', '2-col');",
+            [],
+        )
+        .unwrap();
+        // Dos columnas: la primera con dos bloques y la segunda con uno.
+        conn.execute(
+            "INSERT INTO universe_blocks (id, entry_id, column_index, block_order, block_type, content) VALUES
+                ('a0', 'e1', 0, 0, 'rich-text', '{}'),
+                ('a1', 'e1', 0, 1, 'rich-text', '{}'),
+                ('b0', 'e1', 1, 0, 'rich-text', '{}');",
+            [],
+        )
+        .unwrap();
+
+        migrate_block_widths(&conn).unwrap();
+
+        // El orden es por filas, como se leia antes: las columnas se alternan.
+        assert_eq!(
+            orden_de_bloques(&conn, "e1"),
+            vec!["a0".to_string(), "b0".to_string(), "a1".to_string()]
+        );
+    }
+
+    #[test]
+    fn el_ancho_sale_del_diseno_de_la_entrada() {
+        let conn = proyecto_con_columnas();
+        conn.execute(
+            "INSERT INTO universe_entries (id, category_id, entry_type, name, layout) VALUES
+                ('e1', 'cat-characters', 'character', 'Serena', '2-col'),
+                ('e2', 'cat-locations', 'location', 'La Ciudad', '1-col'),
+                ('e3', 'cat-items', 'item', 'La Espada', '3-col');",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_blocks (id, entry_id, column_index, block_order, block_type, content) VALUES
+                ('a0', 'e1', 0, 0, 'rich-text', '{}'),
+                ('b0', 'e2', 0, 0, 'rich-text', '{}'),
+                ('c0', 'e3', 0, 0, 'rich-text', '{}');",
+            [],
+        )
+        .unwrap();
+
+        migrate_block_widths(&conn).unwrap();
+
+        let ancho: String = conn
+            .query_row(
+                "SELECT width FROM universe_blocks WHERE id = 'a0';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(ancho, "half");
+
+        let ancho: String = conn
+            .query_row(
+                "SELECT width FROM universe_blocks WHERE id = 'b0';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(ancho, "full");
+
+        let ancho: String = conn
+            .query_row(
+                "SELECT width FROM universe_blocks WHERE id = 'c0';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(ancho, "third");
+    }
+
+    #[test]
+    fn las_columnas_desaparecen() {
+        let conn = proyecto_con_columnas();
+        conn.execute(
+            "INSERT INTO universe_entries (id, category_id, entry_type, name, layout) VALUES
+                ('e1', 'cat-characters', 'character', 'Serena', '2-col');",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_blocks (id, entry_id, column_index, block_order, block_type, content) VALUES
+                ('a0', 'e1', 0, 0, 'rich-text', '{}');",
+            [],
+        )
+        .unwrap();
+
+        migrate_block_widths(&conn).unwrap();
+
+        assert!(!has_column(&conn, "universe_blocks", "column_index"));
+        assert!(!has_column(&conn, "universe_entries", "layout"));
+        assert!(has_column(&conn, "universe_blocks", "width"));
+    }
+
+    #[test]
+    fn la_migracion_de_bloques_es_idempotente() {
+        let conn = proyecto_con_columnas();
+        conn.execute(
+            "INSERT INTO universe_entries (id, category_id, entry_type, name, layout) VALUES
+                ('e1', 'cat-characters', 'character', 'Serena', '2-col');",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_blocks (id, entry_id, column_index, block_order, block_type, content) VALUES
+                ('a0', 'e1', 0, 0, 'rich-text', '{}'),
+                ('b0', 'e1', 1, 0, 'rich-text', '{}');",
+            [],
+        )
+        .unwrap();
+
+        migrate_block_widths(&conn).unwrap();
+        migrate_block_widths(&conn).unwrap();
+
+        assert_eq!(
+            orden_de_bloques(&conn, "e1"),
+            vec!["a0".to_string(), "b0".to_string()]
+        );
+        let total: i32 = conn
+            .query_row("SELECT COUNT(*) FROM universe_blocks;", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(total, 2);
+    }
+
 }

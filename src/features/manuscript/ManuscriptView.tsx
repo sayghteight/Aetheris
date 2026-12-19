@@ -51,7 +51,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
     });
   }, [setSelectedUniverse, openTab]);
   const { t } = useI18n();
-  const { nodes, fetchNodes, createNode, updateNode, updateStatus, deleteNode, mergeScenes, splitSceneAtCursor, undo } = useManuscriptStore();
+  const { nodes, fetchNodes, createNode, updateNode, deleteNode, mergeScenes, splitSceneAtCursor, undo } = useManuscriptStore();
   const { appearances, load: loadAppearances } = useLoreStore();
   const { activeSceneId, setActiveSceneId, selectedNodeId, setSelectedNodeId } = useNavigationStore();
   const {

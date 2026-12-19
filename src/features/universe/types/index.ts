@@ -12,7 +12,25 @@ export type EntryType =
   | 'plotline'
   | 'other';
 
-export type LayoutType = '1-col' | '2-col' | '3-col';
+/**
+ * Ancho que ocupa un bloque dentro de la ficha.
+ *
+ * Los bloques de una entrada forman una sola lista: cada uno ocupa el ancho
+ * que se le elija y la lista se reparte en filas.
+ */
+export type BlockWidth = 'full' | 'half' | 'third';
+
+/**
+ * El ancho de cada bloque, en CSS.
+ *
+ * Se descuenta la separacion entre bloques para que dos mitades o tres
+ * terceros llenen la fila entera.
+ */
+export const BLOCK_WIDTH: Record<BlockWidth, string> = {
+  full: '100%',
+  half: 'calc(50% - 0.375rem)',
+  third: 'calc(33.3333% - 0.5rem)',
+};
 
 export type BlockType =
   | 'rich-text'
@@ -60,10 +78,10 @@ export interface UniverseEntry {
   briefDescription?: string;
   icon?: string;
   coverImageId?: string;
-  layout: LayoutType;
-  columnWidths?: [number, number] | [number, number, number]; // percentages
   isFeatured: boolean;
   tags: string[];
+  /** Otras formas de escribir el nombre: apodos, titulos, otras lenguas. */
+  aliases: string[];
   metadata: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -185,10 +203,12 @@ export type BlockContent =
 export interface UniverseBlock {
   id: string;
   entryId: string;
-  columnIndex: 0 | 1 | 2;
+  /** Orden del bloque dentro de la entrada. */
   blockOrder: number;
   blockType: BlockType;
   content: BlockContent;
+  /** Ancho que ocupa el bloque. */
+  width: BlockWidth;
   createdAt: string;
   updatedAt: string;
 }
@@ -229,6 +249,8 @@ export interface EntryWizardData {
   icon?: string;
   coverImageId?: string;
   categoryId: string;
+  /** Otras formas de escribir el nombre. */
+  aliases?: string[];
 }
 
 export interface BlockEditorState {
@@ -252,7 +274,7 @@ export interface UniverseViewState {
 export function createDefaultBlock(
   entryId: string,
   blockType: BlockType,
-  columnIndex: 0 | 1 | 2,
+  width: BlockWidth,
   order: number
 ): UniverseBlock {
   const now = new Date().toISOString();
@@ -299,10 +321,10 @@ export function createDefaultBlock(
   return {
     id: crypto.randomUUID(),
     entryId,
-    columnIndex,
     blockOrder: order,
     blockType,
     content,
+    width,
     createdAt: now,
     updatedAt: now,
   };

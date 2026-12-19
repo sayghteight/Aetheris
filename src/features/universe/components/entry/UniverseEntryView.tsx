@@ -28,8 +28,8 @@ import { useUniverseStore } from '../../store/universeStore';
 import { useManuscriptStore } from '../../../../store/manuscriptStore';
 import { useI18n } from '../../../../i18n';
 import { BlockEditor } from '../editor/BlockEditor';
-import type { UniverseEntry, LayoutType, EntryType, UniverseBlock, ArcBeat } from '../../types';
-import { getEntryTypeColor } from '../../types';
+import type { UniverseEntry, EntryType, UniverseBlock, ArcBeat } from '../../types';
+import { getEntryTypeColor, BLOCK_WIDTH } from '../../types';
 import { sanitizeHtml } from '../../../../utils/sanitize';
 
 interface ProjectAsset {
@@ -66,6 +66,8 @@ interface EntryHeaderProps {
   isEditing: boolean;
   editedBriefDescription: string;
   onBriefDescriptionChange: (value: string) => void;
+  editedAliases: string;
+  onAliasesChange: (value: string) => void;
 }
 
 const EntryHeader: React.FC<EntryHeaderProps> = ({
@@ -77,6 +79,8 @@ const EntryHeader: React.FC<EntryHeaderProps> = ({
   isEditing,
   editedBriefDescription,
   onBriefDescriptionChange,
+  editedAliases,
+  onAliasesChange,
 }) => {
   const { t } = useI18n();
   const Icon = typeIcons[entry.entryType] || FileText;
@@ -178,6 +182,42 @@ const EntryHeader: React.FC<EntryHeaderProps> = ({
         />
       ) : null}
 
+      {/* Alias: otras formas de escribir el nombre */}
+      {isEditing ? (
+        <div className="mt-4">
+          <label className="block text-xs text-slate-400 mb-2">
+            {t('universe.wizard.aliases')}
+          </label>
+          <input
+            type="text"
+            value={editedAliases}
+            onChange={(e) => onAliasesChange(e.target.value)}
+            placeholder={t('universe.wizard.aliasesPlaceholder')}
+            className="w-full rounded-lg border border-slate-700/50 bg-slate-800/50 px-3 py-2 text-sm text-slate-300 placeholder-slate-600 outline-none transition focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30"
+          />
+          <p className="mt-1.5 text-xs text-slate-500">
+            {t('universe.wizard.aliasesHint')}
+          </p>
+        </div>
+      ) : (
+        entry.aliases &&
+        entry.aliases.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-slate-500">
+              {t('universe.wizard.aliases')}
+            </span>
+            {entry.aliases.map((alias) => (
+              <span
+                key={alias}
+                className="rounded bg-slate-800/60 px-2 py-0.5 text-xs text-slate-400"
+              >
+                {alias}
+              </span>
+            ))}
+          </div>
+        )
+      )}
+
       {/* Tags */}
       {entry.tags && entry.tags.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -221,15 +261,13 @@ export const UniverseEntryView: React.FC<UniverseEntryViewProps> = ({
   const entryBlocks = blocks.get(entryId) || [];
 
   const [isEditing, setIsEditing] = React.useState(false);
-  const [layout, setLayout] = React.useState<LayoutType>('1-col');
-  const [columnWidths, setColumnWidths] = React.useState<[number, number] | [number, number, number] | undefined>(undefined);
   const [editedBriefDescription, setEditedBriefDescription] = React.useState('');
+  const [editedAliases, setEditedAliases] = React.useState('');
 
   React.useEffect(() => {
     if (entry) {
-      setLayout(entry.layout);
-      setColumnWidths(entry.columnWidths);
       setEditedBriefDescription(entry.briefDescription || '');
+      setEditedAliases((entry.aliases || []).join(', '));
     }
   }, [entry?.id]);
 
@@ -272,9 +310,11 @@ export const UniverseEntryView: React.FC<UniverseEntryViewProps> = ({
     await updateEntry(
       {
         ...entry,
-        layout,
-        columnWidths,
         briefDescription: editedBriefDescription,
+        aliases: editedAliases
+          .split(',')
+          .map((alias) => alias.trim())
+          .filter(Boolean),
         updatedAt: new Date().toISOString(),
       },
       updatedBlocks
@@ -302,6 +342,8 @@ export const UniverseEntryView: React.FC<UniverseEntryViewProps> = ({
         isEditing={isEditing}
         editedBriefDescription={editedBriefDescription}
         onBriefDescriptionChange={setEditedBriefDescription}
+        editedAliases={editedAliases}
+        onAliasesChange={setEditedAliases}
       />
 
       {/* Character Status Selector */}
@@ -346,57 +388,24 @@ export const UniverseEntryView: React.FC<UniverseEntryViewProps> = ({
       {/* Block Editor / Viewer */}
       <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-950">
         {isEditing ? (
-          <BlockEditor
-            entryId={entryId}
-            layout={layout}
-            columnWidths={columnWidths}
-            onLayoutChange={(newLayout) => {
-              setLayout(newLayout);
-              // Reset columnWidths to match the new layout
-              if (newLayout === '1-col') {
-                setColumnWidths(undefined);
-              } else if (newLayout === '2-col') {
-                setColumnWidths([10, 10]);
-              }
-              // For 3-col, columnWidths will be kept or use the stored value
-            }}
-            onColumnWidthsChange={(widths) => {
-              setColumnWidths(widths ?? undefined);
-            }}
-            isEditing={true}
-          />
+          <BlockEditor entryId={entryId} isEditing={true} />
         ) : (
           <div className="mx-auto w-full max-w-6xl px-4 py-6">
             {/* Read Mode: Render blocks */}
-            <div
-              className={
-                layout === '1-col'
-                  ? ''
-                  : layout === '2-col'
-                  ? 'grid grid-cols-2 gap-6'
-                  : 'grid grid-cols-3 gap-6'
-              }
-              style={
-                layout !== '1-col' && columnWidths
-                  ? { gridTemplateColumns: columnWidths.map(w => `${w}%`).join(' ') }
-                  : undefined
-              }
-            >
-              {[0, 1, 2].map((colIdx) => {
-                const colBlocks = entryBlocks
-                  .filter((b) => b.columnIndex === colIdx)
-                  .sort((a, b) => a.blockOrder - b.blockOrder);
-
-                if (colBlocks.length === 0 && layout !== '1-col') return null;
-
-                return (
-                  <div key={colIdx} className={layout === '1-col' ? '' : ''}>
-                    {colBlocks.map((block) => (
-                      <ReadModeBlock key={block.id} block={block} />
-                    ))}
+            <div className="flex flex-wrap items-start gap-3">
+              {[...entryBlocks]
+                .sort((a, b) => a.blockOrder - b.blockOrder)
+                .map((block) => (
+                  <div
+                    key={block.id}
+                    style={{
+                      flexBasis: BLOCK_WIDTH[block.width],
+                      maxWidth: BLOCK_WIDTH[block.width],
+                    }}
+                  >
+                    <ReadModeBlock block={block} />
                   </div>
-                );
-              })}
+                ))}
             </div>
 
             {/* Related Entries */}

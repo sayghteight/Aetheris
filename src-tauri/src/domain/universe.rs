@@ -44,6 +44,12 @@ pub struct WikiEntryType {
     pub name_en: String,
     pub icon: String,
     pub color: String,
+    /// Si se busca este tipo de entidad en el texto de las escenas.
+    ///
+    /// Las lineas narrativas no se buscan: a que trama pertenece una escena
+    /// lo decide la autora, no lo que se nombra en ella.
+    #[serde(default)]
+    pub detect_mentions: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -56,10 +62,15 @@ pub struct WikiEntry {
     pub brief_description: Option<String>,
     pub icon: Option<String>,
     pub cover_image_id: Option<String>,
-    pub layout: String,
     pub is_featured: bool,
     pub tags: Vec<String>,
     pub metadata: serde_json::Value,
+    /// Otras formas de escribir el nombre: apodos, titulos, otras lenguas.
+    ///
+    /// Se buscan en el texto junto al nombre, para que la entidad aparezca
+    /// en la escena en la que se la nombra de otra manera.
+    #[serde(default)]
+    pub aliases: Vec<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -69,10 +80,12 @@ pub struct WikiEntry {
 pub struct WikiBlock {
     pub id: String,
     pub entry_id: String,
-    pub column_index: i32,
+    /// Orden del bloque dentro de la entrada.
     pub block_order: i32,
     pub block_type: String,
     pub content: serde_json::Value,
+    /// Ancho que ocupa el bloque: 'full', 'half' o 'third'.
+    pub width: String,
     pub created_at: String,
     pub updated_at: String,
 }

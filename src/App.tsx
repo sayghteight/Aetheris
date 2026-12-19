@@ -9,6 +9,7 @@ import { useWorkspaceStore } from './store/workspaceStore';
 import { useTabStore } from './store/tabStore';
 import { useI18n } from './i18n';
 import { ProjectSetup } from './features/project/ProjectSetup';
+import { ProjectMigrationDialog } from './features/project/ProjectMigrationDialog';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { TabBar } from './components/tab-bar';
 import { TabContent } from './components/tab-bar/TabContent';
@@ -149,6 +150,8 @@ const App: React.FC = () => {
         <CloseGuard />
         {/* Mientras no se acepte la licencia, este dialogo bloquea la aplicacion. */}
         <EulaDialog />
+        {/* Aviso de migracion: aparece en la biblioteca, antes de abrir la novela. */}
+        <ProjectMigrationDialog />
       </>
     );
   }
@@ -187,6 +190,9 @@ const App: React.FC = () => {
 
       {/* Mientras no se acepte la licencia, este dialogo bloquea la aplicacion. */}
       <EulaDialog />
+
+      {/* Puede quedar una migracion pendiente si se pide abrir otra novela. */}
+      <ProjectMigrationDialog />
     </div>
   );
 };

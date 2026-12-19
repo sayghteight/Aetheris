@@ -12,11 +12,18 @@ mod seed;
 use rusqlite::{Connection, Result};
 
 pub use migrations::{
-    migrate_legacy_universe_if_needed, migrate_manuscript_nodes, migrate_plotline_entries,
-    migrate_project_settings,
+    migrate_block_widths, migrate_entity_appearances, migrate_legacy_universe_if_needed,
+    migrate_manuscript_nodes, migrate_plotline_entries, migrate_project_settings,
 };
 pub use schema::create_schema;
 pub use seed::{seed_categories, seed_entry_types};
+
+/// La version del esquema de la base de datos de un proyecto.
+///
+/// Cuando cambia, hay que subirla y avisar al usuario de lo que va a cambiar
+/// antes de abrir su novela: el modal de migracion lee esta version para saber
+/// si el proyecto necesita algo.
+pub const USER_VERSION: i32 = 6;
 
 /// Prepara la base de datos de un recien creado proyecto.
 ///
@@ -40,6 +47,11 @@ pub fn initialize_database(conn: &Connection) -> Result<()> {
 
     migrate_manuscript_nodes(conn)?;
 
+    // Las apariciones de las entidades pasan a una sola tabla. Va antes de la
+    // siembra para que los tipos de entrada lleguen con la columna que decide
+    // si se buscan en el texto de las escenas.
+    let migraron_apariciones = migrate_entity_appearances(conn)?;
+
     seed_entry_types(conn)?;
     seed_categories(conn)?;
 
@@ -60,8 +72,22 @@ pub fn initialize_database(conn: &Connection) -> Result<()> {
         }
     }
 
-    conn.execute("PRAGMA user_version = 4;", [])?;
+    // ─── Migration: user_version 5 → 6 ────────────────────────────────────────
+    // Los bloques dejan de repartirse en columnas: cada uno tiene su orden
+    // global y su ancho. Va despues de la migracion del universo antiguo,
+    // que tambien escribe bloques.
+    migrate_block_widths(conn)?;
 
+    // Un proyecto viejo tiene las apariciones calculadas con las reglas
+    // antiguas, que no coincidian con las del Lore Master. Se recalculan con
+    // las nuevas para que el corkboard y el Lore Master cuenten lo mismo.
+    if migraron_apariciones {
+        if let Err(e) = crate::mentions::rebuild_appearances_in_conn(conn) {
+            eprintln!("Warning: no se pudieron recalcular las apariciones: {}", e);
+        }
+    }
+
+    conn.execute(&format!("PRAGMA user_version = {};", USER_VERSION), [])?;
     Ok(())
 }
 
@@ -93,9 +119,7 @@ mod tests {
             "universe_entries",
             "universe_blocks",
             "universe_relations",
-            "character_appearances",
-            "location_appearances",
-            "scene_plotlines",
+            "entity_appearances",
             "tags",
             "node_tags",
             "custom_calendars",
@@ -131,7 +155,7 @@ mod tests {
         let version: i32 = conn
             .query_row("PRAGMA user_version;", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 4);
+        assert_eq!(version, 6);
     }
 
     #[test]
@@ -216,4 +240,106 @@ mod tests {
         );
         assert_eq!(columnas, 3);
     }
+
+    #[test]
+    fn al_migrar_no_se_pierde_el_texto_de_las_escenas() {
+        let conn = Connection::open_in_memory().unwrap();
+        create_schema(&conn).unwrap();
+
+        // Se simula una tabla de nodos antigua: sin las columnas de metadatos.
+        conn.execute("DROP TABLE manuscript_nodes;", []).unwrap();
+        conn.execute(
+            "CREATE TABLE manuscript_nodes (
+                id TEXT PRIMARY KEY,
+                parent_id TEXT,
+                title TEXT NOT NULL,
+                type TEXT NOT NULL,
+                sort_order INTEGER NOT NULL,
+                status TEXT DEFAULT 'draft',
+                color TEXT,
+                tags TEXT,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO manuscript_nodes (id, title, type, sort_order) VALUES ('esc-1', 'La llegada', 'scene', 1);",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO scene_contents (node_id, content, plain_text) VALUES ('esc-1', '<p>El viento.</p>', 'El viento.');",
+            [],
+        )
+        .unwrap();
+
+        initialize_database(&conn).unwrap();
+
+        // El texto sigue ahi: la tabla de nodos no se recrea.
+        let texto: String = conn
+            .query_row(
+                "SELECT plain_text FROM scene_contents WHERE node_id = 'esc-1';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(texto, "El viento.");
+
+        // Y las columnas de metadatos estan.
+        let columnas = contar(
+            &conn,
+            "SELECT COUNT(*) FROM pragma_table_info('manuscript_nodes') WHERE name IN ('synopsis', 'writing_goals', 'author_notes');",
+        );
+        assert_eq!(columnas, 3);
+    }
+
+
+    #[test]
+    fn el_universo_antiguo_se_convierte_en_entradas() {
+        // Un proyecto de la version 2: el universo entero en un JSON.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute(
+            "CREATE TABLE universe_state (id TEXT PRIMARY KEY, data TEXT);",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_state (id, data) VALUES ('default', ?1);",
+            [r#"[{"id":"cat-1","name":"Personajes","description":"","entries":[{"id":"e1","name":"Serena","type":"entry","content":"<p>La capitana.</p>"}]}]"#],
+        )
+        .unwrap();
+        conn.execute("PRAGMA user_version = 2;", []).unwrap();
+
+        initialize_database(&conn).unwrap();
+
+        let nombre: String = conn
+            .query_row(
+                "SELECT name FROM universe_entries WHERE id = 'e1';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(nombre, "Serena");
+
+        let bloques: i32 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM universe_blocks WHERE entry_id = 'e1';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(bloques, 1);
+
+        let ancho: String = conn
+            .query_row(
+                "SELECT width FROM universe_blocks WHERE entry_id = 'e1';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(ancho, "full");
+    }
+
 }

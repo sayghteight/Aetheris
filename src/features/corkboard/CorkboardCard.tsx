@@ -1,6 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CorkboardCard as Card,
+  CorkboardEntity,
+  CorkboardEntityType,
   STATUS_COLORS,
   STATUS_ORDER,
   useCorkboardStore,
@@ -14,18 +16,45 @@ import { Popover } from './Popover';
 import { TagDialog } from './TagDialog';
 import {
   AlertTriangle,
+  Calendar,
   Check,
+  Crown,
   FileText,
+  Gem,
   GitBranch,
   GripVertical,
   Info,
+  Lightbulb,
   MapPin,
+  PawPrint,
+  ScrollText,
   StickyNote,
   User,
+  Users,
 } from 'lucide-react';
 
 /** Milisegundos que se espera antes de guardar la sinopsis. */
 const AUTOSAVE_DELAY = 600;
+
+/** Icono de cada tipo de entidad, para los chips de la tarjeta. */
+const TYPE_ICONS: Record<
+  string,
+  React.ComponentType<{ className?: string; color?: string; style?: React.CSSProperties }>
+> = {
+  character: User,
+  location: MapPin,
+  kingdom: Crown,
+  faction: Users,
+  creature: PawPrint,
+  item: Gem,
+  event: Calendar,
+  concept: Lightbulb,
+  plotline: GitBranch,
+  other: FileText,
+};
+
+/** Cuantas entidades se muestran en la tarjeta antes de resumir el resto. */
+const MAX_CHIPS = 4;
 
 interface CorkboardCardProps {
   card: Card;
@@ -40,8 +69,8 @@ interface CorkboardCardProps {
  * edita la vista del manuscrito, no una copia.
  */
 export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggable = false }) => {
-  const { t } = useI18n();
-  const { updateSynopsis, updateStatus, setCardTags, setCardPlotlines, data } = useCorkboardStore();
+  const { t, language } = useI18n();
+  const { updateSynopsis, updateStatus, setCardTags, setSceneEntity, data } = useCorkboardStore();
   const setActiveSceneId = useNavigationStore((s) => s.setActiveSceneId);
   const openTab = useTabStore((s) => s.openTab);
 
@@ -90,13 +119,31 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
     void setCardTags(card.id, next);
   };
 
-  const togglePlotline = (plotlineId: string) => {
-    const ids = card.plotlines.map((plotline) => plotline.id);
-    const next = ids.includes(plotlineId)
-      ? ids.filter((id) => id !== plotlineId)
-      : [...ids, plotlineId];
-    void setCardPlotlines(card.id, next);
+  const toggleEntity = (entityId: string) => {
+    const presente = card.entities.some((e) => e.id === entityId);
+    void setSceneEntity(card.id, entityId, !presente);
   };
+
+  /** Las entidades del universo agrupadas por tipo, para el menu. */
+  const entidadesPorTipo = useMemo(() => {
+    const catalogo = data?.entities ?? [];
+    const porTipo = new Map<string, CorkboardEntity[]>();
+    for (const entidad of catalogo) {
+      const lista = porTipo.get(entidad.entry_type) ?? [];
+      lista.push(entidad);
+      porTipo.set(entidad.entry_type, lista);
+    }
+
+    return (data?.entity_types ?? [])
+      .filter((tipo: CorkboardEntityType) => porTipo.has(tipo.id))
+      .map((tipo: CorkboardEntityType) => ({
+        tipo,
+        entidades: porTipo.get(tipo.id) ?? [],
+      }));
+  }, [data]);
+
+  const nombreDelTipo = (tipo: CorkboardEntityType) =>
+    language === 'en' ? tipo.name_en : tipo.name_es;
 
   const accent = card.tags[0]?.color;
 
@@ -219,32 +266,39 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
                   {t('corkboard.newTag')}
                 </button>
 
-                {/* Lineas narrativas */}
+                {/* Entidades del universo */}
                 <p className="mt-2 border-t border-[var(--color-border-subtle)] px-2 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                  {t('corkboard.plotlines')}
+                  {t('corkboard.entities')}
                 </p>
-                {(data?.plotlines ?? []).length === 0 && (
+                {entidadesPorTipo.length === 0 && (
                   <p className="px-2 py-1.5 text-[10px] text-[var(--color-text-muted)]">
-                    {t('corkboard.noPlotlines')}
+                    {t('corkboard.noEntities')}
                   </p>
                 )}
-                {(data?.plotlines ?? []).map((plotline) => {
-                  const checked = card.plotlines.some((p) => p.id === plotline.id);
-                  return (
-                    <button
-                      key={plotline.id}
-                      onClick={() => togglePlotline(plotline.id)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]"
-                    >
-                      <span
-                        className="h-2 w-2 rounded-sm"
-                        style={{ backgroundColor: plotline.color }}
-                      />
-                      <span className="flex-1 truncate">{plotline.name}</span>
-                      {checked && <Check className="h-3 w-3" />}
-                    </button>
-                  );
-                })}
+                {entidadesPorTipo.map(({ tipo, entidades }) => (
+                  <div key={tipo.id}>
+                    <p className="px-2 pt-1.5 text-[10px] font-medium text-[var(--color-text-muted)]">
+                      {nombreDelTipo(tipo)}
+                    </p>
+                    {entidades.map((entidad) => {
+                      const marcada = card.entities.some((e) => e.id === entidad.id);
+                      return (
+                        <button
+                          key={entidad.id}
+                          onClick={() => toggleEntity(entidad.id)}
+                          className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]"
+                        >
+                          <span
+                            className="h-2 w-2 rounded-sm"
+                            style={{ backgroundColor: entidad.color }}
+                          />
+                          <span className="flex-1 truncate">{entidad.name}</span>
+                          {marcada && <Check className="w-3 h-3" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
 
                 <button
                   onClick={() => {
@@ -285,46 +339,27 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
         className="w-full resize-none rounded-lg border border-[var(--color-border)] bg-[var(--color-input-bg)] px-2 py-1.5 text-xs leading-relaxed text-[var(--color-text-secondary)] outline-none transition-colors placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-brand)]"
       />
 
-      {/* Personajes, lugares y lineas */}
-      {(card.characters.length > 0 || card.locations.length > 0 || card.plotlines.length > 0) && (
+      {/* Entidades que aparecen en la escena */}
+      {card.entities.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {card.characters.slice(0, 3).map((character) => (
-            <span
-              key={character.id}
-              className="flex items-center gap-1 text-[10px] text-[var(--color-text-muted)]"
-              title={character.name}
-            >
-              <User className="h-2.5 w-2.5" style={{ color: character.color }} />
-              <span className="max-w-[70px] truncate">{character.name}</span>
-            </span>
-          ))}
-          {card.characters.length > 3 && (
+          {card.entities.slice(0, MAX_CHIPS).map((entidad) => {
+            const Icon = TYPE_ICONS[entidad.entry_type] || ScrollText;
+            return (
+              <span
+                key={entidad.id}
+                className="flex items-center gap-1 text-[10px] text-[var(--color-text-muted)]"
+                title={entidad.name}
+              >
+                <Icon className="h-2.5 w-2.5" style={{ color: entidad.color }} />
+                <span className="max-w-[70px] truncate">{entidad.name}</span>
+              </span>
+            );
+          })}
+          {card.entities.length > MAX_CHIPS && (
             <span className="text-[10px] text-[var(--color-text-muted)]">
-              +{card.characters.length - 3}
+              +{card.entities.length - MAX_CHIPS}
             </span>
           )}
-
-          {card.locations.slice(0, 2).map((location) => (
-            <span
-              key={location.id}
-              className="flex items-center gap-1 text-[10px] text-[var(--color-text-muted)]"
-              title={location.name}
-            >
-              <MapPin className="h-2.5 w-2.5" style={{ color: location.color }} />
-              <span className="max-w-[70px] truncate">{location.name}</span>
-            </span>
-          ))}
-
-          {card.plotlines.map((plotline) => (
-            <span
-              key={plotline.id}
-              className="flex items-center gap-1 text-[10px] text-[var(--color-text-muted)]"
-              title={plotline.name}
-            >
-              <GitBranch className="h-2.5 w-2.5" style={{ color: plotline.color }} />
-              <span className="max-w-[70px] truncate">{plotline.name}</span>
-            </span>
-          ))}
         </div>
       )}
 

@@ -11,10 +11,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every appearance of the universe lives in one place.** The characters, the locations and the plotlines
+  that appear in a scene are now stored in a single record, and the same rules decide what counts as an
+  appearance everywhere: the Corkboard, the Lore Master and the manuscript agree on the same number. The
+  lookup ignores case and accents, requires whole words, tries every appearance of the name and accepts
+  the aliases of the entity, so "Cáceres" and "caceres" are the same mention. An entity can also be added
+  to a scene by hand, or taken out of it, and the text does not bring it back. The storylines are not
+  looked up in the text: which line a scene belongs to is decided by the writer.
+
+- **Entities of the universe have aliases.** An entry can carry other ways of writing its name, and they
+  count as mentions of that entity when the scene is saved.
+
+- **The application asks before it migrates a novel.** When a novel was saved with an older version of
+  the database, a dialog explains what is going to change and how much data is at stake: the entities,
+  the scenes and the appearances that are there. The novel is only migrated when the writer accepts it,
+  and a full copy of the novel is saved in its backup folder before anything is touched.
+
+- **The blocks of an entry are a single list.** The page of an entry does not have columns any more:
+  every block takes the width it is given (the whole width, half or a third) and the list is rearranged
+  by dragging a block from its handle. The blocks can also be moved with the keyboard: focus the handle,
+  press the space bar and then the arrow keys. The wizard does not ask how the page should be
+  distributed any more, because the blocks themselves decide it.
+
 - **The Corkboard puts every scene of the novel on a card.** The new section shows each scene with its
-  synopsis, its tags, the characters, the locations and the plotlines that belong to it, the number of
-  words it holds and the share of the manuscript it represents. Cards can be grouped by part, by
-  chapter, by tag or by status, and filtered by character, location, tag, plotline or status. The
+  synopsis, its tags, the entities of the universe that belong to it, the number of words it holds and
+  the share of the manuscript it represents. Cards can be grouped by part, by chapter, by tag or by
+  status, and filtered by entity, tag or status. The
   synopsis is edited on the card and saved on its own: it is the same field that the manuscript view
   edits, not a copy of it. The section is reachable from the sidebar and from a button in the tree of
   the manuscript.
@@ -25,10 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Tags have a colour of their own.** A tag is no longer a free text field: it has a name and a
   colour, and that colour is what paints the card in the Corkboard. Tags are created from the board.
-
-- **The places of the universe are looked up in the text of the scene.** Like the characters, the
-  locations are now found in the text of each scene when it is saved. The lookup only counts a name
-  written in capital letters, so "La Ciudad" is a place and "la ciudad" is only a phrase.
 
 - **Plotlines are entries of the universe.** A plotline is a new kind of entry with a category of its
   own, and the scenes that belong to it are marked from the board.
@@ -42,9 +60,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The project file has three new tables: the tags of the manuscript, the places that appear in each
-  scene and the plotlines each scene belongs to. They are created when the project is opened, so no
-  action is needed from the writer.
+- The project file has a new table for the appearances and two new columns: the tags of the manuscript,
+  the aliases of the entities and the appearances of any entity in a scene. They are created when the
+  project is opened, and a novel with an older version of the database is migrated after the writer
+  accepts it.
+- The blocks of an entry are no longer split into columns: they have one order for the whole entry and
+  a width each. The page keeps the order it had, and the width of the page it had becomes the width of
+  its blocks: a page of two columns becomes blocks of half width, a page of three columns blocks of a
+  third.
+
+### Fixed
+
+- **Rebuilding the appearances did nothing.** The button that recalculates the appearances of the
+  novel read a column that does not exist, so it always failed quietly. The appearances are now
+  recalculated from the text of the scenes, and the decisions of the writer are kept.
+
+- **Opening a project could empty its scenes.** The table of the nodes of the manuscript was rebuilt to
+  add its metadata columns, and that rebuild also removed the text of the scenes, the history of their
+  revisions and their tags, because those hang from that table. The columns are now added without
+  touching the table, and no novel loses its text.
+
+- **Eight texts of the interface were shown as the key of the translation.** The attribution and the
+  source of a quotation, the name of the parts of the manuscript, the name of a calendar and two
+  buttons of the workspace had no translation and were written as they were stored.
 
 ---
 

@@ -23,21 +23,6 @@ pub const WARNING_NO_CHARACTERS: &str = "no_characters";
 /// necesita desarrollo o fusionarse con otra.
 const SHORT_SCENE_WORDS: i64 = 100;
 
-/// Color de cada tipo de entidad, para pintar los chips.
-fn entity_color(entry_type: &str) -> String {
-    match entry_type {
-        "character" => "#e879f9".to_string(),
-        "location" => "#4ade80".to_string(),
-        "kingdom" => "#a78bfa".to_string(),
-        "plotline" => "#22d3ee".to_string(),
-        "faction" => "#f59e0b".to_string(),
-        "creature" => "#f87171".to_string(),
-        "item" => "#38bdf8".to_string(),
-        "event" => "#fbbf24".to_string(),
-        _ => "#94a3b8".to_string(),
-    }
-}
-
 /// Devuelve todo lo que el corkboard necesita para pintarse.
 #[tauri::command]
 pub fn get_corkboard_data(state: State<'_, AppState>) -> Result<CorkboardData, String> {
@@ -170,10 +155,9 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
     }
 
     // ─── Personajes, lugares y lineas narrativas por escena ─────────────────
-    let characters_by_scene =
-        read_entities_by_scene(conn, "character_appearances", "character_id")?;
-    let locations_by_scene = read_entities_by_scene(conn, "location_appearances", "location_id")?;
-    let plotlines_by_scene = read_entities_by_scene(conn, "scene_plotlines", "plotline_id")?;
+    // Todas las entidades del universo que aparecen en cada escena. La tabla
+    // es la misma que leen el Lore Master y el arbol del manuscrito.
+    let entities_by_scene = read_entities_by_scene(conn)?;
 
     // ─── Tarjetas ─────────────────────────────────────────────────────────────
     let mut cards: Vec<CorkboardCard> = Vec::new();
@@ -223,9 +207,7 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
             format!("{}", scene_number)
         };
 
-        let characters = characters_by_scene.get(&node.id).cloned().unwrap_or_default();
-        let locations = locations_by_scene.get(&node.id).cloned().unwrap_or_default();
-        let plotlines = plotlines_by_scene.get(&node.id).cloned().unwrap_or_default();
+        let entities = entities_by_scene.get(&node.id).cloned().unwrap_or_default();
 
         let mut warnings: Vec<String> = Vec::new();
         let synopsis = node
@@ -241,7 +223,8 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
         } else if words < SHORT_SCENE_WORDS {
             warnings.push(WARNING_SHORT.to_string());
         }
-        if characters.is_empty() {
+        // El aviso sigue siendo el de siempre: una escena sin nadie en ella.
+        if !entities.iter().any(|e| e.entry_type == "character") {
             warnings.push(WARNING_NO_CHARACTERS.to_string());
         }
 
@@ -259,9 +242,7 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
             parent_id: node.parent_id.clone(),
             order: node.sort_order,
             tags: tags_by_node.get(&node.id).cloned().unwrap_or_default(),
-            characters,
-            locations,
-            plotlines,
+            entities,
             warnings,
         });
     }
@@ -285,18 +266,16 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
     let total_scenes = cards.len() as i64;
 
     // ─── Listas para los filtros ─────────────────────────────────────────────
-    let characters = read_entities(conn, "character")?;
-    let locations = read_entities(conn, "location")?;
-    let plotlines = read_entities(conn, "plotline")?;
+    let entities = read_entities(conn)?;
+    let entity_types = read_entity_types(conn)?;
 
     Ok(CorkboardData {
         cards,
         total_words,
         total_scenes,
         tags,
-        characters,
-        locations,
-        plotlines,
+        entities,
+        entity_types,
     })
 }
 
@@ -560,53 +539,6 @@ pub fn set_node_tags_impl(
     Ok(())
 }
 
-/// Las lineas narrativas a las que pertenece una escena.
-#[tauri::command]
-pub fn set_scene_plotlines(
-    state: State<'_, AppState>,
-    scene_id: String,
-    plotline_ids: Vec<String>,
-) -> Result<(), String> {
-    set_scene_plotlines_impl(&state, scene_id, plotline_ids)
-}
-
-/// El guardado de las lineas narrativas de una escena, separado del comando
-/// para poder probarlo.
-pub fn set_scene_plotlines_impl(
-    state: &AppState,
-    scene_id: String,
-    plotline_ids: Vec<String>,
-) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando el estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
-
-    for plotline_id in &plotline_ids {
-        let es_trama: i32 = conn
-            .query_row(
-                "SELECT COUNT(*) FROM universe_entries WHERE id = ?1 AND entry_type = 'plotline';",
-                [plotline_id],
-                |row| row.get(0),
-            )
-            .unwrap_or(0);
-        if es_trama == 0 {
-            return Err(format!("{} no es una linea narrativa", plotline_id));
-        }
-    }
-
-    conn.execute("DELETE FROM scene_plotlines WHERE scene_id = ?1;", [&scene_id])
-        .map_err(|e| format!("Error quitando las lineas narrativas: {}", e))?;
-
-    for plotline_id in &plotline_ids {
-        conn.execute(
-            "INSERT OR REPLACE INTO scene_plotlines (scene_id, plotline_id) VALUES (?1, ?2);",
-            (&scene_id, plotline_id),
-        )
-        .map_err(|e| format!("Error guardando las lineas narrativas: {}", e))?;
-    }
-
-    Ok(())
-}
-
 // ─── Ayudas ──────────────────────────────────────────────────────────────────
 
 /// Lee todas las etiquetas del manuscrito.
@@ -630,18 +562,28 @@ fn read_tags(conn: &Connection) -> Result<Vec<CorkboardTag>, String> {
     Ok(tags)
 }
 
-/// Lee las entidades de un tipo del universo: personajes, lugares o lineas.
-fn read_entities(conn: &Connection, entry_type: &str) -> Result<Vec<CorkboardEntity>, String> {
+/// Lee todas las entidades del universo, con el color de su tipo.
+///
+/// El color sale de la tabla de tipos y no de una lista en el codigo: asi un
+/// tipo que cree la autora se pinta con el color que le ha dado.
+fn read_entities(conn: &Connection) -> Result<Vec<CorkboardEntity>, String> {
     let mut stmt = conn
-        .prepare("SELECT id, name FROM universe_entries WHERE entry_type = ?1 ORDER BY name;")
+        .prepare(
+            "SELECT e.id, e.name, e.entry_type, COALESCE(t.color, '#94a3b8')
+             FROM universe_entries e
+             LEFT JOIN universe_entry_types t ON t.id = e.entry_type
+             ORDER BY e.name;",
+        )
         .map_err(|e| e.to_string())?;
 
     let entities: Vec<CorkboardEntity> = stmt
-        .query_map([entry_type], |row| {
+        .query_map([], |row| {
             Ok(CorkboardEntity {
                 id: row.get(0)?,
                 name: row.get(1)?,
-                color: entity_color(entry_type),
+                entry_type: row.get(2)?,
+                color: row.get(3)?,
+                kind: "mention".to_string(),
             })
         })
         .map_err(|e| e.to_string())?
@@ -651,37 +593,70 @@ fn read_entities(conn: &Connection, entry_type: &str) -> Result<Vec<CorkboardEnt
     Ok(entities)
 }
 
-/// Lee las entidades que aparecen en cada escena, desde la tabla de
-/// apariciones correspondiente.
+/// Los tipos de entidad del universo, con su nombre y su color.
+fn read_entity_types(conn: &Connection) -> Result<Vec<CorkboardEntityType>, String> {
+    let mut stmt = conn
+        .prepare("SELECT id, name_es, name_en, color FROM universe_entry_types ORDER BY name_es;")
+        .map_err(|e| e.to_string())?;
+
+    let tipos: Vec<CorkboardEntityType> = stmt
+        .query_map([], |row| {
+            Ok(CorkboardEntityType {
+                id: row.get(0)?,
+                name_es: row.get(1)?,
+                name_en: row.get(2)?,
+                color: row.get(3)?,
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    Ok(tipos)
+}
+
+/// Lee las entidades que aparecen en cada escena.
 ///
-/// La tabla y su columna son constantes del modulo, no vienen del frontend.
+/// Todas salen de la misma tabla de apariciones que leen el Lore Master y el
+/// arbol del manuscrito, de modo que los tres cuentan lo mismo.
 fn read_entities_by_scene(
     conn: &Connection,
-    table: &str,
-    fk_column: &str,
 ) -> Result<std::collections::HashMap<String, Vec<CorkboardEntity>>, String> {
-    let sql = format!(
-        "SELECT a.scene_id, e.id, e.name, e.entry_type
-         FROM {} a JOIN universe_entries e ON e.id = a.{}
-         ORDER BY e.name;",
-        table, fk_column
-    );
+    let mut stmt = conn
+        .prepare(
+            "SELECT a.scene_id, e.id, e.name, e.entry_type, a.kind, COALESCE(t.color, '#94a3b8')
+             FROM entity_appearances a
+             JOIN universe_entries e ON e.id = a.entity_id
+             LEFT JOIN universe_entry_types t ON t.id = e.entry_type
+             WHERE a.kind != 'excluded'
+             ORDER BY e.name;",
+        )
+        .map_err(|e| e.to_string())?;
 
-    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
-
-    let rows: Vec<(String, String, String, String)> = stmt
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
+    let rows: Vec<(String, String, String, String, String, String)> = stmt
+        .query_map([], |row| {
+            Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+            ))
+        })
         .map_err(|e| e.to_string())?
         .filter_map(|r| r.ok())
         .collect();
 
     let mut map: std::collections::HashMap<String, Vec<CorkboardEntity>> =
         std::collections::HashMap::new();
-    for (scene_id, id, name, entry_type) in rows {
+    for (scene_id, id, name, entry_type, kind, color) in rows {
         map.entry(scene_id).or_default().push(CorkboardEntity {
             id,
             name,
-            color: entity_color(&entry_type),
+            color,
+            entry_type,
+            kind,
         });
     }
 
@@ -717,6 +692,7 @@ fn sanitize_color(color: Option<&str>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mentions::{set_scene_entity_impl, update_appearances_for_scene};
 
     #[test]
     fn el_color_se_sanea() {
@@ -808,9 +784,7 @@ mod tests {
             manuscrito_de_prueba(conn);
             universo_de_prueba(conn);
 
-            update_character_tracking_for_scene(conn, "esc-1", "Serena llega a La Ciudad al anochecer.")
-                .unwrap();
-            update_location_tracking_for_scene(conn, "esc-1", "Serena llega a La Ciudad al anochecer.")
+            update_appearances_for_scene(conn, "esc-1", "Serena llega a La Ciudad al anochecer.")
                 .unwrap();
         }
 
@@ -826,11 +800,12 @@ mod tests {
         assert_eq!(card.chapter_title.as_deref(), Some("El mundo se despierta"));
         assert_eq!(card.part_title.as_deref(), Some("Acto I"));
 
-        // El personaje y el lugar se detectan en el texto de la escena.
-        assert_eq!(card.characters.len(), 1);
-        assert_eq!(card.characters[0].name, "Serena");
-        assert_eq!(card.locations.len(), 1);
-        assert_eq!(card.locations[0].name, "La Ciudad");
+        // Las entidades se detectan en el texto de la escena: el personaje y
+        // el lugar.
+        assert_eq!(card.entities.len(), 2);
+        let nombres: Vec<&str> = card.entities.iter().map(|e| e.name.as_str()).collect();
+        assert!(nombres.contains(&"Serena"));
+        assert!(nombres.contains(&"La Ciudad"));
 
         // Sin sinopsis, la escena avisa.
         assert!(card.warnings.iter().any(|w| w == WARNING_NO_SYNOPSIS));
@@ -936,7 +911,7 @@ mod tests {
     }
 
     #[test]
-    fn las_lineas_narrativas_se_asignan_a_la_escena() {
+    fn una_entidad_se_puede_marcar_a_mano_en_la_escena() {
         let state = estado_de_prueba();
         {
             let conn = state.db.lock().unwrap();
@@ -944,15 +919,30 @@ mod tests {
             universo_de_prueba(conn.as_ref().unwrap());
         }
 
-        set_scene_plotlines_impl(&state, "esc-1".to_string(), vec!["trama".to_string()]).unwrap();
+        // Las lineas narrativas no se buscan en el texto: las marca la autora.
+        set_scene_entity_impl(&state, "esc-1", "trama", true).unwrap();
 
         let data = get_corkboard_data_impl(&state).unwrap();
-        assert_eq!(data.plotlines.len(), 1);
-        assert_eq!(data.cards[0].plotlines.len(), 1);
-        assert_eq!(data.cards[0].plotlines[0].name, "La busqueda");
+        assert_eq!(data.entities.len(), 3);
+        assert_eq!(data.cards[0].entities.len(), 1);
+        assert_eq!(data.cards[0].entities[0].name, "La busqueda");
+        assert_eq!(data.cards[0].entities[0].kind, "manual");
 
-        // Algo que no es una linea narrativa no se acepta.
-        assert!(set_scene_plotlines_impl(&state, "esc-1".to_string(), vec!["ciudad".to_string()]).is_err());
+        // Si la quita, la escena se queda sin esa entidad.
+        set_scene_entity_impl(&state, "esc-1", "trama", false).unwrap();
+        let data = get_corkboard_data_impl(&state).unwrap();
+        assert!(data.cards[0].entities.is_empty());
+    }
+
+    #[test]
+    fn una_entidad_que_no_existe_no_se_puede_marcar() {
+        let state = estado_de_prueba();
+        {
+            let conn = state.db.lock().unwrap();
+            manuscrito_de_prueba(conn.as_ref().unwrap());
+        }
+
+        assert!(set_scene_entity_impl(&state, "esc-1", "inventada", true).is_err());
     }
 
     #[test]

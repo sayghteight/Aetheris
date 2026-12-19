@@ -15,17 +15,17 @@ pub fn seed_entry_types(conn: &Connection) -> Result<()> {
 
     if type_count == 0 {
         conn.execute(
-            "INSERT INTO universe_entry_types (id, name_es, name_en, icon, color) VALUES
-            ('character', 'Personaje', 'Character', 'user', '#e879f9'),
-            ('location', 'Lugar', 'Location', 'map-pin', '#4ade80'),
-            ('faction', 'Faccion', 'Faction', 'users', '#f59e0b'),
-            ('kingdom', 'Reino', 'Kingdom', 'crown', '#a78bfa'),
-            ('creature', 'Criatura', 'Creature', 'paw-print', '#f87171'),
-            ('item', 'Objeto', 'Item', 'gem', '#38bdf8'),
-            ('event', 'Evento', 'Event', 'calendar', '#fbbf24'),
-            ('concept', 'Concepto', 'Concept', 'lightbulb', '#94a3b8'),
-            ('plotline', 'Linea narrativa', 'Plotline', 'git-branch', '#22d3ee'),
-            ('other', 'Otro', 'Other', 'file-text', '#6ee7b7');",
+            "INSERT INTO universe_entry_types (id, name_es, name_en, icon, color, detect_mentions) VALUES
+            ('character', 'Personaje', 'Character', 'user', '#e879f9', 1),
+            ('location', 'Lugar', 'Location', 'map-pin', '#4ade80', 1),
+            ('faction', 'Faccion', 'Faction', 'users', '#f59e0b', 1),
+            ('kingdom', 'Reino', 'Kingdom', 'crown', '#a78bfa', 1),
+            ('creature', 'Criatura', 'Creature', 'paw-print', '#f87171', 1),
+            ('item', 'Objeto', 'Item', 'gem', '#38bdf8', 1),
+            ('event', 'Evento', 'Event', 'calendar', '#fbbf24', 1),
+            ('concept', 'Concepto', 'Concept', 'lightbulb', '#94a3b8', 1),
+            ('plotline', 'Linea narrativa', 'Plotline', 'git-branch', '#22d3ee', 0),
+            ('other', 'Otro', 'Other', 'file-text', '#6ee7b7', 1);",
             [],
         )?;
     }

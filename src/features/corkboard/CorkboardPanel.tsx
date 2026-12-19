@@ -55,7 +55,7 @@ export const CorkboardPanel: React.FC = () => {
     search,
     filters,
     groupBy,
-    rebuildLocations,
+    rebuildAppearances,
     moveCard,
     undoMove,
     undoStack,
@@ -263,13 +263,13 @@ export const CorkboardPanel: React.FC = () => {
 
       {/* Reconstruir las localizaciones: solo hace falta si el universo ha
           cambiado despues de haber escrito las escenas. */}
-      {data && (data.locations.length > 0 || data.characters.length > 0) && (
+      {data && data.entities.length > 0 && (
         <div className="flex justify-end border-t border-[var(--color-border)] px-4 py-2">
           <button
-            onClick={() => void rebuildLocations()}
+            onClick={() => void rebuildAppearances()}
             className="text-[11px] text-[var(--color-text-muted)] underline-offset-2 hover:text-[var(--color-text-secondary)] hover:underline"
           >
-            {t('corkboard.rebuildLocations')}
+            {t('corkboard.rebuildAppearances')}
           </button>
         </div>
       )}

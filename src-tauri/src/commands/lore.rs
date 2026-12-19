@@ -2,54 +2,6 @@
 
 use super::*;
 
-/// Extract plain text from JSON content (Lexical format)
-fn extract_text_from_json_content(content: &str) -> String {
-    let text = if let Ok(json) = serde_json::from_str::<serde_json::Value>(content) {
-        extract_plain_text_recursive(&json)
-    } else {
-        content.to_string()
-    };
-    text.trim().to_string()
-}
-
-fn extract_plain_text_recursive(value: &serde_json::Value) -> String {
-    match value {
-        serde_json::Value::String(s) => s.clone(),
-        serde_json::Value::Array(arr) => {
-            let mut result = String::new();
-            for v in arr {
-                let text = extract_plain_text_recursive(v);
-                if !result.is_empty() && !text.is_empty() {
-                    result.push(' ');
-                }
-                result.push_str(&text);
-            }
-            result
-        }
-        serde_json::Value::Object(obj) => {
-            let mut result = String::new();
-            for (key, val) in obj {
-                if key == "text" || key == "content" || key == "html" {
-                    let text = extract_plain_text_recursive(val);
-                    if !result.is_empty() && !text.is_empty() {
-                        result.push(' ');
-                    }
-                    result.push_str(&text);
-                }
-                if key == "children" {
-                    let text = extract_plain_text_recursive(val);
-                    if !result.is_empty() && !text.is_empty() {
-                        result.push(' ');
-                    }
-                    result.push_str(&text);
-                }
-            }
-            result
-        }
-        _ => String::new(),
-    }
-}
-
 /// Convert plain text entity names in HTML content to mention nodes
 /// Only replaces text that is NOT inside existing HTML tags or attributes
 fn convert_text_to_mentions(html: &str, entities: &[(String, String, String, Option<String>)]) -> String {
@@ -138,88 +90,14 @@ pub fn auto_convert_mentions(state: State<'_, AppState>, content: String) -> Res
     Ok(result)
 }
 
-/// Quita las etiquetas HTML del contenido de una escena y deja el texto plano.
-///
-/// Las menciones son etiquetas `span` con el nombre dentro, asi que el texto
-/// resultante conserva el nombre aunque se quite la marca.
-fn strip_html_tags(html: &str) -> String {
-    let mut out = String::with_capacity(html.len());
-    let mut inside_tag = false;
-
-    for ch in html.chars() {
-        match ch {
-            '<' => inside_tag = true,
-            '>' => {
-                if inside_tag {
-                    inside_tag = false;
-                    out.push(' ');
-                } else {
-                    out.push(ch);
-                }
-            }
-            _ => {
-                if !inside_tag {
-                    out.push(ch);
-                }
-            }
-        }
-    }
-
-    out
-}
-
-/// Busca entidades en un texto ya normalizado en minusculas.
-///
-/// A diferencia de la busqueda por nombre que se hacia antes, no vuelve a
-/// bajar el texto en cada entidad: el llamante lo normaliza una sola vez.
-/// Ademas prueba todas las apariciones del nombre, no solo la primera: asi
-/// "Ruriks" no tapa a un "Rurik" que aparezca mas adelante.
-fn find_entities_in_lowered_text(
-    text_lower: &str,
-    entity_names: &[(String, String)],
-) -> Vec<String> {
-    let mut found_ids = Vec::new();
-
-    for (id, name) in entity_names {
-        let name_lower = name.to_lowercase();
-
-        // Los nombres de dos letras o menos producen falsos positivos con
-        // cualquier palabra del texto, asi que no se buscan.
-        if name_lower.chars().count() < 3 {
-            continue;
-        }
-
-        let mut search_from = 0;
-
-        while let Some(pos) = text_lower[search_from..].find(&name_lower) {
-            let pos = search_from + pos;
-            let before = &text_lower[..pos];
-            let after = &text_lower[pos + name_lower.len()..];
-
-            let valid_before = before.chars().last().map(|c| !c.is_alphanumeric()).unwrap_or(true);
-            let valid_after = after.chars().next().map(|c| !c.is_alphanumeric()).unwrap_or(true);
-
-            if valid_before && valid_after {
-                found_ids.push(id.clone());
-                break;
-            }
-
-            search_from = pos + 1;
-
-            if search_from >= text_lower.len() {
-                break;
-            }
-        }
-    }
-
-    found_ids
-}
-
 /// Apariciones de las entidades del universo en el manuscrito.
 ///
-/// Recorre las escenas una sola vez y devuelve dos vistas de lo mismo: las
-/// escenas en las que aparece cada entidad (para la ficha del Lore Master) y
-/// las entidades que aparecen en cada escena (para las etiquetas del arbol).
+/// Lee la tabla de apariciones, que se recalcula al guardar cada escena: lo
+/// que cuenta el Lore Master es exactamente lo que cuenta el corkboard.
+///
+/// Devuelve dos vistas de lo mismo: las escenas en las que aparece cada
+/// entidad (para la ficha del Lore Master) y las entidades que aparecen en
+/// cada escena (para las etiquetas del arbol).
 #[tauri::command]
 pub fn get_lore_appearances(state: State<'_, AppState>) -> Result<LoreAppearances, String> {
     let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
@@ -230,37 +108,49 @@ pub fn get_lore_appearances(state: State<'_, AppState>) -> Result<LoreAppearance
 
 /// El calculo de las apariciones, separado del comando para poder probarlo.
 pub fn lore_appearances_impl(conn: &Connection) -> Result<LoreAppearances, String> {
-    // Entidades del universo: id, nombre y tipo.
-    let mut entry_stmt = conn
-        .prepare("SELECT id, name, entry_type FROM universe_entries ORDER BY name ASC;")
-        .map_err(|e| e.to_string())?;
-
-    let entities: Vec<(String, String, String)> = entry_stmt
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    let entity_names: Vec<(String, String)> = entities
-        .iter()
-        .map(|(id, name, _)| (id.clone(), name.clone()))
-        .collect();
-
-    // Escenas con su capitulo, su contenido y su texto plano.
+    // Escenas con su titulo y su capitulo. El capitulo puede ser el padre o
+    // el abuelo, cuando el padre es una parte.
     let mut scene_stmt = conn
         .prepare(
-            "SELECT s.id, s.title, COALESCE(p.title, ''), c.content, c.plain_text
+            "SELECT s.id, s.title,
+                    COALESCE(
+                      (SELECT c.title FROM manuscript_nodes c
+                        WHERE c.id = s.parent_id AND c.type = 'chapter'),
+                      (SELECT c.title FROM manuscript_nodes c
+                        WHERE c.id = (SELECT p.parent_id FROM manuscript_nodes p WHERE p.id = s.parent_id)
+                          AND c.type = 'chapter'),
+                      '')
              FROM manuscript_nodes s
-             LEFT JOIN manuscript_nodes p ON p.id = s.parent_id
-             LEFT JOIN scene_contents c ON c.node_id = s.id
              WHERE s.type = 'scene'
              ORDER BY s.sort_order ASC;",
         )
         .map_err(|e| e.to_string())?;
 
-    let scenes: Vec<(String, String, String, Option<String>, Option<String>)> = scene_stmt
+    let escenas: Vec<(String, String, String)> = scene_stmt
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    let titulos: std::collections::HashMap<String, (String, String)> = escenas
+        .into_iter()
+        .map(|(id, titulo, capitulo)| (id, (capitulo, titulo)))
+        .collect();
+
+    // Las apariciones, sin las que la autora ha excluido.
+    let mut app_stmt = conn
+        .prepare(
+            "SELECT a.scene_id, a.entity_id, e.name, e.entry_type
+             FROM entity_appearances a
+             JOIN universe_entries e ON e.id = a.entity_id
+             WHERE a.kind != 'excluded'
+             ORDER BY e.name ASC;",
+        )
+        .map_err(|e| e.to_string())?;
+
+    let apariciones: Vec<(String, String, String, String)> = app_stmt
         .query_map([], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
         })
         .map_err(|e| e.to_string())?
         .filter_map(|r| r.ok())
@@ -271,46 +161,29 @@ pub fn lore_appearances_impl(conn: &Connection) -> Result<LoreAppearances, Strin
     let mut by_scene: std::collections::HashMap<String, Vec<SceneEntity>> =
         std::collections::HashMap::new();
 
-    for (scene_id, scene_title, chapter_title, content, plain_text) in scenes {
-        // Se buscan las dos fuentes: el texto plano guardado con la escena y el
-        // HTML sin etiquetas (donde las menciones aparecen como "@Nombre").
-        let stripped = strip_html_tags(&extract_text_from_json_content(&content.unwrap_or_default()));
-        let plain = plain_text.unwrap_or_default();
-        let text = match (plain.trim().is_empty(), stripped.trim().is_empty()) {
-            (true, true) => continue,
-            (true, false) => stripped,
-            (false, true) => plain,
-            (false, false) => format!("{} {}", plain.trim(), stripped),
+    for (scene_id, entity_id, name, entry_type) in apariciones {
+        let (chapter_title, scene_title) = match titulos.get(&scene_id) {
+            Some((capitulo, titulo)) => (capitulo.clone(), titulo.clone()),
+            None => (String::new(), String::new()),
         };
-        let text_lower = text.to_lowercase();
 
-        let mentioned = find_entities_in_lowered_text(&text_lower, &entity_names);
-        if mentioned.is_empty() {
-            continue;
-        }
+        by_scene
+            .entry(scene_id.clone())
+            .or_default()
+            .push(SceneEntity {
+                id: entity_id.clone(),
+                name: name.clone(),
+                entry_type: entry_type.clone(),
+            });
 
-        let mut scene_entities = Vec::new();
-
-        for entity_id in mentioned {
-            if let Some((id, name, entry_type)) = entities.iter().find(|(id, _, _)| *id == entity_id) {
-                scene_entities.push(SceneEntity {
-                    id: id.clone(),
-                    name: name.clone(),
-                    entry_type: entry_type.clone(),
-                });
-
-                by_entity
-                    .entry(entity_id.clone())
-                    .or_default()
-                    .push(EntityAppearance {
-                        chapter_title: chapter_title.clone(),
-                        scene_title: scene_title.clone(),
-                        scene_id: scene_id.clone(),
-                    });
-            }
-        }
-
-        by_scene.insert(scene_id, scene_entities);
+        by_entity
+            .entry(entity_id)
+            .or_default()
+            .push(EntityAppearance {
+                chapter_title,
+                scene_title,
+                scene_id,
+            });
     }
 
     Ok(LoreAppearances { by_entity, by_scene })

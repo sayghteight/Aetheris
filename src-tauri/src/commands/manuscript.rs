@@ -268,10 +268,6 @@ pub fn move_manuscript_node_impl(
     tx.commit()
         .map_err(|e| format!("Error guardando el movimiento: {}", e))?;
 
-    // Las escenas que se han movido cambian de capitulo y de parte: hay que
-    // avisar a las tablas de apariciones.
-    refresh_appearance_context(conn, &node_id)?;
-
     before.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(before)
 }
@@ -307,11 +303,6 @@ pub fn restore_node_order_impl(state: &AppState, nodes: Vec<NodeOrder>) -> Resul
 
     tx.commit()
         .map_err(|e| format!("Error guardando la restauracion: {}", e))?;
-
-    // Los capitulos y las partes de las escenas afectadas vuelven a su sitio.
-    for node in &nodes {
-        refresh_appearance_context(conn, &node.id)?;
-    }
 
     Ok(())
 }
@@ -422,128 +413,6 @@ fn snapshot_of(
     }
 
     Ok(snapshot)
-}
-
-/// Vuelve a calcular el capitulo y la parte de las escenas que cuelgan de un
-/// nodo, en las tablas de apariciones.
-fn refresh_appearance_context(conn: &Connection, node_id: &str) -> Result<(), String> {
-    let scenes = scenes_under(conn, node_id)?;
-
-    for scene_id in scenes {
-        let (chapter_id, part_id) = chapter_and_part_of(conn, &scene_id);
-
-        conn.execute(
-            "UPDATE character_appearances SET chapter_id = ?1, part_id = ?2 WHERE scene_id = ?3;",
-            (&chapter_id, &part_id, &scene_id),
-        )
-        .map_err(|e| format!("Error actualizando las apariciones: {}", e))?;
-
-        conn.execute(
-            "UPDATE location_appearances SET chapter_id = ?1, part_id = ?2 WHERE scene_id = ?3;",
-            (&chapter_id, &part_id, &scene_id),
-        )
-        .map_err(|e| format!("Error actualizando las localizaciones: {}", e))?;
-    }
-
-    Ok(())
-}
-
-/// Las escenas que cuelgan de un nodo, directa o indirectamente.
-///
-/// Si el nodo es una escena, la lista es la escena misma.
-fn scenes_under(conn: &Connection, node_id: &str) -> Result<Vec<String>, String> {
-    let node_type: Option<String> = conn
-        .query_row(
-            "SELECT type FROM manuscript_nodes WHERE id = ?1;",
-            [node_id],
-            |row| row.get(0),
-        )
-        .ok();
-
-    if node_type.as_deref() == Some("scene") {
-        return Ok(vec![node_id.to_string()]);
-    }
-
-    let mut pending = vec![node_id.to_string()];
-    let mut visited: Vec<String> = Vec::new();
-    let mut scenes: Vec<String> = Vec::new();
-
-    while let Some(current) = pending.pop() {
-        if visited.contains(&current) {
-            continue;
-        }
-        visited.push(current.clone());
-
-        let mut stmt = conn
-            .prepare("SELECT id, type FROM manuscript_nodes WHERE parent_id = ?1;")
-            .map_err(|e| e.to_string())?;
-
-        let children: Vec<(String, String)> = stmt
-            .query_map([&current], |row| Ok((row.get(0)?, row.get(1)?)))
-            .map_err(|e| e.to_string())?
-            .filter_map(|r| r.ok())
-            .collect();
-
-        for (id, kind) in children {
-            if kind == "scene" {
-                scenes.push(id);
-            } else {
-                pending.push(id);
-            }
-        }
-    }
-
-    Ok(scenes)
-}
-
-/// El capitulo y la parte a los que pertenece una escena.
-pub fn chapter_and_part_of(conn: &Connection, node_id: &str) -> (String, Option<String>) {
-    let parent_id: Option<String> = conn
-        .query_row(
-            "SELECT parent_id FROM manuscript_nodes WHERE id = ?1;",
-            [node_id],
-            |row| row.get(0),
-        )
-        .ok()
-        .flatten();
-
-    let parent_id = match parent_id {
-        Some(p) => p,
-        None => return (node_id.to_string(), None),
-    };
-
-    let parent_type: Option<String> = conn
-        .query_row(
-            "SELECT type FROM manuscript_nodes WHERE id = ?1;",
-            [&parent_id],
-            |row| row.get(0),
-        )
-        .ok();
-
-    // El padre puede ser el capitulo o la parte: si es la parte, el capitulo es
-    // su padre.
-    let chapter_id: String = match parent_type.as_deref() {
-        Some("chapter") => parent_id.clone(),
-        Some("part") => conn
-            .query_row(
-                "SELECT parent_id FROM manuscript_nodes WHERE id = ?1 AND type = 'chapter';",
-                [&parent_id],
-                |row| row.get(0),
-            )
-            .ok()
-            .unwrap_or_else(|| parent_id.clone()),
-        _ => parent_id.clone(),
-    };
-
-    let part_id: Option<String> = conn
-        .query_row(
-            "SELECT parent_id FROM manuscript_nodes WHERE id = ?1 AND type = 'part';",
-            [&chapter_id],
-            |row| row.get(0),
-        )
-        .ok();
-
-    (chapter_id, part_id)
 }
 
 #[cfg(test)]
@@ -683,20 +552,8 @@ mod tests {
             )
             .unwrap();
             conn.execute(
-                "INSERT INTO universe_entries (id, category_id, entry_type, name)
-                 VALUES ('ciudad', 'cat-locations', 'location', 'La Ciudad');",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO character_appearances (id, character_id, scene_id, chapter_id, part_id)
-                 VALUES ('ap1', 'serena', 'e1', 'c1', 'p1');",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO location_appearances (id, location_id, scene_id, chapter_id, part_id)
-                 VALUES ('la1', 'ciudad', 'e1', 'c1', 'p1');",
+                "INSERT INTO entity_appearances (id, entity_id, scene_id, kind)
+                 VALUES ('ap1', 'serena', 'e1', 'mention');",
                 [],
             )
             .unwrap();
@@ -706,22 +563,32 @@ mod tests {
 
         let conn = state.db.lock().unwrap();
         let conn = conn.as_ref().unwrap();
+
+        // El capitulo no se guarda en la aparicion: se deduce de donde esta
+        // la escena, asi que cambia en cuanto la escena se mueve.
         let capitulo: String = conn
             .query_row(
-                "SELECT chapter_id FROM character_appearances WHERE scene_id = 'e1';",
+                "SELECT COALESCE(
+                    (SELECT c.title FROM manuscript_nodes c
+                      WHERE c.id = (SELECT p.parent_id FROM manuscript_nodes p WHERE p.id = m.parent_id)
+                        AND c.type = 'chapter'),
+                    (SELECT c.title FROM manuscript_nodes c
+                      WHERE c.id = m.parent_id AND c.type = 'chapter')
+                 ) FROM manuscript_nodes m WHERE m.id = 'e1';",
                 [],
                 |row| row.get(0),
             )
             .unwrap();
-        let lugar: String = conn
-            .query_row(
-                "SELECT chapter_id FROM location_appearances WHERE scene_id = 'e1';",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap();
+        assert_eq!(capitulo, "Capitulo II");
 
-        assert_eq!(capitulo, "c2");
-        assert_eq!(lugar, "c2");
+        // Y la aparicion sigue siendo la misma: no hay que repararla.
+        let scenes: i32 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM entity_appearances WHERE scene_id = 'e1';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(scenes, 1);
     }
 }

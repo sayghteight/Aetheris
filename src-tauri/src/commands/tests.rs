@@ -212,6 +212,7 @@ fn el_wiki_se_sigue_serializando_en_camel_case() {
             name_en: "Character".into(),
             icon: "user".into(),
             color: "#fff".into(),
+            detect_mentions: true,
         }],
         entries: vec![WikiEntry {
             id: "entry-1".into(),
@@ -221,20 +222,20 @@ fn el_wiki_se_sigue_serializando_en_camel_case() {
             brief_description: Some("Protagonista".into()),
             icon: None,
             cover_image_id: None,
-            layout: "1-col".into(),
             is_featured: true,
             tags: vec![],
             metadata: serde_json::Value::Null,
+            aliases: vec![],
             created_at: "2026-01-01".into(),
             updated_at: "2026-01-02".into(),
         }],
         blocks: vec![WikiBlock {
             id: "block-1".into(),
             entry_id: "entry-1".into(),
-            column_index: 0,
             block_order: 0,
             block_type: "rich-text".into(),
             content: serde_json::Value::Null,
+            width: "full".into(),
             created_at: "2026-01-01".into(),
             updated_at: "2026-01-02".into(),
         }],
@@ -273,8 +274,8 @@ fn el_wiki_se_sigue_serializando_en_camel_case() {
     // Bloques
     let bloque = &json["blocks"][0];
     assert_eq!(bloque["entryId"], "entry-1");
-    assert_eq!(bloque["columnIndex"], 0);
     assert_eq!(bloque["blockOrder"], 0);
+    assert_eq!(bloque["width"], "full");
     assert_eq!(bloque["blockType"], "rich-text");
     assert_eq!(bloque["createdAt"], "2026-01-01");
     assert_eq!(bloque["updatedAt"], "2026-01-02");
@@ -300,7 +301,7 @@ fn el_wiki_se_sigue_serializando_en_camel_case() {
         "cover_image_id",
         "is_featured",
         "entry_id",
-        "column_index",
+        "layout",
         "block_order",
         "block_type",
         "source_entry_id",
@@ -496,6 +497,15 @@ fn las_apariciones_del_lore_se_leen_en_las_dos_direcciones() {
     )
     .unwrap();
 
+    // Las apariciones se calculan al guardar cada escena.
+    crate::mentions::update_appearances_for_scene(
+        &conn,
+        "s1",
+        "Kael entro en @Kael La Taberna Dorada.",
+    )
+    .unwrap();
+    crate::mentions::update_appearances_for_scene(&conn, "s2", "Kael salio corriendo.").unwrap();
+
     let apariciones = lore_appearances_impl(&conn).unwrap();
 
     // Por escena: que entidades hay en cada una.
@@ -513,6 +523,60 @@ fn las_apariciones_del_lore_se_leen_en_las_dos_direcciones() {
 
     // Y una escena sin contenido no genera entidades.
     assert!(!apariciones.by_scene.contains_key("s3"));
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// El corkboard y el Lore Master tienen que contar lo mismo.
+///
+/// Antes cada uno tenia sus propias reglas de coincidencia y sus resultados no
+/// coincidian: un personaje aparecia en la ficha del lore y no en la tarjeta
+/// del tablero. Ahora los dos leen la misma tabla.
+#[test]
+fn el_corkboard_y_el_lore_master_cuentan_lo_mismo() {
+    let root = std::env::temp_dir().join(format!("aetheria-apariencias-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let conn = Connection::open(root.join("proyecto.aer")).unwrap();
+    crate::database::initialize_database(&conn).unwrap();
+
+    conn.execute(
+        "INSERT INTO universe_entries (id, category_id, entry_type, name) VALUES
+            ('e-kael', 'cat-characters', 'character', 'Kael'),
+            ('e-hermandad', 'cat-factions', 'faction', 'La Hermandad');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES
+            ('c1', NULL, 'Capitulo I', 'chapter', 0),
+            ('s1', 'c1', 'La taberna', 'scene', 0);",
+        [],
+    )
+    .unwrap();
+
+    // La faccion no se buscaba antes en el texto: solo los personajes y los
+    // lugares. Ahora se buscan todos los tipos.
+    crate::mentions::update_appearances_for_scene(
+        &conn,
+        "s1",
+        "Kael se reunio con La Hermandad.",
+    )
+    .unwrap();
+
+    let lore = lore_appearances_impl(&conn).unwrap();
+
+    let state = AppState::new();
+    {
+        let mut db = state.db.lock().unwrap();
+        *db = Some(conn);
+    }
+    let tablero = get_corkboard_data_impl(&state).unwrap();
+
+    let en_el_tablero: Vec<String> = tablero.cards[0].entities.iter().map(|e| e.id.clone()).collect();
+    let en_el_lore: Vec<String> = lore.by_scene["s1"].iter().map(|e| e.id.clone()).collect();
+
+    assert_eq!(en_el_tablero, en_el_lore);
+    assert_eq!(en_el_lore.len(), 2, "el personaje y la faccion");
 
     let _ = fs::remove_dir_all(&root);
 }
@@ -890,3 +954,187 @@ fn se_busca_la_release_de_una_version_concreta() {
     // Una version que no se ha publicado no se encuentra.
     assert!(updater::release_de_version(&releases, "0.2.1").is_none());
 }
+
+/// Monta una novela con el esquema anterior a la unificacion de apariciones.
+///
+/// Se crea el esquema actual y luego se deshace lo de la version 5: la tabla
+/// unificada se borra y se recuperan las tres tablas antiguas.
+fn novela_con_esquema_viejo(ruta: &Path) {
+    let conn = Connection::open(ruta).unwrap();
+    crate::database::create_schema(&conn).unwrap();
+    crate::database::seed_entry_types(&conn).unwrap();
+    crate::database::seed_categories(&conn).unwrap();
+    crate::database::migrate_plotline_entries(&conn).unwrap();
+
+    conn.execute("DROP TABLE entity_appearances;", []).unwrap();
+    conn.execute(
+        "CREATE TABLE character_appearances (
+            id TEXT PRIMARY KEY,
+            character_id TEXT NOT NULL,
+            scene_id TEXT NOT NULL,
+            chapter_id TEXT NOT NULL,
+            part_id TEXT,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "CREATE TABLE location_appearances (
+            id TEXT PRIMARY KEY,
+            location_id TEXT NOT NULL,
+            scene_id TEXT NOT NULL,
+            chapter_id TEXT NOT NULL,
+            part_id TEXT,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "CREATE TABLE scene_plotlines (
+            scene_id TEXT NOT NULL,
+            plotline_id TEXT NOT NULL,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (scene_id, plotline_id)
+        );",
+        [],
+    )
+    .unwrap();
+
+    conn.execute(
+        "INSERT INTO project_metadata (id, title, author) VALUES ('proj-1', 'Novela vieja', 'Darksoldiers');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO universe_entries (id, category_id, entry_type, name) VALUES
+            ('serena', 'cat-characters', 'character', 'Serena'),
+            ('ciudad', 'cat-locations', 'location', 'La Ciudad'),
+            ('trama', 'cat-plotlines', 'plotline', 'La busqueda');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES
+            ('cap-1', NULL, 'Capitulo I', 'chapter', 1),
+            ('esc-1', 'cap-1', 'La llegada', 'scene', 1);",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO character_appearances (id, character_id, scene_id, chapter_id)
+         VALUES ('ap1', 'serena', 'esc-1', 'cap-1');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO location_appearances (id, location_id, scene_id, chapter_id)
+         VALUES ('la1', 'ciudad', 'esc-1', 'cap-1');",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO scene_plotlines (scene_id, plotline_id) VALUES ('esc-1', 'trama');",
+        [],
+    )
+    .unwrap();
+
+    // El texto de la escena: al migrar, las menciones se recalculan desde aqui.
+    conn.execute(
+        "INSERT INTO scene_contents (node_id, content, plain_text) VALUES
+            ('esc-1', '<p>Serena llego a La Ciudad.</p>', 'Serena llego a La Ciudad.');",
+        [],
+    )
+    .unwrap();
+
+    conn.execute("PRAGMA user_version = 4;", []).unwrap();
+}
+
+#[test]
+fn se_avisa_de_la_migracion_con_los_datos_que_hay() {
+    let root = std::env::temp_dir().join(format!("aetheria-migracion-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let proyecto = root.join("proyecto.aer");
+    novela_con_esquema_viejo(&proyecto);
+
+    let info = migration_info_impl(proyecto.to_str().unwrap()).unwrap();
+
+    assert!(info.needed, "una novela con el esquema viejo necesita migracion");
+    assert_eq!(info.from_version, 4);
+    assert_eq!(info.to_version, crate::database::USER_VERSION);
+    assert_eq!(info.entries, 3);
+    assert_eq!(info.scenes, 1);
+    assert_eq!(info.characters, 1);
+    assert_eq!(info.locations, 1);
+    assert_eq!(info.plotlines, 1);
+    assert_eq!(info.appearances, 3);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn una_novela_al_dia_no_avisa_de_migracion() {
+    let root = std::env::temp_dir().join(format!("aetheria-migracion-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let proyecto = root.join("proyecto.aer");
+
+    let conn = Connection::open(&proyecto).unwrap();
+    crate::database::initialize_database(&conn).unwrap();
+    drop(conn);
+
+    let info = migration_info_impl(proyecto.to_str().unwrap()).unwrap();
+    assert!(!info.needed);
+    assert_eq!(info.from_version, crate::database::USER_VERSION);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn al_migrar_la_novela_queda_una_copia_de_como_estaba() {
+    let root = std::env::temp_dir().join(format!("aetheria-migracion-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let proyecto = root.join("proyecto.aer");
+    novela_con_esquema_viejo(&proyecto);
+
+    // La copia previa guarda la novela tal y como estaba, con su version.
+    {
+        let conn = Connection::open(&proyecto).unwrap();
+        let ctx = ProjectContext::with_root(
+            "proj-1".to_string(),
+            "Novela vieja".to_string(),
+            proyecto.clone(),
+            root.join("backups"),
+        );
+        let copia = backup::backup_before_migration(&conn, &ctx, 4).unwrap();
+        assert!(copia.exists(), "debe quedar una copia de la novela");
+        assert_eq!(
+            copia.file_name().unwrap().to_str().unwrap(),
+            "antes-de-migrar-v4.aer"
+        );
+    }
+
+    // Al abrir la novela se migra el esquema.
+    {
+        let conn = Connection::open(&proyecto).unwrap();
+        crate::database::initialize_database(&conn).unwrap();
+    }
+
+    // A partir de ahi la novela ya no avisa de nada.
+    let info = migration_info_impl(proyecto.to_str().unwrap()).unwrap();
+    assert!(!info.needed);
+
+    // Y las apariciones estan todas en la tabla nueva.
+    {
+        let conn = Connection::open(&proyecto).unwrap();
+        let total: i32 = conn
+            .query_row("SELECT COUNT(*) FROM entity_appearances;", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(total, 3);
+    }
+
+    let _ = fs::remove_dir_all(&root);
+}
+

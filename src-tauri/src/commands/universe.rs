@@ -85,7 +85,7 @@ pub fn get_universe(state: State<'_, AppState>) -> Result<WikiData, String> {
 
     // Get entry types
     let mut type_stmt = conn
-        .prepare("SELECT id, name_es, name_en, icon, color FROM universe_entry_types;")
+        .prepare("SELECT id, name_es, name_en, icon, color, detect_mentions FROM universe_entry_types;")
         .map_err(|e| e.to_string())?;
 
     let entry_types: Vec<WikiEntryType> = type_stmt
@@ -96,6 +96,7 @@ pub fn get_universe(state: State<'_, AppState>) -> Result<WikiData, String> {
                 name_en: row.get(2)?,
                 icon: row.get(3)?,
                 color: row.get(4)?,
+                detect_mentions: row.get::<_, i32>(5)? != 0,
             })
         })
         .map_err(|e| e.to_string())?
@@ -104,19 +105,23 @@ pub fn get_universe(state: State<'_, AppState>) -> Result<WikiData, String> {
 
     // Get entries
     let mut entry_stmt = conn
-        .prepare("SELECT id, category_id, entry_type, name, brief_description, icon, cover_image_id, layout, is_featured, tags, metadata, created_at, updated_at FROM universe_entries ORDER BY name ASC;")
+        .prepare("SELECT id, category_id, entry_type, name, brief_description, icon, cover_image_id, is_featured, tags, metadata, aliases, created_at, updated_at FROM universe_entries ORDER BY name ASC;")
         .map_err(|e| e.to_string())?;
 
     let entries: Vec<WikiEntry> = entry_stmt
         .query_map([], |row| {
-            let tags_str: Option<String> = row.get(9)?;
+            let tags_str: Option<String> = row.get(8)?;
             let tags: Vec<String> = tags_str
                 .and_then(|s| serde_json::from_str(&s).ok())
                 .unwrap_or_default();
-            let metadata_str: Option<String> = row.get(10)?;
+            let metadata_str: Option<String> = row.get(9)?;
             let metadata: serde_json::Value = metadata_str
                 .and_then(|s| serde_json::from_str(&s).ok())
                 .unwrap_or(serde_json::Value::Null);
+            let aliases_str: Option<String> = row.get(10)?;
+            let aliases: Vec<String> = aliases_str
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_default();
 
             Ok(WikiEntry {
                 id: row.get(0)?,
@@ -126,10 +131,10 @@ pub fn get_universe(state: State<'_, AppState>) -> Result<WikiData, String> {
                 brief_description: row.get(4)?,
                 icon: row.get(5)?,
                 cover_image_id: row.get(6)?,
-                layout: row.get(7)?,
-                is_featured: row.get(8)?,
+                is_featured: row.get(7)?,
                 tags,
                 metadata,
+                aliases,
                 created_at: row.get(11)?,
                 updated_at: row.get(12)?,
             })
@@ -140,22 +145,22 @@ pub fn get_universe(state: State<'_, AppState>) -> Result<WikiData, String> {
 
     // Get blocks
     let mut block_stmt = conn
-        .prepare("SELECT id, entry_id, column_index, block_order, block_type, content, created_at, updated_at FROM universe_blocks ORDER BY block_order ASC;")
+        .prepare("SELECT id, entry_id, block_order, block_type, content, width, created_at, updated_at FROM universe_blocks ORDER BY entry_id ASC, block_order ASC;")
         .map_err(|e| e.to_string())?;
 
     let blocks: Vec<WikiBlock> = block_stmt
         .query_map([], |row| {
-            let content_str: String = row.get(5)?;
+            let content_str: String = row.get(4)?;
             let content: serde_json::Value = serde_json::from_str(&content_str)
                 .unwrap_or(serde_json::Value::Null);
 
             Ok(WikiBlock {
                 id: row.get(0)?,
                 entry_id: row.get(1)?,
-                column_index: row.get(2)?,
-                block_order: row.get(3)?,
-                block_type: row.get(4)?,
+                block_order: row.get(2)?,
+                block_type: row.get(3)?,
                 content,
+                width: row.get(5)?,
                 created_at: row.get(6)?,
                 updated_at: row.get(7)?,
             })
@@ -205,9 +210,10 @@ pub fn create_universe_entry(
     let now = chrono::Utc::now().to_rfc3339();
     let tags_json = serde_json::to_string(&entry.tags).unwrap_or_else(|_| "[]".to_string());
     let metadata_json = serde_json::to_string(&entry.metadata).unwrap_or_else(|_| "{}".to_string());
+    let aliases_json = serde_json::to_string(&entry.aliases).unwrap_or_else(|_| "[]".to_string());
 
     conn.execute(
-        "INSERT INTO universe_entries (id, category_id, entry_type, name, brief_description, icon, cover_image_id, layout, is_featured, tags, metadata, created_at, updated_at)
+        "INSERT INTO universe_entries (id, category_id, entry_type, name, brief_description, icon, cover_image_id, is_featured, tags, metadata, aliases, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13);",
         (
             &entry.id,
@@ -217,10 +223,10 @@ pub fn create_universe_entry(
             &entry.brief_description,
             &entry.icon,
             &entry.cover_image_id,
-            &entry.layout,
             entry.is_featured,
             &tags_json,
             &metadata_json,
+            &aliases_json,
             &now,
             &now,
         ),
@@ -233,15 +239,15 @@ pub fn create_universe_entry(
         let content_json = serde_json::to_string(&block.content).unwrap_or_else(|_| "{}".to_string());
 
         conn.execute(
-            "INSERT INTO universe_blocks (id, entry_id, column_index, block_order, block_type, content, created_at, updated_at)
+            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width, created_at, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
             (
                 &block.id,
                 &entry.id,
-                block.column_index,
                 block.block_order,
                 &block.block_type,
                 &content_json,
+                &block.width,
                 &now,
                 &now,
             ),
@@ -276,9 +282,10 @@ pub fn update_universe_entry(
     let now = chrono::Utc::now().to_rfc3339();
     let tags_json = serde_json::to_string(&entry.tags).unwrap_or_else(|_| "[]".to_string());
     let metadata_json = serde_json::to_string(&entry.metadata).unwrap_or_else(|_| "{}".to_string());
+    let aliases_json = serde_json::to_string(&entry.aliases).unwrap_or_else(|_| "[]".to_string());
 
     conn.execute(
-        "UPDATE universe_entries SET category_id = ?2, entry_type = ?3, name = ?4, brief_description = ?5, icon = ?6, cover_image_id = ?7, layout = ?8, is_featured = ?9, tags = ?10, metadata = ?11, updated_at = ?12 WHERE id = ?1;",
+        "UPDATE universe_entries SET category_id = ?2, entry_type = ?3, name = ?4, brief_description = ?5, icon = ?6, cover_image_id = ?7, is_featured = ?8, tags = ?9, metadata = ?10, aliases = ?11, updated_at = ?12 WHERE id = ?1;",
         (
             &entry.id,
             &entry.category_id,
@@ -287,10 +294,10 @@ pub fn update_universe_entry(
             &entry.brief_description,
             &entry.icon,
             &entry.cover_image_id,
-            &entry.layout,
             entry.is_featured,
             &tags_json,
             &metadata_json,
+            &aliases_json,
             &now,
         ),
     )
@@ -306,15 +313,15 @@ pub fn update_universe_entry(
         let content_json = serde_json::to_string(&block.content).unwrap_or_else(|_| "{}".to_string());
 
         conn.execute(
-            "INSERT INTO universe_blocks (id, entry_id, column_index, block_order, block_type, content, created_at, updated_at)
+            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width, created_at, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
             (
                 &block.id,
                 &entry.id,
-                block.column_index,
                 block.block_order,
                 &block.block_type,
                 &content_json,
+                &block.width,
                 &now,
                 &now,
             ),

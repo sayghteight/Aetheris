@@ -105,6 +105,118 @@ pub fn create_project(
     Ok(meta)
 }
 
+/// Que hay que actualizar en un proyecto con la base de datos antigua.
+///
+/// Se lee antes de abrir la novela: el frontend lo usa para mostrar un modal
+/// que explica lo que va a pasar y cuantos datos hay en juego. El proyecto no
+/// se toca: aqui solo se cuenta.
+#[tauri::command]
+pub fn get_project_migration_info(path: String) -> Result<MigrationInfo, String> {
+    migration_info_impl(&path)
+}
+
+/// La lectura de la informacion de migracion, separada del comando para poder
+/// probarla.
+pub fn migration_info_impl(path: &str) -> Result<MigrationInfo, String> {
+    let file_path = Path::new(path);
+
+    // Un proyecto que no existe no hay que migrarlo: se dira al abrir.
+    if !file_path.exists() {
+        return Ok(MigrationInfo::default());
+    }
+
+    // Solo lectura: mirar un proyecto no puede cambiarlo. Si tiene un WAL
+    // pendiente SQLite no lo abre en solo lectura, asi que se reintenta con una
+    // conexion normal (que tampoco altera los datos).
+    let conn = Connection::open_with_flags(file_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .or_else(|_| Connection::open(file_path))
+        .map_err(|e| format!("Error abriendo el proyecto: {}", e))?;
+
+    let from_version: i32 = conn
+        .query_row("PRAGMA user_version;", [], |row| row.get(0))
+        .unwrap_or(0);
+    let to_version = crate::database::USER_VERSION;
+
+    if from_version >= to_version {
+        return Ok(MigrationInfo {
+            needed: false,
+            from_version,
+            to_version,
+            ..Default::default()
+        });
+    }
+
+    let entries = count_rows(&conn, "SELECT COUNT(*) FROM universe_entries;");
+    let scenes = count_rows(&conn, "SELECT COUNT(*) FROM manuscript_nodes WHERE type = 'scene';");
+
+    // Las apariciones pueden estar en la tabla unificada (version 5) o
+    // repartidas en las tres tablas antiguas: se cuentan donde esten para que
+    // el modal diga la verdad tanto si la novela viene de la version 4 como de
+    // la 5.
+    let (characters, locations, plotlines, appearances) = if table_exists(&conn, "entity_appearances")
+    {
+        (
+            count_appearances_by_type(&conn, "character"),
+            count_appearances_by_type(&conn, "location"),
+            count_appearances_by_type(&conn, "plotline"),
+            count_rows(&conn, "SELECT COUNT(*) FROM entity_appearances;"),
+        )
+    } else {
+        let characters = count_rows(&conn, "SELECT COUNT(*) FROM character_appearances;");
+        let locations = count_rows(&conn, "SELECT COUNT(*) FROM location_appearances;");
+        let plotlines = count_rows(&conn, "SELECT COUNT(*) FROM scene_plotlines;");
+        (
+            characters,
+            locations,
+            plotlines,
+            characters + locations + plotlines,
+        )
+    };
+
+    Ok(MigrationInfo {
+        needed: true,
+        from_version,
+        to_version,
+        entries,
+        scenes,
+        appearances,
+        characters,
+        locations,
+        plotlines,
+    })
+}
+
+/// Dice si existe una tabla.
+fn table_exists(conn: &Connection, tabla: &str) -> bool {
+    conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1;",
+        [tabla],
+        |row| row.get::<_, i32>(0),
+    )
+    .unwrap_or(0)
+        > 0
+}
+
+/// Cuenta las apariciones de las entidades de un tipo concreto.
+fn count_appearances_by_type(conn: &Connection, tipo: &str) -> i32 {
+    conn.query_row(
+        "SELECT COUNT(*) FROM entity_appearances a
+         JOIN universe_entries e ON e.id = a.entity_id
+         WHERE e.entry_type = ?1;",
+        [tipo],
+        |row| row.get::<_, i64>(0),
+    )
+    .unwrap_or(0) as i32
+}
+
+/// Cuenta las filas de una consulta, o cero si la tabla no existe.
+///
+/// En un proyecto viejo algunas tablas todavia no estan: que falten no es un
+/// error, es solo que no hay nada que migrar de ahi.
+fn count_rows(conn: &Connection, sql: &str) -> i32 {
+    conn.query_row(sql, [], |row| row.get::<_, i64>(0)).unwrap_or(0) as i32
+}
+
 #[tauri::command]
 pub fn open_project(
     state: State<'_, AppState>,
@@ -127,6 +239,21 @@ pub fn open_project_impl(state: &AppState, path: &str) -> Result<ProjectMetadata
 
     let conn = Connection::open(file_path)
         .map_err(|e| format!("Error abriendo base de datos: {}", e))?;
+
+    // Si la novela viene de una version antigua, se guarda una copia antes de
+    // migrarla: asi se puede volver atras si algo saliera mal.
+    let version: i32 = conn
+        .query_row("PRAGMA user_version;", [], |row| row.get(0))
+        .unwrap_or(0);
+    if version < crate::database::USER_VERSION {
+        let (id, titulo) = read_project_metadata(&conn)
+            .map(|m| (m.id, m.title))
+            .unwrap_or_else(|_| ("proyecto".to_string(), "Proyecto".to_string()));
+        let ctx = ProjectContext::new(id, titulo, file_path.to_path_buf());
+        if let Err(e) = crate::backup::backup_before_migration(&conn, &ctx, version) {
+            eprintln!("[aetheria] No se pudo guardar la copia previa a la migracion: {}", e);
+        }
+    }
 
     // Asegurar estructura
     initialize_database(&conn)

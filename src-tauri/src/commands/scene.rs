@@ -1,6 +1,7 @@
 //! Contenido de las escenas: lectura, guardado, fusion y division.
 
 use super::*;
+use crate::mentions::update_appearances_for_scene;
 
 // ─── Corte de texto y de HTML ───────────────────────────────────────────────
 //
@@ -322,12 +323,10 @@ pub fn save_scene_content(
         eprintln!("No se pudo actualizar el índice de búsqueda: {}", err);
     }
 
-    // Update character tracking for this scene
-    update_character_tracking_for_scene(conn, node_id, content)?;
-
-    // Y las localizaciones que aparecen en ella: el corkboard las usa para
-    // saber donde ocurre cada escena.
-    update_location_tracking_for_scene(conn, node_id, content)?;
+    // Las entidades del universo que aparecen en la escena: se deducen del
+    // texto y se guardan en la tabla de apariciones, que leen el corkboard, el
+    // Lore Master y el arbol del manuscrito.
+    update_appearances_for_scene(conn, node_id, &normalized_text)?;
 
     // Registro de la actividad de escritura: palabras del día, sesión, minutos
     // estimados y escenas tocadas. Un fallo aquí no debe impedir guardar el

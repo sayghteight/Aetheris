@@ -26,14 +26,16 @@ mod updater;
 
 pub use asset::ProjectAsset;
 pub use character::CharacterTrackingData;
-pub use corkboard::{CorkboardCard, CorkboardData, CorkboardEntity, CorkboardTag};
-pub use dictionary::PersonalDictionaryWord;
-pub use lore::{
-    EntityAppearance, LoreAppearances, LoreEntity, LoreForScene, LoreRelation, SceneEntity,
+pub use corkboard::{
+    CorkboardCard, CorkboardData, CorkboardEntity, CorkboardEntityType, CorkboardTag,
 };
+pub use dictionary::PersonalDictionaryWord;
+pub use lore::{EntityAppearance, LoreAppearances, SceneEntity};
 pub use manuscript::{ChapterInfo, ManuscriptNode, NodeOrder, SceneInfo};
 pub use metrics::{ChapterStat, DailyGoalProgress, DailyStat, SceneStat, WritingMetrics};
-pub use project::{ProjectMetadata, ProjectProgress, ProjectSettings, RecentProject};
+pub use project::{
+    MigrationInfo, ProjectMetadata, ProjectProgress, ProjectSettings, RecentProject,
+};
 pub use scene::{SceneRevision, SceneRevisionMeta};
 pub use search::SearchResult;
 pub use settings::{AppSettings, TabState, WorkspaceState};

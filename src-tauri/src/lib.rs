@@ -4,6 +4,7 @@ mod domain;
 mod commands;
 mod export;
 mod backup;
+mod mentions;
 
 use state::AppState;
 use tauri::{Emitter, Manager};
@@ -138,6 +139,7 @@ pub fn run() {
             // Proyecto
             commands::create_project,
             commands::open_project,
+            commands::get_project_migration_info,
             commands::close_project,
             commands::reset_project,
             commands::delete_project,
@@ -239,8 +241,8 @@ pub fn run() {
             commands::set_node_synopsis,
             commands::set_node_status,
             commands::set_node_tags,
-            commands::set_scene_plotlines,
-            commands::rebuild_location_tracking,
+            mentions::set_scene_entity,
+            mentions::rebuild_appearances,
             // Mover nodos por el arbol
             commands::move_manuscript_node,
             commands::restore_node_order,

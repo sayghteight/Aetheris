@@ -6,7 +6,7 @@ import {
 } from '../../store/corkboardStore';
 import { useI18n } from '../../i18n';
 import { Popover } from './Popover';
-import { Check, ChevronDown, GitBranch, MapPin, Plus, Search, SlidersHorizontal, StickyNote, User } from 'lucide-react';
+import { Check, ChevronDown, Layers, Plus, Search, SlidersHorizontal, StickyNote } from 'lucide-react';
 
 /** Boton de filtro: muestra cuantos filtros hay activos de ese tipo. */
 const FilterButton: React.FC<{
@@ -86,11 +86,7 @@ export const CorkboardToolbar: React.FC<CorkboardToolbarProps> = ({ onNewTag }) 
     useCorkboardStore();
 
   const activeFilters =
-    filters.characters.length +
-    filters.locations.length +
-    filters.tags.length +
-    filters.plotlines.length +
-    filters.statuses.length;
+    filters.entities.length + filters.tags.length + filters.statuses.length;
 
   const toggle = (kind: keyof CorkboardFilters) => (id: string) => toggleFilter(kind, id);
 
@@ -133,35 +129,19 @@ export const CorkboardToolbar: React.FC<CorkboardToolbarProps> = ({ onNewTag }) 
 
       {/* Filtros */}
       <FilterButton
-        label={t('corkboard.characters')}
-        count={filters.characters.length}
-        icon={<User className="h-3.5 w-3.5" />}
+        label={t('corkboard.entities')}
+        count={filters.entities.length}
+        icon={<Layers className="h-3.5 w-3.5" />}
       >
         {() => (
           <FilterList
-            items={(data?.characters ?? []).map((c) => ({ id: c.id, name: c.name, color: c.color }))}
-            selected={filters.characters}
-            onToggle={toggle('characters')}
-            empty={t('corkboard.noCharacters')}
+            items={(data?.entities ?? []).map((e) => ({ id: e.id, name: e.name, color: e.color }))}
+            selected={filters.entities}
+            onToggle={toggle('entities')}
+            empty={t('corkboard.noEntities')}
           />
         )}
       </FilterButton>
-
-      <FilterButton
-        label={t('corkboard.locations')}
-        count={filters.locations.length}
-        icon={<MapPin className="h-3.5 w-3.5" />}
-      >
-        {() => (
-          <FilterList
-            items={(data?.locations ?? []).map((l) => ({ id: l.id, name: l.name, color: l.color }))}
-            selected={filters.locations}
-            onToggle={toggle('locations')}
-            empty={t('corkboard.noLocations')}
-          />
-        )}
-      </FilterButton>
-
       <FilterButton
         label={t('corkboard.tags')}
         count={filters.tags.length}
@@ -186,20 +166,6 @@ export const CorkboardToolbar: React.FC<CorkboardToolbarProps> = ({ onNewTag }) 
         <Plus className="h-4 w-4" />
       </button>
 
-      <FilterButton
-        label={t('corkboard.plotlines')}
-        count={filters.plotlines.length}
-        icon={<GitBranch className="h-3.5 w-3.5" />}
-      >
-        {() => (
-          <FilterList
-            items={(data?.plotlines ?? []).map((p) => ({ id: p.id, name: p.name, color: p.color }))}
-            selected={filters.plotlines}
-            onToggle={toggle('plotlines')}
-            empty={t('corkboard.noPlotlines')}
-          />
-        )}
-      </FilterButton>
 
       <FilterButton
         label={t('corkboard.status')}
