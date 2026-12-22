@@ -27,65 +27,56 @@ pub fn generate_with_options(manuscript: &ExportManuscript, options: &ExportOpti
 
     md.push_str("---\n\n");
 
-    for (pi, part) in manuscript.parts.iter().enumerate() {
-        // Collect chapters with content
-        let chapters_with_content: Vec<_> = part.chapters.iter()
-            .filter(|ch| ch.scenes.iter().any(|s| has_content(s)))
+    for (ci, chapter) in manuscript.chapters.iter().enumerate() {
+        // Collect scenes with content
+        let scenes_with_content: Vec<_> = chapter.scenes.iter()
+            .filter(|s| has_content(s))
             .collect();
 
-        if chapters_with_content.is_empty() {
+        if scenes_with_content.is_empty() {
             continue;
         }
 
-        if pi > 0 {
+        if ci > 0 {
             md.push_str("\n---\n\n");
         }
 
-        // Part title
-        if options.include_part_titles {
+        // Chapter title
+        if options.include_chapter_titles {
             md.push_str("## ");
-            md.push_str(&part.title);
+            md.push_str(&chapter.title);
             md.push_str("\n\n");
         }
 
-        for chapter in chapters_with_content {
-            // Chapter title
-            if options.include_chapter_titles {
-                md.push_str("### ");
-                md.push_str(&chapter.title);
-                md.push_str("\n\n");
+        for scene in scenes_with_content {
+            // Scene title
+            if options.include_scene_titles {
+                md.push_str("**");
+                md.push_str(&scene.title);
+                md.push_str("**\n\n");
             }
 
-            for scene in chapter.scenes.iter().filter(|s| has_content(s)) {
-                // Scene title
-                if options.include_scene_titles {
-                    md.push_str("**");
-                    md.push_str(&scene.title);
-                    md.push_str("**\n\n");
-                }
+            // Scene content — convertir HTML a texto plano
+            let content = html_to_plain_text(&scene.content);
+            md.push_str(&content);
+            md.push_str("\n\n");
 
-                // Scene content — convertir HTML a texto plano
-                let content = html_to_plain_text(&scene.content);
-                md.push_str(&content);
-                md.push_str("\n\n");
-
-                if options.include_synopsis {
-                    if let Some(ref synopsis) = scene.synopsis {
-                        if !synopsis.trim().is_empty() {
-                            md.push_str("*Synopsis: ");
-                            md.push_str(synopsis.trim());
-                            md.push_str("*\n\n");
-                        }
+            if options.include_synopsis {
+                if let Some(ref synopsis) = scene.synopsis {
+                    if !synopsis.trim().is_empty() {
+                        md.push_str("*Synopsis: ");
+                        md.push_str(synopsis.trim());
+                        md.push_str("*\n\n");
                     }
                 }
+            }
 
-                if options.include_author_notes {
-                    if let Some(ref notes) = scene.author_notes {
-                        if !notes.trim().is_empty() {
-                            md.push_str("> **Nota del autor:** ");
-                            md.push_str(notes.trim());
-                            md.push_str("\n\n");
-                        }
+            if options.include_author_notes {
+                if let Some(ref notes) = scene.author_notes {
+                    if !notes.trim().is_empty() {
+                        md.push_str("> **Nota del autor:** ");
+                        md.push_str(notes.trim());
+                        md.push_str("\n\n");
                     }
                 }
             }

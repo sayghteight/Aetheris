@@ -236,6 +236,7 @@ fn el_wiki_se_sigue_serializando_en_camel_case() {
             block_type: "rich-text".into(),
             content: serde_json::Value::Null,
             width: "full".into(),
+            title: Some("Aspecto".into()),
             created_at: "2026-01-01".into(),
             updated_at: "2026-01-02".into(),
         }],
@@ -430,7 +431,7 @@ fn al_exportar_las_menciones_salen_sin_arroba() {
     let manuscrito = build_export_manuscript(&conn, None, None).unwrap();
 
     // El contenido de la escena ya va limpio.
-    let contenido = &manuscrito.parts[0].chapters[0].scenes[0].content;
+    let contenido = &manuscrito.chapters[0].scenes[0].content;
     assert!(
         !contenido.contains('@'),
         "la exportacion no debe llevar arrobas: {}",
@@ -500,13 +501,15 @@ fn las_apariciones_del_lore_se_leen_en_las_dos_direcciones() {
     // Las apariciones se calculan al guardar cada escena.
     crate::mentions::update_appearances_for_scene(
         &conn,
+        &conn,
         "s1",
         "Kael entro en @Kael La Taberna Dorada.",
     )
     .unwrap();
-    crate::mentions::update_appearances_for_scene(&conn, "s2", "Kael salio corriendo.").unwrap();
+    crate::mentions::update_appearances_for_scene(&conn, &conn, "s2", "Kael salio corriendo.")
+        .unwrap();
 
-    let apariciones = lore_appearances_impl(&conn).unwrap();
+    let apariciones = lore_appearances_impl(&conn, &conn).unwrap();
 
     // Por escena: que entidades hay en cada una.
     let en_la_taberna = &apariciones.by_scene["s1"];
@@ -558,12 +561,13 @@ fn el_corkboard_y_el_lore_master_cuentan_lo_mismo() {
     // lugares. Ahora se buscan todos los tipos.
     crate::mentions::update_appearances_for_scene(
         &conn,
+        &conn,
         "s1",
         "Kael se reunio con La Hermandad.",
     )
     .unwrap();
 
-    let lore = lore_appearances_impl(&conn).unwrap();
+    let lore = lore_appearances_impl(&conn, &conn).unwrap();
 
     let state = AppState::new();
     {
@@ -610,7 +614,14 @@ fn el_guardado_de_una_escena_registra_las_palabras_del_dia() {
     .unwrap();
 
     // Guardar la escena cuenta como escritura: cuatro palabras nuevas.
-    save_scene_content(&conn, "s1", "<p>Una frase de prueba</p>", "Una frase de prueba").unwrap();
+    save_scene_content(
+        &conn,
+        &conn,
+        "s1",
+        "<p>Una frase de prueba</p>",
+        "Una frase de prueba",
+    )
+    .unwrap();
 
     let metrics = get_writing_metrics_impl(&conn).unwrap();
 
@@ -1134,6 +1145,53 @@ fn al_migrar_la_novela_queda_una_copia_de_como_estaba() {
             .unwrap();
         assert_eq!(total, 3);
     }
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// Al borrar una escena, los eventos de la linea temporal que apuntaban a ella
+/// se quedan sin escena.
+///
+/// La linea temporal puede vivir en el archivo compartido de la saga, asi que la
+/// clave foranea que lo impedia ya no puede vigilarlo: la limpieza se hace a
+/// mano.
+#[test]
+fn al_borrar_una_escena_el_evento_se_queda_sin_escena() {
+    let root = std::env::temp_dir().join(format!("aetheria-tiempo-{}", Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+
+    // La novela, con su escena.
+    let novela = Connection::open(root.join("novela.aer")).unwrap();
+    crate::database::initialize_database(&novela).unwrap();
+    novela
+        .execute(
+            "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order) VALUES
+                ('cap-1', NULL, 'Capitulo I', 'chapter', 1),
+                ('esc-1', 'cap-1', 'La llegada', 'scene', 1);",
+            [],
+        )
+        .unwrap();
+
+    // La linea temporal de la saga, en su propio archivo.
+    let saga = Connection::open(root.join("saga.aer")).unwrap();
+    crate::database::initialize_database(&saga).unwrap();
+    saga.execute(
+        "INSERT INTO timeline_events (id, scene_id, calendar_id, year, month, day, hour, minute, title, description)
+         VALUES ('ev-1', 'esc-1', NULL, 1245, 3, 8, 10, 0, 'La llegada a la ciudad', NULL);",
+        [],
+    )
+    .unwrap();
+
+    delete_manuscript_node_impl(&novela, &saga, "esc-1").unwrap();
+
+    let escena: Option<String> = saga
+        .query_row(
+            "SELECT scene_id FROM timeline_events WHERE id = 'ev-1';",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(escena, None, "el evento se queda sin escena");
 
     let _ = fs::remove_dir_all(&root);
 }

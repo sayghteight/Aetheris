@@ -4,6 +4,7 @@
 //! ya esta y, si no, lo aplica. Se ejecutan en orden en `initialize_database`.
 
 use rusqlite::{Connection, Result};
+use std::collections::HashMap;
 
 /// Aplica a `project_settings` las columnas que se han ido añadiendo.
 ///
@@ -103,6 +104,150 @@ pub fn migrate_manuscript_nodes(conn: &Connection) -> Result<()> {
                 [],
             )?;
         }
+    }
+
+    Ok(())
+}
+
+/// Deja el manuscrito en dos niveles: capitulo y escena.
+///
+/// Antes el arbol del manuscrito tenia cuatro tipos de nodo: parte, carpeta,
+/// capitulo y escena. Ahora solo quedan dos: el capitulo, que cuelga de la
+/// raiz, y la escena, que cuelga de un capitulo.
+///
+/// Los nodos que agrupaban (partes y carpetas) se resuelven de abajo arriba:
+///
+/// - el que tiene un capitulo debajo se borra y sus hijos suben al hueco que
+///   dejaba;
+/// - el que no tiene ninguno se convierte en capitulo.
+///
+/// Asi una carpeta con escenas pasa a ser un capitulo, y una carpeta con
+/// capitulos desaparece y deja sus capitulos donde estaba ella.
+///
+/// La migracion es idempotente: cuando ya no queda ningun nodo que agrupe no
+/// hace nada.
+pub fn migrate_manuscript_hierarchy(conn: &Connection) -> Result<()> {
+    // Todos los nodos con su padre: hace falta el arbol entero para saber que
+    // profundidad tiene cada uno y quien se queda con sus hijos.
+    let mut stmt = conn.prepare("SELECT id, parent_id, type FROM manuscript_nodes;")?;
+
+    let nodos: Vec<(String, Option<String>, String)> = stmt
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    let padre_de: HashMap<&str, Option<&str>> = nodos
+        .iter()
+        .map(|(id, parent, _)| (id.as_str(), parent.as_deref()))
+        .collect();
+
+    // La profundidad de cada nodo: cuantos antepasados tiene.
+    let mut profundidad: HashMap<&str, usize> = HashMap::new();
+    for (id, _, _) in &nodos {
+        let mut actual = id.as_str();
+        let mut nivel = 0usize;
+        // El limite es una red de seguridad: si el arbol tuviera un ciclo, el
+        // recorrido no se repite indefinidamente.
+        for _ in 0..64 {
+            match padre_de.get(actual).copied().flatten() {
+                Some(padre) => {
+                    nivel += 1;
+                    actual = padre;
+                }
+                None => break,
+            }
+        }
+        profundidad.insert(id.as_str(), nivel);
+    }
+
+    // Los nodos que agrupan, del mas profundo al mas superficial: primero se
+    // resuelven los hijos y despues los padres, para que un capitulo que
+    // estaba dentro de una carpeta llegue hasta arriba antes de decidir.
+    let mut agrupadores: Vec<&(String, Option<String>, String)> = nodos
+        .iter()
+        .filter(|(_, _, tipo)| tipo == "part" || tipo == "folder")
+        .collect();
+
+    agrupadores.sort_by_key(|(id, _, _)| {
+        std::cmp::Reverse(profundidad.get(id.as_str()).copied().unwrap_or(0))
+    });
+
+    for (id, parent_id, _) in agrupadores {
+        let hijos = hijos_de(conn, Some(id.as_str()))?;
+
+        if hijos.iter().any(|(_, tipo, _)| tipo == "chapter") {
+            // El nodo agrupaba capitulos: se borra y sus hijos suben a su
+            // sitio, en el mismo orden de lectura.
+            subir_hijos(conn, id, parent_id.as_deref(), &hijos)?;
+            conn.execute("DELETE FROM manuscript_nodes WHERE id = ?1;", [id])?;
+        } else {
+            // El nodo solo guardaba escenas: pasa a ser un capitulo y se
+            // queda con ellas.
+            conn.execute(
+                "UPDATE manuscript_nodes SET type = 'chapter' WHERE id = ?1;",
+                [id],
+            )?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Los hijos de un padre, con su tipo y su orden.
+fn hijos_de(conn: &Connection, parent_id: Option<&str>) -> Result<Vec<(String, String, i32)>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, type, sort_order FROM manuscript_nodes
+         WHERE parent_id IS ?1 ORDER BY sort_order ASC;",
+    )?;
+
+    let filas = stmt
+        .query_map([parent_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    Ok(filas)
+}
+
+/// Sube los hijos de un nodo que se va a borrar al sitio que ocupaba.
+///
+/// Los hijos ocupan el hueco del nodo entre sus hermanos y conservan su orden
+/// interno: lo que estaba antes, lo que venia del nodo y lo que estaba
+/// despues.
+fn subir_hijos(
+    conn: &Connection,
+    nodo_id: &str,
+    parent_id: Option<&str>,
+    hijos: &[(String, String, i32)],
+) -> Result<()> {
+    let hermanos = hijos_de(conn, parent_id)?;
+
+    let orden_nodo = hermanos
+        .iter()
+        .find(|(id, _, _)| id == nodo_id)
+        .map(|(_, _, orden)| *orden)
+        .unwrap_or(0);
+
+    let antes: Vec<String> = hermanos
+        .iter()
+        .filter(|(id, _, orden)| id != nodo_id && *orden < orden_nodo)
+        .map(|(id, _, _)| id.clone())
+        .collect();
+
+    let despues: Vec<String> = hermanos
+        .iter()
+        .filter(|(id, _, orden)| id != nodo_id && *orden >= orden_nodo)
+        .map(|(id, _, _)| id.clone())
+        .collect();
+
+    let mut nueva = antes;
+    nueva.extend(hijos.iter().map(|(id, _, _)| id.clone()));
+    nueva.extend(despues);
+
+    for (posicion, id) in nueva.iter().enumerate() {
+        conn.execute(
+            "UPDATE manuscript_nodes SET parent_id = ?1, sort_order = ?2 WHERE id = ?3;",
+            (parent_id, (posicion + 1) as i32, id),
+        )?;
     }
 
     Ok(())
@@ -487,6 +632,111 @@ pub fn migrate_block_widths(conn: &Connection) -> Result<()> {
     if con_diseno {
         conn.execute("ALTER TABLE universe_entries DROP COLUMN layout;", [])?;
     }
+
+    Ok(())
+}
+
+/// Anade el titulo a los bloques de las fichas.
+///
+/// Desde la version 9 cada bloque puede tener un titulo propio: lo que
+/// aparece encima de su contenido, para que una ficha larga se pueda leer por
+/// apartados. Los bloques que ya existian se quedan sin titulo: no se
+/// inventa uno, lo pone la autora.
+pub fn migrate_block_titles(conn: &Connection) -> Result<()> {
+    if !has_column(conn, "universe_blocks", "title") {
+        conn.execute("ALTER TABLE universe_blocks ADD COLUMN title TEXT;", [])?;
+    }
+
+    Ok(())
+}
+
+/// Dice si una tabla tiene alguna clave foranea que apunte a otra tabla.
+///
+/// Lo pregunta a SQLite con `PRAGMA foreign_key_list`: la tercera columna de
+/// cada fila es el nombre de la tabla de destino.
+fn apunta_a(conn: &Connection, tabla: &str, destino: &str) -> bool {
+    let mut stmt = match conn.prepare(&format!("PRAGMA foreign_key_list('{}');", tabla)) {
+        Ok(s) => s,
+        Err(_) => return false,
+    };
+
+    let destinos: Vec<String> = match stmt.query_map([], |row| row.get(2)) {
+        Ok(filas) => filas.filter_map(|r| r.ok()).collect(),
+        Err(_) => return false,
+    };
+
+    destinos.iter().any(|d| d == destino)
+}
+
+/// Suelta las claves foraneas que cruzan dos bases de datos.
+///
+/// Desde la version 8 las sagas comparten el universo: las entidades, la linea
+/// temporal y los calendarios de una saga viven en el archivo de la saga, y las
+/// escenas de cada novela en el archivo de la novela. Una clave foranea no
+/// puede cruzar dos bases de datos, asi que las dos que lo hacen se quitan:
+///
+/// - `entity_appearances.entity_id` apuntaba a `universe_entries`.
+/// - `timeline_events.scene_id` apuntaba a `manuscript_nodes`.
+///
+/// Los datos se conservan: solo cambia la regla que los vigila. Las lecturas
+/// descartan lo que apunta a algo que ya no existe.
+pub fn migrate_shared_universe_links(conn: &Connection) -> Result<()> {
+    // Las claves foraneas se desactivan mientras se recrean las tablas: si no,
+    // SQLite no deja cambiar el esquema de una tabla que ya tiene filas.
+    conn.execute("PRAGMA foreign_keys = OFF;", [])?;
+
+    if apunta_a(conn, "entity_appearances", "universe_entries") {
+        conn.execute(
+            "CREATE TABLE entity_appearances_new (
+                id TEXT PRIMARY KEY,
+                entity_id TEXT NOT NULL,
+                scene_id TEXT NOT NULL,
+                kind TEXT NOT NULL DEFAULT 'mention',
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(entity_id, scene_id),
+                FOREIGN KEY(scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
+            );",
+            [],
+        )?;
+        conn.execute(
+            "INSERT INTO entity_appearances_new (id, entity_id, scene_id, kind, updated_at)
+             SELECT id, entity_id, scene_id, kind, updated_at FROM entity_appearances;",
+            [],
+        )?;
+        conn.execute("DROP TABLE entity_appearances;", [])?;
+        conn.execute(
+            "ALTER TABLE entity_appearances_new RENAME TO entity_appearances;",
+            [],
+        )?;
+    }
+
+    if apunta_a(conn, "timeline_events", "manuscript_nodes") {
+        conn.execute(
+            "CREATE TABLE timeline_events_new (
+                id TEXT PRIMARY KEY,
+                scene_id TEXT,
+                calendar_id TEXT,
+                year INTEGER NOT NULL,
+                month INTEGER NOT NULL,
+                day INTEGER NOT NULL,
+                hour INTEGER DEFAULT 0,
+                minute INTEGER DEFAULT 0,
+                title TEXT NOT NULL,
+                description TEXT,
+                FOREIGN KEY(calendar_id) REFERENCES custom_calendars(id) ON DELETE SET NULL
+            );",
+            [],
+        )?;
+        conn.execute(
+            "INSERT INTO timeline_events_new (id, scene_id, calendar_id, year, month, day, hour, minute, title, description)
+             SELECT id, scene_id, calendar_id, year, month, day, hour, minute, title, description FROM timeline_events;",
+            [],
+        )?;
+        conn.execute("DROP TABLE timeline_events;", [])?;
+        conn.execute("ALTER TABLE timeline_events_new RENAME TO timeline_events;", [])?;
+    }
+
+    conn.execute("PRAGMA foreign_keys = ON;", [])?;
 
     Ok(())
 }
@@ -921,4 +1171,198 @@ mod tests {
         assert_eq!(total, 2);
     }
 
+    // ─── El manuscrito en dos niveles ─────────────────────────────────────────
+
+    /// Una conexion con el esquema del proyecto, para meter nodos.
+    fn proyecto() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::database::create_schema(&conn).unwrap();
+        conn
+    }
+
+    /// Inserta un nodo del manuscrito.
+    fn nodo(conn: &Connection, id: &str, parent: Option<&str>, tipo: &str, orden: i32) {
+        conn.execute(
+            "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order)
+             VALUES (?1, ?2, ?1, ?3, ?4);",
+            rusqlite::params![id, parent, tipo, orden],
+        )
+        .unwrap();
+    }
+
+    /// El tipo de un nodo.
+    fn tipo_de(conn: &Connection, id: &str) -> Option<String> {
+        conn.query_row(
+            "SELECT type FROM manuscript_nodes WHERE id = ?1;",
+            [id],
+            |row| row.get(0),
+        )
+        .ok()
+    }
+
+    /// El padre de un nodo.
+    fn padre_de(conn: &Connection, id: &str) -> Option<Option<String>> {
+        conn.query_row(
+            "SELECT parent_id FROM manuscript_nodes WHERE id = ?1;",
+            [id],
+            |row| row.get(0),
+        )
+        .ok()
+    }
+
+    #[test]
+    fn una_carpeta_con_escenas_pasa_a_ser_un_capitulo() {
+        let conn = proyecto();
+        nodo(&conn, "carpeta", None, "folder", 1);
+        nodo(&conn, "escena-1", Some("carpeta"), "scene", 1);
+        nodo(&conn, "escena-2", Some("carpeta"), "scene", 2);
+
+        migrate_manuscript_hierarchy(&conn).unwrap();
+
+        assert_eq!(tipo_de(&conn, "carpeta").as_deref(), Some("chapter"));
+        // Las escenas se quedan donde estaban.
+        assert_eq!(padre_de(&conn, "escena-1").flatten().as_deref(), Some("carpeta"));
+        assert_eq!(padre_de(&conn, "escena-2").flatten().as_deref(), Some("carpeta"));
+    }
+
+    #[test]
+    fn una_carpeta_con_capitulos_se_borra_y_los_capitulos_suben() {
+        let conn = proyecto();
+        nodo(&conn, "capitulo-1", None, "chapter", 1);
+        nodo(&conn, "carpeta", None, "folder", 2);
+        nodo(&conn, "capitulo-2", Some("carpeta"), "chapter", 1);
+        nodo(&conn, "escena", Some("capitulo-2"), "scene", 1);
+
+        migrate_manuscript_hierarchy(&conn).unwrap();
+
+        // La carpeta ya no esta.
+        assert_eq!(tipo_de(&conn, "carpeta"), None);
+        // El capitulo que tenia debajo esta en la raiz, donde estaba la carpeta.
+        assert_eq!(padre_de(&conn, "capitulo-2").flatten(), None);
+        // Y la escena sigue en su capitulo.
+        assert_eq!(
+            padre_de(&conn, "escena").flatten().as_deref(),
+            Some("capitulo-2")
+        );
+        // El capitulo de antes conserva su sitio: va el primero.
+        let orden: i32 = conn
+            .query_row(
+                "SELECT sort_order FROM manuscript_nodes WHERE id = 'capitulo-1';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(orden, 1);
+        let orden: i32 = conn
+            .query_row(
+                "SELECT sort_order FROM manuscript_nodes WHERE id = 'capitulo-2';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(orden, 2);
+    }
+
+    #[test]
+    fn una_carpeta_con_escenas_y_capitulos_se_borra_y_todo_sube() {
+        let conn = proyecto();
+        nodo(&conn, "carpeta", None, "folder", 1);
+        nodo(&conn, "escena-suelta", Some("carpeta"), "scene", 1);
+        nodo(&conn, "capitulo", Some("carpeta"), "chapter", 2);
+
+        migrate_manuscript_hierarchy(&conn).unwrap();
+
+        assert_eq!(tipo_de(&conn, "carpeta"), None);
+        assert_eq!(padre_de(&conn, "escena-suelta").flatten(), None);
+        assert_eq!(padre_de(&conn, "capitulo").flatten(), None);
+    }
+
+    #[test]
+    fn una_carpeta_dentro_de_otra_deja_un_solo_capitulo() {
+        let conn = proyecto();
+        nodo(&conn, "carpeta-grande", None, "folder", 1);
+        nodo(&conn, "carpeta-pequena", Some("carpeta-grande"), "folder", 1);
+        nodo(&conn, "escena", Some("carpeta-pequena"), "scene", 1);
+
+        migrate_manuscript_hierarchy(&conn).unwrap();
+
+        // Las dos carpetas se han resuelto en un solo capitulo.
+        assert_eq!(tipo_de(&conn, "carpeta-grande"), None);
+        assert_eq!(tipo_de(&conn, "carpeta-pequena").as_deref(), Some("chapter"));
+        assert_eq!(
+            padre_de(&conn, "escena").flatten().as_deref(),
+            Some("carpeta-pequena")
+        );
+        assert_eq!(padre_de(&conn, "carpeta-pequena").flatten(), None);
+    }
+
+    #[test]
+    fn una_parte_con_capitulos_se_borra() {
+        let conn = proyecto();
+        nodo(&conn, "acto", None, "part", 1);
+        nodo(&conn, "capitulo", Some("acto"), "chapter", 1);
+        nodo(&conn, "escena", Some("capitulo"), "scene", 1);
+
+        migrate_manuscript_hierarchy(&conn).unwrap();
+
+        assert_eq!(tipo_de(&conn, "acto"), None);
+        assert_eq!(padre_de(&conn, "capitulo").flatten(), None);
+        assert_eq!(
+            padre_de(&conn, "escena").flatten().as_deref(),
+            Some("capitulo")
+        );
+    }
+
+    #[test]
+    fn una_parte_con_escenas_pasa_a_ser_un_capitulo() {
+        let conn = proyecto();
+        nodo(&conn, "acto", None, "part", 1);
+        nodo(&conn, "escena", Some("acto"), "scene", 1);
+
+        migrate_manuscript_hierarchy(&conn).unwrap();
+
+        assert_eq!(tipo_de(&conn, "acto").as_deref(), Some("chapter"));
+        assert_eq!(padre_de(&conn, "escena").flatten().as_deref(), Some("acto"));
+    }
+
+    #[test]
+    fn el_texto_de_las_escenas_no_se_pierde() {
+        let conn = proyecto();
+        nodo(&conn, "carpeta", None, "folder", 1);
+        nodo(&conn, "escena", Some("carpeta"), "scene", 1);
+        conn.execute(
+            "INSERT INTO scene_contents (node_id, content, plain_text)
+             VALUES ('escena', '<p>El viento.</p>', 'El viento.');",
+            [],
+        )
+        .unwrap();
+
+        migrate_manuscript_hierarchy(&conn).unwrap();
+
+        let texto: String = conn
+            .query_row(
+                "SELECT plain_text FROM scene_contents WHERE node_id = 'escena';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(texto, "El viento.");
+    }
+
+    #[test]
+    fn la_migracion_del_arbol_es_idempotente() {
+        let conn = proyecto();
+        nodo(&conn, "carpeta", None, "folder", 1);
+        nodo(&conn, "capitulo", Some("carpeta"), "chapter", 1);
+        nodo(&conn, "escena", Some("capitulo"), "scene", 1);
+
+        migrate_manuscript_hierarchy(&conn).unwrap();
+        migrate_manuscript_hierarchy(&conn).unwrap();
+
+        let total: i32 = conn
+            .query_row("SELECT COUNT(*) FROM manuscript_nodes;", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(total, 2);
+        assert_eq!(tipo_de(&conn, "capitulo").as_deref(), Some("chapter"));
+    }
 }

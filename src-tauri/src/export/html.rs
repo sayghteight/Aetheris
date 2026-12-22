@@ -95,67 +95,59 @@ pub fn generate_with_options(manuscript: &ExportManuscript, options: &ExportOpti
         html.push_str("</p>\n");
     }
 
-    for (pi, part) in manuscript.parts.iter().enumerate() {
-        // Collect chapters with content
-        let chapters_with_content: Vec<_> = part.chapters.iter()
-            .filter(|ch| ch.scenes.iter().any(|s| has_content(s)))
+    for (ci, chapter) in manuscript.chapters.iter().enumerate() {
+        // Collect scenes with content
+        let scenes_with_content: Vec<_> = chapter.scenes.iter()
+            .filter(|s| has_content(s))
             .collect();
 
-        if chapters_with_content.is_empty() {
+        if scenes_with_content.is_empty() {
             continue;
         }
 
-        if pi > 0 {
+        if ci > 0 {
             html.push_str("    <hr>\n");
         }
 
-        if options.include_part_titles {
+        if options.include_chapter_titles {
             html.push_str("    <h2>");
-            html.push_str(&escape_html(&part.title));
+            html.push_str(&escape_html(&chapter.title));
             html.push_str("</h2>\n");
         }
 
-        for chapter in chapters_with_content {
-            if options.include_chapter_titles {
-                html.push_str("        <h3>");
-                html.push_str(&escape_html(&chapter.title));
-                html.push_str("</h3>\n");
+        for scene in scenes_with_content {
+            html.push_str("        <div class=\"scene\">\n");
+
+            if options.include_scene_titles {
+                html.push_str("            <p class=\"scene-title\">");
+                html.push_str(&escape_html(&scene.title));
+                html.push_str("</p>\n");
             }
 
-            for scene in chapter.scenes.iter().filter(|s| has_content(s)) {
-                html.push_str("        <div class=\"scene\">\n");
-
-                if options.include_scene_titles {
-                    html.push_str("            <p class=\"scene-title\">");
-                    html.push_str(&escape_html(&scene.title));
-                    html.push_str("</p>\n");
-                }
-
-                if options.include_synopsis {
-                    if let Some(ref synopsis) = scene.synopsis {
-                        if !synopsis.trim().is_empty() {
-                            html.push_str("            <p class=\"synopsis\">");
-                            html.push_str(&escape_html(synopsis.trim()));
-                            html.push_str("</p>\n");
-                        }
+            if options.include_synopsis {
+                if let Some(ref synopsis) = scene.synopsis {
+                    if !synopsis.trim().is_empty() {
+                        html.push_str("            <p class=\"synopsis\">");
+                        html.push_str(&escape_html(synopsis.trim()));
+                        html.push_str("</p>\n");
                     }
                 }
-
-                html.push_str(&format_scene_content(&scene.content));
-
-                if options.include_author_notes {
-                    if let Some(ref notes) = scene.author_notes {
-                        if !notes.trim().is_empty() {
-                            html.push_str("            <div class=\"author-notes\">\n");
-                            html.push_str("                <strong>Nota del autor:</strong> ");
-                            html.push_str(&escape_html(notes.trim()));
-                            html.push_str("\n            </div>\n");
-                        }
-                    }
-                }
-
-                html.push_str("        </div>\n");
             }
+
+            html.push_str(&format_scene_content(&scene.content));
+
+            if options.include_author_notes {
+                if let Some(ref notes) = scene.author_notes {
+                    if !notes.trim().is_empty() {
+                        html.push_str("            <div class=\"author-notes\">\n");
+                        html.push_str("                <strong>Nota del autor:</strong> ");
+                        html.push_str(&escape_html(notes.trim()));
+                        html.push_str("\n            </div>\n");
+                    }
+                }
+            }
+
+            html.push_str("        </div>\n");
         }
     }
 

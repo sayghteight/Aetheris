@@ -24,17 +24,15 @@ pub struct ExportScene {
     pub author_notes: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
-pub struct ExportPart {
-    pub title: String,
-    pub chapters: Vec<ExportChapter>,
-}
-
+/// El manuscrito que se exporta.
+///
+/// El arbol del manuscrito tiene dos niveles, y la exportacion los tiene
+/// tambien: los capitulos, con sus escenas.
 #[derive(Serialize, Deserialize, Clone)]
 pub struct ExportManuscript {
     pub title: String,
     pub author: Option<String>,
-    pub parts: Vec<ExportPart>,
+    pub chapters: Vec<ExportChapter>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -43,7 +41,6 @@ pub struct ExportOptions {
     pub include_synopsis: bool,
     pub include_author_notes: bool,
     pub include_chapter_titles: bool,
-    pub include_part_titles: bool,
 }
 
 impl Default for ExportOptions {
@@ -53,7 +50,6 @@ impl Default for ExportOptions {
             include_synopsis: false,
             include_author_notes: false,
             include_chapter_titles: true,
-            include_part_titles: true,
         }
     }
 }

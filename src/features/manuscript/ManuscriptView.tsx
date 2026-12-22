@@ -18,11 +18,9 @@ import {
   ChevronRight,
   ChevronLeft,
   BookOpen,
-  Folder,
   FileText,
   Plus,
   PlusCircle,
-  BookOpen as BookOpenIcon,
   Target,
   StickyNote,
   Trash2,
@@ -69,10 +67,9 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
   const treeRef = useRef<HTMLDivElement>(null);
   const [isAddingRoot, setIsAddingRoot] = useState(false);
   const [newRootTitle, setNewRootTitle] = useState('');
-  const [newRootType, setNewRootType] = useState<'part' | 'chapter' | 'scene' | 'folder'>('part');
+  const [newRootType, setNewRootType] = useState<'chapter' | 'scene'>('chapter');
   const [addingChildTo, setAddingChildTo] = useState<string | null>(null);
   const [newChildTitle, setNewChildTitle] = useState('');
-  const [newChildType, setNewChildType] = useState<'part' | 'chapter' | 'scene' | 'folder'>('scene');
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
@@ -169,7 +166,8 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
       return;
     }
     try {
-      const created = await createNode(parentId, trimmed, newChildType);
+      // Dentro de un capitulo solo hay escenas: es el unico hijo posible.
+      const created = await createNode(parentId, trimmed, 'scene');
       if (!expandedNodeIds.includes(parentId)) {
         setExpandedNodeIds([...expandedNodeIds, parentId]);
       }
@@ -177,7 +175,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
       setChildTitleError(null);
       setAddingChildTo(null);
       setSelectedNodeId(created.id);
-      if (created.type === 'scene') setActiveSceneId(created.id);
+      setActiveSceneId(created.id);
     } catch (err) {
       console.error(err);
     }
@@ -215,7 +213,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
   const handleNodeClick = (node: ManuscriptNode, e: React.MouseEvent) => {
     if (e.shiftKey && selectedNodeIds.size > 0) {
       // Range select
-      const nodeList = nodes.filter(n => n.type === 'scene' || n.type === 'chapter' || n.type === 'part' || n.type === 'folder');
+      const nodeList = nodes.filter(n => n.type === 'scene' || n.type === 'chapter');
       const lastSelected = Array.from(selectedNodeIds).pop();
       const lastIndex = nodeList.findIndex(n => n.id === lastSelected);
       const currentIndex = nodeList.findIndex(n => n.id === node.id);
@@ -380,8 +378,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
 
     let Icon = FileText;
     let iconColor = 'text-slate-400';
-    if (node.type === 'part') { Icon = BookOpen; iconColor = 'text-violet-400'; }
-    else if (node.type === 'chapter' || node.type === 'folder') { Icon = Folder; iconColor = 'text-amber-400'; }
+    if (node.type === 'chapter') { Icon = BookOpen; iconColor = 'text-violet-400'; }
 
     return (
       <div key={node.id}>
@@ -450,7 +447,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
           <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
             {node.type !== 'scene' && (
               <button
-                onClick={(e) => { e.stopPropagation(); setAddingChildTo(node.id); setNewChildType(node.type === 'part' ? 'chapter' : 'scene'); }}
+                onClick={(e) => { e.stopPropagation(); setAddingChildTo(node.id); }}
                 className="p-1 hover:bg-[var(--color-bg-hover)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] rounded"
                 title={t('common.create')}
               >
@@ -508,11 +505,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
               />
               {childTitleError && <p className="text-[10px] text-red-400">{childTitleError}</p>}
               <div className="flex justify-between items-center gap-2">
-                <select value={newChildType} onChange={e => setNewChildType(e.target.value as any)} className="bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded text-[10px] text-[var(--color-text-secondary)] px-1 py-0.5 outline-none">
-                  <option value="scene">{t('manuscript.scene')}</option>
-                  <option value="chapter">Chapter</option>
-                  <option value="folder">{t('manuscript.folder')}</option>
-                </select>
+                <span className="text-[10px] text-[var(--color-text-muted)]">{t('manuscript.scene')}</span>
                 <div className="flex gap-1.5">
                   <button onClick={() => { setAddingChildTo(null); setChildTitleError(null); }} className="text-[10px] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]">{t('common.cancel')}</button>
                   <button onClick={() => handleAddChild(node.id)} disabled={!newChildTitle.trim() || !!childTitleError} className="text-[10px] bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white px-2 py-0.5 rounded font-semibold">{t('common.create')}</button>
@@ -549,17 +542,13 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
       );
     }
 
-    // Chapter/part/folder — metadata panel
+    // Capitulo — metadata panel
     return (
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-2xl mx-auto space-y-6">
           {/* Header */}
           <div className="flex items-center gap-3 mb-2">
-            {selectedNode.type === 'part' ? (
-              <BookOpenIcon className="w-6 h-6 text-violet-400" />
-            ) : (
-              <Folder className="w-6 h-6 text-amber-400" />
-            )}
+            <BookOpen className="w-6 h-6 text-violet-400" />
             <div>
               <h2 className="text-xl font-bold text-white">{selectedNode.title}</h2>
               <p className="text-xs text-slate-500 capitalize">{t(`manuscript.${selectedNode.type}`) || selectedNode.type}</p>
@@ -569,7 +558,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
           {/* Synopsis */}
           <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-3">
-              <BookOpenIcon className="w-4 h-4 text-violet-400" />
+              <BookOpen className="w-4 h-4 text-violet-400" />
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">{t('manuscript.synopsis')}</h3>
             </div>
             <textarea
@@ -678,11 +667,11 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
           <>
             <div className="px-2 py-2 border-b border-[var(--color-border)] space-y-2">
               <button
-                onClick={() => { setIsAddingRoot(true); setNewRootType('part'); }}
+                onClick={() => { setIsAddingRoot(true); setNewRootType('chapter'); }}
                 className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-brand)] transition-colors"
               >
                 <PlusCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{t('manuscript.newPart')}</span>
+                <span>{t('manuscript.newChapter')}</span>
               </button>
 
               {/* Estructura o estado: las dos formas de ver el manuscrito */}
@@ -741,8 +730,8 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
                   {rootTitleError && <p className="text-[10px] text-red-400">{rootTitleError}</p>}
                   <div className="flex justify-between items-center">
                     <select value={newRootType} onChange={e => setNewRootType(e.target.value as any)} className="bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded text-xs text-[var(--color-text-secondary)] px-2 py-1 outline-none">
-                      <option value="part">{t('manuscript.part')}</option>
-                      <option value="folder">{t('manuscript.folder')}</option>
+                      <option value="chapter">{t('manuscript.chapter')}</option>
+                      <option value="scene">{t('manuscript.scene')}</option>
                     </select>
                     <div className="flex gap-2 text-xs">
                       <button type="button" onClick={() => { setIsAddingRoot(false); setRootTitleError(null); }} className="text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]">{t('common.cancel')}</button>

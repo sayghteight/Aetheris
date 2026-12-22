@@ -37,8 +37,14 @@ pub fn upload_asset(
     mime_type: String,
     data: Vec<u8>,
 ) -> Result<ProjectAsset, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // Los adjuntos son del universo: las imagenes de las entradas y de los
+    // bloques viven con el, en el archivo de la saga si la novela es de una.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let id = Uuid::new_v4().to_string();
     let now = chrono::Utc::now().to_rfc3339();
@@ -60,8 +66,14 @@ pub fn upload_asset(
 
 #[tauri::command]
 pub fn get_asset(state: State<'_, AppState>, id: String) -> Result<Option<ProjectAsset>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // Los adjuntos son del universo: las imagenes de las entradas y de los
+    // bloques viven con el, en el archivo de la saga si la novela es de una.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let mut stmt = conn
         .prepare("SELECT id, filename, mime_type, data, created_at FROM project_assets WHERE id = ?1;")

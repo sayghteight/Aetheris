@@ -49,7 +49,16 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
   if (!category) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-slate-400">{t('universe.categoryView.categoryNotFound')}</p>
+        <div className="text-center">
+          <FileText className="mx-auto h-12 w-12 text-slate-700" />
+          <p className="mt-4 text-slate-400">{t('universe.categoryView.categoryNotFound')}</p>
+          <button
+            onClick={onBack}
+            className="mt-4 text-sm text-violet-400 hover:text-violet-300"
+          >
+            {t('universe.categoryView.backToIndex')}
+          </button>
+        </div>
       </div>
     );
   }

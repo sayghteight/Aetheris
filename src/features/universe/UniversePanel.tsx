@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useUniverseStore } from './store/universeStore';
 import { useNavigationStore } from '../../store/navigationStore';
+import { useProjectStore } from '../../store/projectStore';
 import { UniverseIndex } from './components/index/UniverseIndex';
 import { CategoryView } from './components/category/CategoryView';
 import { EntryWizard } from './components/wizard/EntryWizard';
@@ -9,15 +10,21 @@ import { UniverseEntryView } from './components/entry/UniverseEntryView';
 // ─── Main Universe Panel ───────────────────────────────────────────────────────
 
 export const UniversePanel: React.FC = () => {
-  const { viewState, setView, selectEntry, selectCategory, loadUniverse, entries } = useUniverseStore();
+  const { viewState, setView, selectEntry, selectCategory, loadUniverse, categories, entries } = useUniverseStore();
   const { selectedUniverseEntryId, selectedUniverseCategoryId, setSelectedUniverse } = useNavigationStore();
+  const activePath = useProjectStore((s) => s.activePath);
 
   const [showWizard, setShowWizard] = useState(false);
 
-  // Load universe data on mount
+  // El universo se lee al abrir el panel y cada vez que cambia de novela.
+  //
+  // El universo es de la novela abierta —o de su saga, que lo comparte con las
+  // demas—, asi que al cambiar de libro lo que habia cargado era de la novela
+  // anterior: la categoria y la entrada que estaban abiertas pueden no
+  // existir en la nueva.
   useEffect(() => {
-    loadUniverse();
-  }, [loadUniverse]);
+    void loadUniverse(activePath ?? undefined);
+  }, [activePath, loadUniverse]);
 
   // Sync with navigation store (for search navigation)
   useEffect(() => {
@@ -67,8 +74,15 @@ export const UniversePanel: React.FC = () => {
     setView('entry');
   };
 
+  // Lo que estaba abierto tiene que seguir existiendo en el universo que hay
+  // cargado. Si no —porque se ha cambiado de novela y la nueva no tiene las
+  // mismas categorias, o porque se ha borrado— no se muestra la pagina de "no
+  // encontrada": se vuelve al indice del universo.
+  const hayCategoria = categories.some((c) => c.id === viewState.selectedCategoryId);
+  const hayEntrada = entries.some((e) => e.id === viewState.selectedEntryId);
+
   // Render based on view state
-  if (viewState.mode === 'entry' && viewState.selectedEntryId) {
+  if (viewState.mode === 'entry' && viewState.selectedEntryId && hayEntrada) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <UniverseEntryView
@@ -79,7 +93,7 @@ export const UniversePanel: React.FC = () => {
     );
   }
 
-  if (viewState.mode === 'category' && viewState.selectedCategoryId) {
+  if (viewState.mode === 'category' && viewState.selectedCategoryId && hayCategoria) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <CategoryView

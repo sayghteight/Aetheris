@@ -6,7 +6,7 @@ use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_fs::FilePath;
 
-use crate::export::{ExportManuscript, ExportPart, ExportChapter, ExportScene, ExportOptions, export_as_html, export_as_markdown, export_as_docx, export_as_pdf, export_as_txt, export_preview_as_html, export_preview_as_markdown, export_preview_as_txt, strip_mentions};
+use crate::export::{ExportManuscript, ExportChapter, ExportScene, ExportOptions, export_as_html, export_as_markdown, export_as_docx, export_as_pdf, export_as_txt, export_preview_as_html, export_preview_as_markdown, export_preview_as_txt, strip_mentions};
 
 pub(crate) fn build_export_manuscript(
     conn: &Connection,
@@ -50,70 +50,7 @@ pub(crate) fn build_export_manuscript(
         .filter_map(|r| r.ok())
         .collect();
 
-    // Build hierarchy: parts -> chapters -> scenes
-    let mut parts: Vec<ExportPart> = Vec::new();
-
-    // Helper: recursively collect parts from a node (which could be a folder, part, or chapter)
-    fn collect_parts(
-        node: &ManuscriptNode,
-        all_nodes: &[ManuscriptNode],
-        conn: &Connection,
-        scene_ids: &Option<Vec<String>>,
-        revisions: Option<&std::collections::HashMap<String, String>>,
-    ) -> Result<Vec<ExportPart>, String> {
-        let mut parts = Vec::new();
-
-        // Helper to check if a scene should be included
-        let include_scene = |scene_id: &str| -> bool {
-            match scene_ids {
-                Some(ids) => ids.is_empty() || ids.contains(&scene_id.to_string()),
-                None => true,
-            }
-        };
-
-        // Direct chapters under this node
-        let chapters: Vec<ExportChapter> = all_nodes
-            .iter()
-            .filter(|n| n.parent_id.as_ref() == Some(&node.id) && n.r#type == "chapter")
-            .map(|chapter| {
-                let scenes = all_nodes
-                    .iter()
-                    .filter(|s| s.parent_id.as_ref() == Some(&chapter.id) && s.r#type == "scene" && include_scene(&s.id))
-                    .map(|scene| build_scene(scene, conn, revisions))
-                    .filter_map(|r| r.ok())
-                    .collect();
-                ExportChapter {
-                    title: chapter.title.clone(),
-                    scenes,
-                }
-            })
-            .collect();
-
-        // If this node is a folder, recurse into child folders
-        let child_parts: Vec<ExportPart> = if node.r#type == "folder" {
-            all_nodes
-                .iter()
-                .filter(|n| n.parent_id.as_ref() == Some(&node.id) && n.r#type == "folder")
-                .flat_map(|child_folder| collect_parts(child_folder, all_nodes, conn, scene_ids, revisions).unwrap_or_default())
-                .collect()
-        } else {
-            Vec::new()
-        };
-
-        // If this node has chapters or is a folder with chapters, create a part
-        if !chapters.is_empty() || !child_parts.is_empty() {
-            let part = ExportPart {
-                title: node.title.clone(),
-                chapters,
-            };
-            parts.push(part);
-        }
-
-        parts.extend(child_parts);
-        Ok(parts)
-    }
-
-    // Helper to check if a scene should be included
+    // Helper: to check if a scene should be included
     let include_scene = |scene_id: &str| -> bool {
         match &scene_ids {
             Some(ids) => ids.is_empty() || ids.contains(&scene_id.to_string()),
@@ -121,77 +58,44 @@ pub(crate) fn build_export_manuscript(
         }
     };
 
-    for node in &nodes {
-        match node.r#type.as_str() {
-            "part" | "folder" => {
-                // part and folder both create export parts
-                if let Ok(mut p) = collect_parts(&node, &nodes, conn, &scene_ids, revisions) {
-                    parts.append(&mut p);
-                }
-            }
-            "chapter" => {
-                // Orphan chapter (no parent or parent is not a part/folder) - create a default part
-                let parent_is_part_or_folder = node.parent_id
-                    .as_ref()
-                    .and_then(|pid| nodes.iter().find(|n| &n.id == pid))
-                    .map(|n| n.r#type == "part" || n.r#type == "folder")
-                    .unwrap_or(false);
-                if !parent_is_part_or_folder {
-                    let part = ExportPart {
-                        title: "Sin parte".to_string(),
-                        chapters: vec![build_chapter(&node, &nodes, conn, &scene_ids, revisions)?],
-                    };
-                    parts.push(part);
-                }
-            }
-            "scene" => {
-                // Scene without a valid parent - this is unusual but handle it
-                if node.parent_id.is_none() && include_scene(&node.id) {
-                    let scene = build_scene(&node, conn, revisions)?;
-                    let chapter = ExportChapter {
-                        title: "Sin capítulo".to_string(),
-                        scenes: vec![scene],
-                    };
-                    let part = ExportPart {
-                        title: "Sin parte".to_string(),
-                        chapters: vec![chapter],
-                    };
-                    parts.push(part);
-                }
-            }
-            _ => {}
-        }
+    // Build hierarchy: chapters -> scenes.
+    //
+    // El arbol del manuscrito tiene dos niveles: el capitulo y sus escenas.
+    // Los capitulos van en el orden en que estan y, dentro de cada uno, sus
+    // escenas tambien.
+    let mut chapters: Vec<ExportChapter> = Vec::new();
+
+    for chapter in nodes.iter().filter(|n| n.r#type == "chapter") {
+        let scenes = nodes
+            .iter()
+            .filter(|s| s.parent_id.as_ref() == Some(&chapter.id) && s.r#type == "scene" && include_scene(&s.id))
+            .map(|scene| build_scene(scene, conn, revisions))
+            .filter_map(|r| r.ok())
+            .collect();
+
+        chapters.push(ExportChapter {
+            title: chapter.title.clone(),
+            scenes,
+        });
     }
 
-    Ok(ExportManuscript { title, author, parts })
-}
+    // Las escenas que no cuelgan de ningun capitulo van en un capitulo sin
+    // titulo, para que no se pierdan al exportar.
+    let sueltas: Vec<ExportScene> = nodes
+        .iter()
+        .filter(|s| s.r#type == "scene" && s.parent_id.is_none() && include_scene(&s.id))
+        .map(|scene| build_scene(scene, conn, revisions))
+        .filter_map(|r| r.ok())
+        .collect();
 
-fn build_chapter(
-    chapter_node: &ManuscriptNode,
-    all_nodes: &[ManuscriptNode],
-    conn: &Connection,
-    scene_ids: &Option<Vec<String>>,
-    revisions: Option<&std::collections::HashMap<String, String>>,
-) -> Result<ExportChapter, String> {
-    let include_scene = |scene_id: &str| -> bool {
-        match scene_ids {
-            Some(ids) => ids.is_empty() || ids.contains(&scene_id.to_string()),
-            None => true,
-        }
-    };
-
-    let mut scenes: Vec<ExportScene> = Vec::new();
-
-    for node in all_nodes {
-        if node.parent_id.as_ref() == Some(&chapter_node.id) && node.r#type == "scene" && include_scene(&node.id) {
-            scenes.push(build_scene(node, conn, revisions)?);
-        }
+    if !sueltas.is_empty() {
+        chapters.push(ExportChapter {
+            title: "Sin capítulo".to_string(),
+            scenes: sueltas,
+        });
     }
 
-    Ok(ExportChapter {
-        title: chapter_node.title.clone(),
-        scenes,
-    })
+    Ok(ExportManuscript { title, author, chapters })
 }
 
 /// Construye la escena que se va a exportar.

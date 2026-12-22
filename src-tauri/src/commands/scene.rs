@@ -264,10 +264,14 @@ pub fn update_scene_content(
     content: String,
     plain_text: String,
 ) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_ok_or("No hay proyecto abierto")?;
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
-    save_scene_content(conn, &node_id, &content, &plain_text)
+    save_scene_content(conn, universo, &node_id, &content, &plain_text)
 }
 
 /// Guarda el contenido vivo de una escena y actualiza lo que depende de el
@@ -275,8 +279,13 @@ pub fn update_scene_content(
 ///
 /// Lo comparten el guardado normal y la restauracion de una revision, para
 /// que ambos caminos deje el proyecto en el mismo estado.
+///
+/// El universo puede estar en otro archivo —el compartido de la saga—, asi
+/// que se reciben las dos conexiones: la de la novela, donde se guarda el
+/// texto, y la del universo, donde se buscan los nombres de las entidades.
 pub fn save_scene_content(
     conn: &Connection,
+    universo: &Connection,
     node_id: &str,
     content: &str,
     plain_text: &str,
@@ -326,7 +335,7 @@ pub fn save_scene_content(
     // Las entidades del universo que aparecen en la escena: se deducen del
     // texto y se guardan en la tabla de apariciones, que leen el corkboard, el
     // Lore Master y el arbol del manuscrito.
-    update_appearances_for_scene(conn, node_id, &normalized_text)?;
+    update_appearances_for_scene(conn, universo, node_id, &normalized_text)?;
 
     // Registro de la actividad de escritura: palabras del día, sesión, minutos
     // estimados y escenas tocadas. Un fallo aquí no debe impedir guardar el

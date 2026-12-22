@@ -72,25 +72,20 @@ fn build_document_xml(manuscript: &ExportManuscript) -> String {
         xml.push_str("</w:p>");
     }
 
-    for (pi, part) in manuscript.parts.iter().enumerate() {
-        if pi > 0 {
+    for (ci, chapter) in manuscript.chapters.iter().enumerate() {
+        if ci > 0 {
             xml.push_str(r#"<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/></w:pBdr><w:spacing w:before="480" w:after="480"/></w:pPr></w:p>"#);
         }
 
-        // Part heading
-        xml.push_str(&create_heading(&part.title, 1));
+        // Chapter heading
+        xml.push_str(&create_heading(&chapter.title, 1));
 
-        for chapter in &part.chapters {
-            // Chapter heading
-            xml.push_str(&create_heading(&chapter.title, 2));
+        for scene in &chapter.scenes {
+            // Scene title
+            xml.push_str(&create_scene_title(&scene.title));
 
-            for scene in &chapter.scenes {
-                // Scene title
-                xml.push_str(&create_scene_title(&scene.title));
-
-                // Scene content
-                xml.push_str(&format_paragraphs(&scene.content));
-            }
+            // Scene content
+            xml.push_str(&format_paragraphs(&scene.content));
         }
     }
 

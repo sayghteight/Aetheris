@@ -36,6 +36,11 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
         [],
     )?;
 
+    // El tipo sigue admitiendo 'part' y 'folder' aunque ya no se creen: la
+    // tabla no se puede recrear sin perder el texto de las escenas, sus
+    // revisiones y sus etiquetas, porque todas cuelgan de ella con
+    // `ON DELETE CASCADE`. La migracion de la version 7 deja el manuscrito en
+    // dos niveles y el backend ya solo crea capitulos y escenas.
     conn.execute(
         "CREATE TABLE IF NOT EXISTS manuscript_nodes (
             id TEXT PRIMARY KEY,
@@ -153,7 +158,6 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             minute INTEGER DEFAULT 0,
             title TEXT NOT NULL,
             description TEXT,
-            FOREIGN KEY(scene_id) REFERENCES manuscript_nodes(id) ON DELETE SET NULL,
             FOREIGN KEY(calendar_id) REFERENCES custom_calendars(id) ON DELETE SET NULL
         );",
         [],
@@ -275,7 +279,9 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
     //
     // Los bloques de una entrada forman una sola lista: `block_order` es el
     // orden global dentro de la entrada y `width` el ancho que ocupa cada uno
-    // ('full', 'half' o 'third'). No hay columnas: la ficha se compone sola.
+    // ('full', 'half' o 'third'). `title` es el titulo que lleva el bloque
+    // encima de su contenido, si tiene alguno. No hay columnas: la ficha se
+    // compone sola.
     conn.execute(
         "CREATE TABLE IF NOT EXISTS universe_blocks (
             id TEXT PRIMARY KEY,
@@ -284,6 +290,7 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             block_type TEXT NOT NULL,
             content TEXT NOT NULL,
             width TEXT NOT NULL DEFAULT 'full',
+            title TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (entry_id) REFERENCES universe_entries(id) ON DELETE CASCADE
@@ -321,6 +328,13 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
     // - `mention`: se ha deducido del texto de la escena.
     // - `manual`: lo ha marcado la autora.
     // - `excluded`: la autora lo ha quitado, aunque el texto lo mencione.
+    //
+    // La entidad se guarda por identificador y SIN clave foranea: cuando la
+    // novela pertenece a una saga, las entidades viven en el archivo
+    // compartido de la saga y las escenas en el de la novela, de modo que la
+    // clave foranea cruzaria dos bases de datos distintas. Quitar una entidad
+    // compartida deja en pie las apariciones que la apuntaban, y las lecturas
+    // las descartan al no encontrar la entidad.
     conn.execute(
         "CREATE TABLE IF NOT EXISTS entity_appearances (
             id TEXT PRIMARY KEY,
@@ -329,7 +343,6 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             kind TEXT NOT NULL DEFAULT 'mention',
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(entity_id, scene_id),
-            FOREIGN KEY (entity_id) REFERENCES universe_entries(id) ON DELETE CASCADE,
             FOREIGN KEY (scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
         );",
         [],

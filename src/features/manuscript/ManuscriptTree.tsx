@@ -7,7 +7,6 @@ import {
   ChevronDown,
   ChevronRight,
   BookOpen,
-  Folder,
   FileText,
   Plus,
   PlusCircle
@@ -22,12 +21,11 @@ export const ManuscriptTree: React.FC = () => {
   const { t } = useI18n();
   const [isAddingRoot, setIsAddingRoot] = useState(false);
   const [newRootTitle, setNewRootTitle] = useState('');
-  const [newRootType, setNewRootType] = useState<'part' | 'chapter' | 'scene' | 'folder'>('part');
+  const [newRootType, setNewRootType] = useState<'chapter' | 'scene'>('chapter');
 
   // Agregar subnodo
   const [addingChildTo, setAddingChildTo] = useState<string | null>(null);
   const [newChildTitle, setNewChildTitle] = useState('');
-  const [newChildType, setNewChildType] = useState<'part' | 'chapter' | 'scene' | 'folder'>('scene');
 
   // Convert array to Record for existing toggle logic
   const expandedNodes = expandedNodeIds.reduce((acc, id) => ({ ...acc, [id]: true }), {} as Record<string, boolean>);
@@ -68,7 +66,8 @@ export const ManuscriptTree: React.FC = () => {
   const handleAddChild = async (parentId: string) => {
     if (!newChildTitle.trim()) return;
     try {
-      const created = await createNode(parentId, newChildTitle.trim(), newChildType);
+      // Dentro de un capitulo solo hay escenas: es el unico hijo posible.
+      const created = await createNode(parentId, newChildTitle.trim(), 'scene');
       // Auto expandir
       if (!expandedNodeIds.includes(parentId)) {
         setExpandedNodeIds([...expandedNodeIds, parentId]);
@@ -76,9 +75,7 @@ export const ManuscriptTree: React.FC = () => {
       setNewChildTitle('');
       setAddingChildTo(null);
       setSelectedNodeId(created.id);
-      if (newChildType === 'scene') {
-        setActiveSceneId(created.id);
-      }
+      setActiveSceneId(created.id);
     } catch (err) {
       console.error(err);
     }
@@ -97,12 +94,9 @@ export const ManuscriptTree: React.FC = () => {
     // Selector de icono
     let Icon = FileText;
     let iconColor = 'text-slate-400';
-    if (node.type === 'part') {
+    if (node.type === 'chapter') {
       Icon = BookOpen;
       iconColor = 'text-violet-400';
-    } else if (node.type === 'chapter' || node.type === 'folder') {
-      Icon = Folder;
-      iconColor = 'text-amber-400';
     }
 
     return (
@@ -143,7 +137,6 @@ export const ManuscriptTree: React.FC = () => {
                 onClick={(e) => {
                   e.stopPropagation();
                   setAddingChildTo(node.id);
-                  setNewChildType(node.type === 'part' ? 'chapter' : 'scene');
                 }}
                 className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
                 title={t('manuscript.addElement')}
@@ -171,15 +164,7 @@ export const ManuscriptTree: React.FC = () => {
                 }}
               />
               <div className="flex justify-between items-center gap-2">
-                <select 
-                  value={newChildType}
-                  onChange={(e) => setNewChildType(e.target.value as any)}
-                  className="bg-slate-900 border border-slate-850 rounded text-[10px] text-slate-350 px-1 py-0.5 outline-none"
-                >
-                  <option value="scene">{t('manuscript.scene')}</option>
-                  <option value="chapter">{t('manuscript.chapter')}</option>
-                  <option value="folder">{t('manuscript.folder')}</option>
-                </select>
+                <span className="text-[10px] text-slate-350">{t('manuscript.scene')}</span>
                 <div className="flex gap-1.5">
                   <button onClick={() => setAddingChildTo(null)} className="text-[10px] text-slate-500 hover:text-slate-300">
                     {t('common.cancel')}
@@ -212,10 +197,10 @@ export const ManuscriptTree: React.FC = () => {
         <button 
           onClick={() => {
             setIsAddingRoot(true);
-            setNewRootType('part');
+            setNewRootType('chapter');
           }}
           className="p-1 hover:bg-slate-900 text-slate-400 hover:text-violet-400 rounded transition-colors"
-          title={t('manuscript.newPartRootNode')}
+          title={t('manuscript.newChapter')}
         >
           <PlusCircle className="w-4 h-4" />
         </button>
@@ -230,7 +215,7 @@ export const ManuscriptTree: React.FC = () => {
 
         {rootNodes.length === 0 && !isAddingRoot && (
           <div className="text-center py-8 px-4 text-xs text-slate-600">
-            The manuscript is empty. Create a new Part to begin.
+            The manuscript is empty. Create a new chapter to begin.
           </div>
         )}
 
@@ -252,8 +237,7 @@ export const ManuscriptTree: React.FC = () => {
                 onChange={(e) => setNewRootType(e.target.value as any)}
                 className="bg-slate-950 border border-slate-850 rounded text-xs text-slate-400 px-2 py-1 outline-none"
               >
-                <option value="part">{t('manuscript.part')}</option>
-                <option value="folder">{t('manuscript.folder')}</option>
+                <option value="chapter">{t('manuscript.chapter')}</option>
                 <option value="scene">{t('manuscript.scene')}</option>
               </select>
               <div className="flex gap-2 text-xs">

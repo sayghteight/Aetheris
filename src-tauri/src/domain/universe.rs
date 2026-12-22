@@ -86,6 +86,12 @@ pub struct WikiBlock {
     pub content: serde_json::Value,
     /// Ancho que ocupa el bloque: 'full', 'half' o 'third'.
     pub width: String,
+    /// Titulo del bloque: lo que aparece encima de su contenido.
+    ///
+    /// Es opcional: un bloque puede no tener titulo, que es lo que pasa con
+    /// los que ya existian antes de que existiera esta columna.
+    #[serde(default)]
+    pub title: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }

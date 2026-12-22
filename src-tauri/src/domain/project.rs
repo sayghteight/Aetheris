@@ -87,6 +87,12 @@ pub struct RecentProject {
     pub author: Option<String>,
     pub genre: Option<String>,
     pub last_opened: String,
+    /// Que es esta entrada: `novel` para una novela y `saga` para una saga.
+    ///
+    /// Las entradas que ya estaban guardadas no tienen este campo y se
+    /// cuentan como novelas.
+    #[serde(default)]
+    pub kind: String,
 }
 
 /// Progreso de escritura de un proyecto cerrado.

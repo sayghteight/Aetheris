@@ -26,7 +26,6 @@ interface ExportOptions {
   includeSynopsis: boolean;
   includeAuthorNotes: boolean;
   includeChapterTitles: boolean;
-  includePartTitles: boolean;
 }
 
 // ─── Format Icons ───────────────────────────────────────────────────────────
@@ -60,12 +59,6 @@ interface ChapterInfo {
   scenes: SceneInfo[];
 }
 
-interface PartInfo {
-  id: string;
-  title: string;
-  chapters: ChapterInfo[];
-}
-
 /** Revision de una escena, tal y como la devuelve el backend. */
 interface RevisionMeta {
   id: string;
@@ -80,42 +73,17 @@ interface RevisionMeta {
 /** Valor del selector de capitulo cuando sus escenas no van todas iguales. */
 const MIXED_VALUE = '__mixed__';
 
-const buildTree = (nodes: ManuscriptNode[]): { parts: PartInfo[]; orphanChapters: ChapterInfo[] } => {
-  const parts: PartInfo[] = [];
-  const orphanChapters: ChapterInfo[] = [];
-  const partsAndFolders = nodes.filter((n) => n.type === 'part' || n.type === 'folder');
+const buildTree = (nodes: ManuscriptNode[]): { chapters: ChapterInfo[] } => {
   const chapters = nodes.filter((n) => n.type === 'chapter');
   const scenes = nodes.filter((n) => n.type === 'scene');
 
-  for (const pf of partsAndFolders) {
-    const partChapters: ChapterInfo[] = [];
-    const directChapters = chapters.filter((c) => c.parent_id === pf.id);
-    for (const ch of directChapters) {
-      const chScenes = scenes.filter((s) => s.parent_id === ch.id).map((s) => ({ id: s.id, title: s.title }));
-      partChapters.push({ id: ch.id, title: ch.title, scenes: chScenes });
-    }
-    const childFolders = partsAndFolders.filter((f) => f.parent_id === pf.id);
-    for (const cf of childFolders) {
-      const cfChapters = chapters.filter((c) => c.parent_id === cf.id);
-      for (const ch of cfChapters) {
-        const chScenes = scenes.filter((s) => s.parent_id === ch.id).map((s) => ({ id: s.id, title: s.title }));
-        partChapters.push({ id: ch.id, title: ch.title, scenes: chScenes });
-      }
-    }
-    if (partChapters.length > 0 || directChapters.length > 0) {
-      parts.push({ id: pf.id, title: pf.title, chapters: partChapters });
-    }
-  }
+  const lista: ChapterInfo[] = chapters.map((ch) => ({
+    id: ch.id,
+    title: ch.title,
+    scenes: scenes.filter((s) => s.parent_id === ch.id).map((s) => ({ id: s.id, title: s.title })),
+  }));
 
-  for (const ch of chapters) {
-    const parentIsPartOrFolder = partsAndFolders.some((pf) => pf.id === ch.parent_id);
-    if (!parentIsPartOrFolder) {
-      const chScenes = scenes.filter((s) => s.parent_id === ch.id).map((s) => ({ id: s.id, title: s.title }));
-      orphanChapters.push({ id: ch.id, title: ch.title, scenes: chScenes });
-    }
-  }
-
-  return { parts, orphanChapters };
+  return { chapters: lista };
 };
 
 // ─── Preview Modal ──────────────────────────────────────────────────────────
@@ -211,7 +179,7 @@ const SceneSelector = ({
   onSetSceneRevision,
   onSetChapterRevision,
 }: {
-  tree: { parts: PartInfo[]; orphanChapters: ChapterInfo[] };
+  tree: { chapters: ChapterInfo[] };
   selectedSceneIds: Set<string>;
   onToggleScene: (id: string) => void;
   onToggleAll: () => void;
@@ -224,7 +192,6 @@ const SceneSelector = ({
   onSetChapterRevision: (scenes: SceneInfo[], number: number | null) => void;
 }) => {
   const { t } = useI18n();
-  const [expandedParts, setExpandedParts] = useState<Set<string>>(new Set(tree.parts.map((p) => p.id)));
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
 
   /** Numeros de revision disponibles en las escenas de un capitulo. */
@@ -264,13 +231,6 @@ const SceneSelector = ({
   const selectClass =
     'shrink-0 rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300 outline-none focus:border-amber-500 max-w-[8.5rem]';
 
-  const togglePart = (id: string) => {
-    const next = new Set(expandedParts);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setExpandedParts(next);
-  };
-
   const toggleChapter = (id: string) => {
     const next = new Set(expandedChapters);
     if (next.has(id)) next.delete(id);
@@ -278,8 +238,7 @@ const SceneSelector = ({
     setExpandedChapters(next);
   };
 
-  const totalScenes = tree.parts.reduce((acc, p) => acc + p.chapters.reduce((a, c) => a + c.scenes.length, 0), 0) +
-    tree.orphanChapters.reduce((a, c) => a + c.scenes.length, 0);
+  const totalScenes = tree.chapters.reduce((acc, c) => acc + c.scenes.length, 0);
 
   return (
     <div className="rounded-2xl border border-slate-800/60 bg-slate-900/40 overflow-hidden">
@@ -303,49 +262,89 @@ const SceneSelector = ({
       </div>
 
       <div className="max-h-80 overflow-y-auto p-4 space-y-3">
-        {tree.parts.map((part) => (
-          <div key={part.id} className="space-y-1">
-            {/* Part Header */}
-            <button
-              onClick={() => togglePart(part.id)}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/40 hover:bg-slate-800/60 transition-colors text-left"
-            >
-              {expandedParts.has(part.id) ? (
-                <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+        {tree.chapters.map((chapter) => (
+          <div key={chapter.id} className="space-y-1">
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => toggleChapter(chapter.id)}
+                className="flex-1 min-w-0 flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/40 hover:bg-slate-800/60 transition-colors text-left"
+              >
+                {expandedChapters.has(chapter.id) ? (
+                  <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
+                )}
+                <span className="text-sm font-semibold text-slate-300 truncate">{chapter.title}</span>
+                <span className="ml-auto text-xs text-slate-600">
+                  {chapter.scenes.length} escenas
+                </span>
+              </button>
+
+              {/* Revision del capitulo: se aplica a todas sus escenas */}
+              {chapterNumbers(chapter.scenes).length > 0 && (
+                <select
+                  value={chapterSelection(chapter.scenes)}
+                  onChange={(e) =>
+                    onSetChapterRevision(
+                      chapter.scenes,
+                      e.target.value === '' ? null : Number(e.target.value)
+                    )
+                  }
+                  title={t('export.revisionsHint')}
+                  className={selectClass}
+                >
+                  <option value="">{t('export.revisionCurrent')}</option>
+                  {chapterNumbers(chapter.scenes).map((number) => (
+                    <option key={number} value={number}>
+                      r{number}
+                    </option>
+                  ))}
+                  <option value={MIXED_VALUE} disabled>
+                    {t('export.revisionMixed')}
+                  </option>
+                </select>
               )}
-              <span className="text-sm font-semibold text-slate-300 truncate">{part.title}</span>
-              <span className="ml-auto text-xs text-slate-600">
-                {part.chapters.reduce((a, c) => a + c.scenes.length, 0)} escenas
-              </span>
-            </button>
+            </div>
 
-            {/* Chapters */}
-            {expandedParts.has(part.id) && (
-              <div className="ml-4 space-y-1">
-                {part.chapters.map((chapter) => (
-                  <div key={chapter.id}>
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => toggleChapter(chapter.id)}
-                        className="flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-slate-800/30 transition-colors text-left"
-                      >
-                        {expandedChapters.has(chapter.id) ? (
-                          <ChevronDown className="w-3 h-3 text-slate-600 shrink-0" />
-                        ) : (
-                          <ChevronRight className="w-3 h-3 text-slate-600 shrink-0" />
-                        )}
-                        <span className="text-xs font-medium text-slate-400 truncate">{chapter.title}</span>
-                      </button>
+            {expandedChapters.has(chapter.id) && (
+              <div className="ml-6 space-y-0.5 mt-1">
+                {chapter.scenes.map((scene) => {
+                  const sceneRevisions = revisions.get(scene.id) ?? [];
+                  const selected = sceneRevisionNumber.get(scene.id);
+                  return (
+                    <div
+                      key={scene.id}
+                      className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-800/20 group"
+                    >
+                      <label className="flex flex-1 min-w-0 items-center gap-2 cursor-pointer">
+                        <div
+                          className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                            selectedSceneIds.has(scene.id)
+                              ? 'bg-amber-500 border-amber-500'
+                              : 'border-slate-600 group-hover:border-slate-500'
+                          }`}
+                        >
+                          {selectedSceneIds.has(scene.id) && (
+                            <Check className="w-2.5 h-2.5 text-black" />
+                          )}
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={selectedSceneIds.has(scene.id)}
+                          onChange={() => onToggleScene(scene.id)}
+                          className="sr-only"
+                        />
+                        <span className="text-xs text-slate-500 truncate group-hover:text-slate-400">
+                          {scene.title}
+                        </span>
+                      </label>
 
-                      {/* Revision del capitulo: se aplica a todas sus escenas */}
-                      {chapterNumbers(chapter.scenes).length > 0 && (
+                      {sceneRevisions.length > 0 && (
                         <select
-                          value={chapterSelection(chapter.scenes)}
+                          value={selected !== undefined ? String(selected) : ''}
                           onChange={(e) =>
-                            onSetChapterRevision(
-                              chapter.scenes,
+                            onSetSceneRevision(
+                              scene.id,
                               e.target.value === '' ? null : Number(e.target.value)
                             )
                           }
@@ -353,178 +352,20 @@ const SceneSelector = ({
                           className={selectClass}
                         >
                           <option value="">{t('export.revisionCurrent')}</option>
-                          {chapterNumbers(chapter.scenes).map((number) => (
-                            <option key={number} value={number}>
-                              r{number}
+                          {sceneRevisions.map((revision) => (
+                            <option key={revision.id} value={revision.revision_number}>
+                              {revisionOptionLabel(revision)}
                             </option>
                           ))}
-                          <option value={MIXED_VALUE} disabled>
-                            {t('export.revisionMixed')}
-                          </option>
                         </select>
                       )}
                     </div>
-
-                    {expandedChapters.has(chapter.id) && (
-                      <div className="ml-6 space-y-0.5 mt-1">
-                        {chapter.scenes.map((scene) => {
-                          const sceneRevisions = revisions.get(scene.id) ?? [];
-                          const selected = sceneRevisionNumber.get(scene.id);
-                          return (
-                            <div
-                              key={scene.id}
-                              className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-800/20 group"
-                            >
-                              <label className="flex flex-1 min-w-0 items-center gap-2 cursor-pointer">
-                                <div
-                                  className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                                    selectedSceneIds.has(scene.id)
-                                      ? 'bg-amber-500 border-amber-500'
-                                      : 'border-slate-600 group-hover:border-slate-500'
-                                  }`}
-                                >
-                                  {selectedSceneIds.has(scene.id) && (
-                                    <Check className="w-2.5 h-2.5 text-black" />
-                                  )}
-                                </div>
-                                <input
-                                  type="checkbox"
-                                  checked={selectedSceneIds.has(scene.id)}
-                                  onChange={() => onToggleScene(scene.id)}
-                                  className="sr-only"
-                                />
-                                <span className="text-xs text-slate-500 truncate group-hover:text-slate-400">
-                                  {scene.title}
-                                </span>
-                              </label>
-
-                              {/* Revision de la escena */}
-                              {sceneRevisions.length > 0 && (
-                                <select
-                                  value={selected !== undefined ? String(selected) : ''}
-                                  onChange={(e) =>
-                                    onSetSceneRevision(
-                                      scene.id,
-                                      e.target.value === '' ? null : Number(e.target.value)
-                                    )
-                                  }
-                                  title={t('export.revisionsHint')}
-                                  className={selectClass}
-                                >
-                                  <option value="">{t('export.revisionCurrent')}</option>
-                                  {sceneRevisions.map((revision) => (
-                                    <option key={revision.id} value={revision.revision_number}>
-                                      {revisionOptionLabel(revision)}
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
         ))}
-
-        {/* Orphan Chapters */}
-        {tree.orphanChapters.length > 0 && (
-          <div className="pt-2 border-t border-slate-800/40 space-y-1">
-            <p className="text-xs font-medium text-slate-600 px-3 py-1">Independent chapters</p>
-            {tree.orphanChapters.map((chapter) => (
-              <div key={chapter.id}>
-                <div className="flex items-center gap-1 px-3 py-1">
-                  <span className="text-xs font-medium text-slate-500 truncate flex-1">
-                    {chapter.title}
-                  </span>
-                  {chapterNumbers(chapter.scenes).length > 0 && (
-                    <select
-                      value={chapterSelection(chapter.scenes)}
-                      onChange={(e) =>
-                        onSetChapterRevision(
-                          chapter.scenes,
-                          e.target.value === '' ? null : Number(e.target.value)
-                        )
-                      }
-                      title={t('export.revisionsHint')}
-                      className={selectClass}
-                    >
-                      <option value="">{t('export.revisionCurrent')}</option>
-                      {chapterNumbers(chapter.scenes).map((number) => (
-                        <option key={number} value={number}>
-                          r{number}
-                        </option>
-                      ))}
-                      <option value={MIXED_VALUE} disabled>
-                        {t('export.revisionMixed')}
-                      </option>
-                    </select>
-                  )}
-                </div>
-                <div className="ml-4 space-y-0.5">
-                  {chapter.scenes.map((scene) => {
-                    const sceneRevisions = revisions.get(scene.id) ?? [];
-                    const selected = sceneRevisionNumber.get(scene.id);
-                    return (
-                      <div
-                        key={scene.id}
-                        className="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-800/20 group"
-                      >
-                        <label className="flex flex-1 min-w-0 items-center gap-2 cursor-pointer">
-                          <div
-                            className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                              selectedSceneIds.has(scene.id)
-                                ? 'bg-amber-500 border-amber-500'
-                                : 'border-slate-600 group-hover:border-slate-500'
-                            }`}
-                          >
-                            {selectedSceneIds.has(scene.id) && (
-                              <Check className="w-2.5 h-2.5 text-black" />
-                            )}
-                          </div>
-                          <input
-                            type="checkbox"
-                            checked={selectedSceneIds.has(scene.id)}
-                            onChange={() => onToggleScene(scene.id)}
-                            className="sr-only"
-                          />
-                          <span className="text-xs text-slate-500 truncate group-hover:text-slate-400">
-                            {scene.title}
-                          </span>
-                        </label>
-
-                        {sceneRevisions.length > 0 && (
-                          <select
-                            value={selected !== undefined ? String(selected) : ''}
-                            onChange={(e) =>
-                              onSetSceneRevision(
-                                scene.id,
-                                e.target.value === '' ? null : Number(e.target.value)
-                              )
-                            }
-                            title={t('export.revisionsHint')}
-                            className={selectClass}
-                          >
-                            <option value="">{t('export.revisionCurrent')}</option>
-                            {sceneRevisions.map((revision) => (
-                              <option key={revision.id} value={revision.revision_number}>
-                                {revisionOptionLabel(revision)}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
@@ -566,7 +407,6 @@ const OptionsPanel = ({
       {isOpen && (
         <div className="px-5 pb-4 border-t border-slate-800/60 space-y-3 pt-4">
           {[
-            { key: 'includePartTitles', label: t('ui.partTitles') },
             { key: 'includeChapterTitles', label: t('ui.chapterTitles') },
             { key: 'includeSceneTitles', label: t('ui.sceneTitles') },
             { key: 'includeSynopsis', label: t('manuscript.synopsis') },
@@ -612,7 +452,6 @@ export const ExportPanel: React.FC = () => {
     includeSynopsis: false,
     includeAuthorNotes: false,
     includeChapterTitles: true,
-    includePartTitles: true,
   });
   const [previewFormat, setPreviewFormat] = useState<ExportFormat | null>(null);
   /** Historial de cada escena, indexado por id de escena. */
@@ -652,12 +491,7 @@ export const ExportPanel: React.FC = () => {
 
   const allSceneIds = useMemo(() => {
     const ids: string[] = [];
-    for (const part of tree.parts) {
-      for (const ch of part.chapters) {
-        ids.push(...ch.scenes.map((s) => s.id));
-      }
-    }
-    for (const ch of tree.orphanChapters) {
+    for (const ch of tree.chapters) {
       ids.push(...ch.scenes.map((s) => s.id));
     }
     return ids;

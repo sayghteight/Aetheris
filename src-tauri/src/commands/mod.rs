@@ -23,6 +23,7 @@ pub mod manuscript;
 pub mod metrics;
 pub mod project;
 pub mod revisions;
+pub mod saga;
 pub mod scene;
 pub mod search;
 pub mod settings;
@@ -34,7 +35,7 @@ pub mod updater;
 // ── Imports comunes ──────────────────────────────────────────────────────────
 // Se re-exportan para que los submodulos los hereden con `use super::*;`.
 pub use crate::backup::{BackupStatus, ProjectContext, SnapshotInfo};
-pub use crate::database::initialize_database;
+pub use crate::database::{initialize_database, initialize_database_with_universe};
 pub use crate::domain::*;
 pub use crate::state::AppState;
 pub use rusqlite::{Connection, OpenFlags};
@@ -60,6 +61,7 @@ pub use manuscript::*;
 pub use metrics::*;
 pub use project::*;
 pub use revisions::*;
+pub use saga::*;
 pub use scene::*;
 pub use search::*;
 pub use settings::*;

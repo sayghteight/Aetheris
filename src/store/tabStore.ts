@@ -387,7 +387,7 @@ export const openUniverseEntryTab = (
 export const openManuscriptNodeTab = (
   nodeId: string,
   nodeTitle: string,
-  nodeType: 'chapter' | 'scene' | 'part' | 'folder'
+  nodeType: 'chapter' | 'scene'
 ) => {
   const { openTab } = useTabStore.getState();
 

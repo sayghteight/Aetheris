@@ -29,7 +29,7 @@ import { useManuscriptStore } from '../../../../store/manuscriptStore';
 import { useI18n } from '../../../../i18n';
 import { BlockEditor } from '../editor/BlockEditor';
 import type { UniverseEntry, EntryType, UniverseBlock, ArcBeat } from '../../types';
-import { getEntryTypeColor, BLOCK_WIDTH } from '../../types';
+import { getEntryTypeColor, normalizarCitas, normalizarReferencias, BLOCK_WIDTH } from '../../types';
 import { sanitizeHtml } from '../../../../utils/sanitize';
 
 interface ProjectAsset {
@@ -548,7 +548,24 @@ const GalleryView: React.FC<{ assetIds: string[]; layout: 'grid' | 'masonry' | '
 
 // ─── Read Mode Block ───────────────────────────────────────────────────────────
 
-const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
+/**
+ * Un bloque de la ficha, tal y como se lee.
+ *
+ * El titulo va encima del contenido: es lo que permite recorrer una ficha
+ * larga por apartados.
+ */
+const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => (
+  <>
+    {block.title && (
+      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-400">
+        {block.title}
+      </h3>
+    )}
+    <ReadModeContent block={block} />
+  </>
+);
+
+const ReadModeContent: React.FC<{ block: UniverseBlock }> = ({ block }) => {
   const { t } = useI18n();
   const { entries } = useUniverseStore();
   const { nodes: manuscriptNodes } = useManuscriptStore();
@@ -591,17 +608,24 @@ const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
     }
 
     case 'quote': {
-      const { text, attribution, source } = content as { type: 'quote'; text: string; attribution?: string; source?: string };
+      // Un bloque de citas puede traer varias: se muestran todas.
+      const { items } = normalizarCitas(content);
+      if (items.length === 0) return null;
+
       return (
-        <blockquote className="mb-4 border-l-2 border-violet-500/50 pl-4 italic text-slate-400">
-          <p>{text}</p>
-          {attribution && (
-            <footer className="mt-2 text-xs text-slate-500">
-              — {attribution}
-              {source && <span className="text-slate-600"> ({source})</span>}
-            </footer>
-          )}
-        </blockquote>
+        <div className="mb-4 space-y-4">
+          {items.map((cita) => (
+            <blockquote key={cita.id} className="border-l-2 border-violet-500/50 pl-4 italic text-slate-400">
+              <p>{cita.text}</p>
+              {cita.attribution && (
+                <footer className="mt-2 text-xs text-slate-500">
+                  — {cita.attribution}
+                  {cita.source && <span className="text-slate-600"> ({cita.source})</span>}
+                </footer>
+              )}
+            </blockquote>
+          ))}
+        </div>
       );
     }
 
@@ -712,57 +736,75 @@ const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
     }
 
     case 'entry-reference': {
-      // Support both old format (entryId) and new format (referenceType + referenceId)
-      const oldContent = content as { type: 'entry-reference'; entryId?: string; referenceType?: string; referenceId?: string };
-      const referenceType = oldContent.referenceType as 'entry' | 'chapter' || 'entry';
-      const referenceId = oldContent.referenceId || oldContent.entryId || '';
+      // Un bloque de referencias puede traer varias: se muestran todas.
+      const { references } = normalizarReferencias(content);
+      // Las que estan a medio hacer —sin elegir nada todavia— no se teach.
+      const lasQueSi = references.filter((referencia) => referencia.referenceId);
 
-      if (!referenceId) {
+      if (lasQueSi.length === 0) {
         return (
-          <div className="mb-4 rounded-lg border border-red-500/50 bg-red-500/10 p-4 text-center text-sm text-red-400">
+          <div className="mb-4 rounded-lg border border-slate-700/50 bg-slate-800/30 p-4 text-center text-sm text-slate-500">
             {t('universe.blocks.noReference')}
           </div>
         );
       }
 
-      const isChapter = referenceType === 'chapter';
-      const referencedEntry = !isChapter ? entries.find((e) => e.id === referenceId) : null;
-      const referencedChapter = isChapter ? manuscriptNodes.find((n) => n.id === referenceId) : null;
-
-      if (!referencedEntry && !referencedChapter) {
-        return (
-          <div className="mb-4 rounded-lg border border-red-500/50 bg-red-500/10 p-4 text-center text-sm text-red-400">
-            {t('universe.entryView.referenceNotFound')}
-          </div>
-        );
-      }
-
-      const displayName = isChapter ? referencedChapter?.title : referencedEntry?.name;
-      const Icon = isChapter ? BookOpen : (typeIcons[referencedEntry!.entryType] || FileText);
-      const color = isChapter ? '#f59e0b' : getEntryTypeColor(referencedEntry!.entryType);
-      const displaySubtype = isChapter
-        ? (referencedChapter?.type === 'chapter' ? t('universe.blocks.chapter') : t('universe.blocks.scene'))
-        : referencedEntry?.entryType;
-
       return (
-        <div
-          className="mb-4 flex items-center gap-3 rounded-lg border p-4"
-          style={{ borderColor: `${color}40`, backgroundColor: `${color}10` }}
-        >
-          <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
-            style={{ borderColor: `${color}40`, backgroundColor: `${color}15` }}
-          >
-            <Icon className="h-4 w-4" color={color} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium" style={{ color }}>
-              {displayName}
-            </p>
-            <p className="truncate text-xs text-slate-500">
-              {displaySubtype}
-            </p>
-          </div>
+        <div className="mb-4 space-y-3">
+          {lasQueSi.map((referencia) => {
+            const isChapter = referencia.referenceType === 'chapter';
+            const referencedEntry = !isChapter
+              ? entries.find((e) => e.id === referencia.referenceId)
+              : null;
+            const referencedChapter = isChapter
+              ? manuscriptNodes.find((n) => n.id === referencia.referenceId)
+              : null;
+
+            if (!referencedEntry && !referencedChapter) {
+              return (
+                <div
+                  key={referencia.id}
+                  className="rounded-lg border border-red-500/50 bg-red-500/10 p-4 text-center text-sm text-red-400"
+                >
+                  {t('universe.entryView.referenceNotFound')}
+                </div>
+              );
+            }
+
+            const displayName = isChapter ? referencedChapter?.title : referencedEntry?.name;
+            const Icon = isChapter ? BookOpen : typeIcons[referencedEntry!.entryType] || FileText;
+            const color = isChapter ? '#f59e0b' : getEntryTypeColor(referencedEntry!.entryType);
+            const displaySubtype = isChapter
+              ? referencedChapter?.type === 'chapter'
+                ? t('universe.blocks.chapter')
+                : t('universe.blocks.scene')
+              : referencedEntry?.entryType;
+
+            return (
+              <div key={referencia.id}>
+                <div
+                  className="flex items-center gap-3 rounded-lg border p-4"
+                  style={{ borderColor: `${color}40`, backgroundColor: `${color}10` }}
+                >
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
+                    style={{ borderColor: `${color}40`, backgroundColor: `${color}15` }}
+                  >
+                    <Icon className="h-4 w-4" color={color} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium" style={{ color }}>
+                      {displayName}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">{displaySubtype}</p>
+                  </div>
+                </div>
+                {referencia.note && (
+                  <p className="mt-1 pl-1 text-xs italic text-slate-500">{referencia.note}</p>
+                )}
+              </div>
+            );
+          })}
         </div>
       );
     }

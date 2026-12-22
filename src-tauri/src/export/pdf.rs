@@ -81,19 +81,17 @@ pub fn generate(manuscript: &ExportManuscript) -> Vec<u8> {
 
     y_position -= 10.0;
 
-    for (pi, part) in manuscript.parts.iter().enumerate() {
-        // Collect chapters with content
-        let chapters_with_content: Vec<_> = part
-            .chapters
-            .iter()
-            .filter(|ch| ch.scenes.iter().any(|s| has_content(s)))
+    for (ci, chapter) in manuscript.chapters.iter().enumerate() {
+        // Collect scenes with content
+        let scenes_with_content: Vec<_> = chapter.scenes.iter()
+            .filter(|s| has_content(s))
             .collect();
 
-        if chapters_with_content.is_empty() {
+        if scenes_with_content.is_empty() {
             continue;
         }
 
-        if pi > 0 {
+        if ci > 0 {
             y_position -= 5.0;
             if y_position < 30.0 {
                 pages.push(page.finish());
@@ -102,54 +100,41 @@ pub fn generate(manuscript: &ExportManuscript) -> Vec<u8> {
             }
         }
 
-        // Check if part title fits
+        // Check if chapter title fits
         if y_position < 30.0 {
             pages.push(page.finish());
             page = PageComposer::new();
             y_position = page_top;
         }
 
-        // Part title
-        page.text(LEFT_MARGIN_MM, y_position, 18.0, true, &part.title);
+        // Chapter title
+        page.text(LEFT_MARGIN_MM, y_position, 18.0, true, &chapter.title);
         y_position -= 8.0;
 
-        for chapter in chapters_with_content {
-            // Check if chapter title fits
+        for scene in scenes_with_content {
+            // Check if scene title fits
             if y_position < 25.0 {
                 pages.push(page.finish());
                 page = PageComposer::new();
                 y_position = page_top;
             }
 
-            // Chapter title
-            page.text(LEFT_MARGIN_MM, y_position, 14.0, true, &chapter.title);
-            y_position -= 6.0;
+            // Scene title
+            page.text(LEFT_MARGIN_MM + 5.0, y_position, 11.0, false, &scene.title);
+            y_position -= LINE_HEIGHT_MM;
 
-            for scene in chapter.scenes.iter().filter(|s| has_content(s)) {
-                // Check if scene title fits
-                if y_position < 20.0 {
+            // Scene content - split into lines
+            let lines = wrap_text(&scene.content, 70);
+            for line in lines {
+                if y_position < BOTTOM_MARGIN_MM {
                     pages.push(page.finish());
                     page = PageComposer::new();
                     y_position = page_top;
                 }
-
-                // Scene title
-                page.text(LEFT_MARGIN_MM + 5.0, y_position, 11.0, false, &scene.title);
+                page.text(LEFT_MARGIN_MM + 5.0, y_position, 10.0, false, &line);
                 y_position -= LINE_HEIGHT_MM;
-
-                // Scene content - split into lines
-                let lines = wrap_text(&scene.content, 70);
-                for line in lines {
-                    if y_position < BOTTOM_MARGIN_MM {
-                        pages.push(page.finish());
-                        page = PageComposer::new();
-                        y_position = page_top;
-                    }
-                    page.text(LEFT_MARGIN_MM + 5.0, y_position, 10.0, false, &line);
-                    y_position -= LINE_HEIGHT_MM;
-                }
-                y_position -= PARAGRAPH_SPACING_MM;
             }
+            y_position -= PARAGRAPH_SPACING_MM;
         }
     }
 
@@ -190,7 +175,7 @@ fn wrap_text(text: &str, max_chars: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::export::{ExportChapter, ExportPart, ExportScene};
+    use crate::export::{ExportChapter, ExportScene};
 
     fn escena(id: &str, title: &str, content: &str) -> ExportScene {
         ExportScene {
@@ -206,12 +191,9 @@ mod tests {
         ExportManuscript {
             title: "Título de prueba".to_string(),
             author: Some("Autora de prueba".to_string()),
-            parts: vec![ExportPart {
-                title: "Primera parte".to_string(),
-                chapters: vec![ExportChapter {
-                    title: "Capítulo uno".to_string(),
-                    scenes: escenas,
-                }],
+            chapters: vec![ExportChapter {
+                title: "Capítulo uno".to_string(),
+                scenes: escenas,
             }],
         }
     }

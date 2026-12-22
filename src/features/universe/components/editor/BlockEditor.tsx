@@ -162,6 +162,7 @@ interface SortableBlockProps {
   isSelected: boolean;
   onSelect: () => void;
   onUpdate: (content: BlockContent) => void;
+  onTitle: (title: string) => void;
   onDelete: () => void;
   onWidth: (width: BlockWidth) => void;
 }
@@ -172,6 +173,7 @@ const SortableBlock: React.FC<SortableBlockProps> = ({
   isSelected,
   onSelect,
   onUpdate,
+  onTitle,
   onDelete,
   onWidth,
 }) => {
@@ -255,6 +257,26 @@ const SortableBlock: React.FC<SortableBlockProps> = ({
 
       {/* Contenido del bloque */}
       <div className="p-4">
+        {/* Titulo del bloque: lo que aparece encima de su contenido */}
+        <div className={block.title || isEditing ? 'mb-3' : ''}>
+          {isEditing ? (
+            <input
+              type="text"
+              value={block.title ?? ''}
+              onChange={(e) => onTitle(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              placeholder={t('universe.blocks.blockTitlePlaceholder')}
+              className="w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold text-slate-300 outline-none transition-colors placeholder:font-normal placeholder:text-slate-600 hover:border-slate-700 focus:border-violet-500/50 focus:bg-slate-800/40"
+            />
+          ) : (
+            block.title && (
+              <h3 className="px-1 text-sm font-semibold uppercase tracking-wider text-slate-400">
+                {block.title}
+              </h3>
+            )
+          )}
+        </div>
+
         <BlockContent
           block={block}
           onUpdate={(content) => onUpdate(content)}
@@ -311,6 +333,10 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({ entryId, isEditing }) 
     await updateBlock(blockId, { content });
   };
 
+  const handleTitle = async (blockId: string, title: string) => {
+    await updateBlock(blockId, { title });
+  };
+
   const handleDeleteBlock = async (blockId: string) => {
     await deleteBlock(blockId);
     if (selectedBlockId === blockId) {
@@ -363,6 +389,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({ entryId, isEditing }) 
                   isSelected={selectedBlockId === block.id}
                   onSelect={() => setSelectedBlockId(block.id)}
                   onUpdate={(content) => void handleUpdateBlock(block.id, content)}
+                  onTitle={(title) => void handleTitle(block.id, title)}
                   onDelete={() => void handleDeleteBlock(block.id)}
                   onWidth={(width) => void handleWidth(block.id, width)}
                 />

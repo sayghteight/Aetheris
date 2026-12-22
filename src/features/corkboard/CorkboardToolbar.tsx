@@ -91,7 +91,6 @@ export const CorkboardToolbar: React.FC<CorkboardToolbarProps> = ({ onNewTag }) 
   const toggle = (kind: keyof CorkboardFilters) => (id: string) => toggleFilter(kind, id);
 
   const groupOptions: { value: CorkboardGroupBy; label: string }[] = [
-    { value: 'part', label: t('corkboard.groupByPart') },
     { value: 'chapter', label: t('corkboard.groupByChapter') },
     { value: 'tag', label: t('corkboard.groupByTag') },
     { value: 'status', label: t('corkboard.groupByStatus') },

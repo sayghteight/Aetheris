@@ -31,8 +31,14 @@ pub fn get_corkboard_data(state: State<'_, AppState>) -> Result<CorkboardData, S
 
 /// La logica del tablero, separada del comando para poder probarla.
 pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando el estado")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // Las entidades del universo pueden estar en el archivo compartido de la
+    // saga: las escenas y las apariciones estan siempre en la novela.
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
     // ─── Nodos del manuscrito ─────────────────────────────────────────────────
     let mut stmt = conn
@@ -71,10 +77,8 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
     let by_id: std::collections::HashMap<&str, &Node> =
         nodes.iter().map(|n| (n.id.as_str(), n)).collect();
 
-    // Capitulos numerados: el numero de capitulo y el de parte de cada nodo.
+    // Capitulos numerados: el numero de capitulo de cada nodo.
     let mut chapter_number: std::collections::HashMap<String, usize> =
-        std::collections::HashMap::new();
-    let mut part_number: std::collections::HashMap<String, usize> =
         std::collections::HashMap::new();
 
     let mut chapters_in_order: Vec<&Node> = nodes
@@ -86,20 +90,10 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
         chapter_number.insert(chapter.id.clone(), i + 1);
     }
 
-    let mut parts_in_order: Vec<&Node> =
-        nodes.iter().filter(|n| n.node_type == "part").collect();
-    parts_in_order.sort_by_key(|n| n.sort_order);
-    for (i, part) in parts_in_order.iter().enumerate() {
-        part_number.insert(part.id.clone(), i + 1);
-    }
-
     // Posicion de cada escena entre sus hermanos.
     let mut sibling_position: std::collections::HashMap<String, usize> =
         std::collections::HashMap::new();
-    for parent in nodes
-        .iter()
-        .filter(|n| n.node_type == "chapter" || n.node_type == "part")
-    {
+    for parent in nodes.iter().filter(|n| n.node_type == "chapter") {
         let mut children: Vec<&Node> = nodes
             .iter()
             .filter(|n| n.parent_id.as_deref() == Some(parent.id.as_str()))
@@ -157,7 +151,7 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
     // ─── Personajes, lugares y lineas narrativas por escena ─────────────────
     // Todas las entidades del universo que aparecen en cada escena. La tabla
     // es la misma que leen el Lore Master y el arbol del manuscrito.
-    let entities_by_scene = read_entities_by_scene(conn)?;
+    let entities_by_scene = read_entities_by_scene(conn, universo)?;
 
     // ─── Tarjetas ─────────────────────────────────────────────────────────────
     let mut cards: Vec<CorkboardCard> = Vec::new();
@@ -167,33 +161,14 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
         let words = words_by_scene.get(&node.id).copied().unwrap_or(0);
         total_words += words;
 
-        // El capitulo puede ser el padre o el abuelo (cuando el padre es una
-        // parte).
+        // El capitulo de la escena es su padre.
         let parent = node.parent_id.as_deref().and_then(|p| by_id.get(p));
         let (chapter_id, chapter_title) = match parent {
             Some(p) if p.node_type == "chapter" => {
                 (Some(p.id.clone()), Some(p.title.clone()))
             }
-            Some(p) if p.node_type == "part" => match p.parent_id.as_deref().and_then(|g| by_id.get(g)) {
-                Some(g) if g.node_type == "chapter" => {
-                    (Some(g.id.clone()), Some(g.title.clone()))
-                }
-                _ => (None, None),
-            },
             _ => (None, None),
         };
-
-        let part_id = chapter_id.as_deref().and_then(|c| {
-            by_id.get(c)
-                .and_then(|c| c.parent_id.as_deref())
-                .and_then(|p| by_id.get(p))
-                .filter(|p| p.node_type == "part")
-                .map(|p| p.id.clone())
-        });
-        let part_title = part_id
-            .as_deref()
-            .and_then(|p| by_id.get(p))
-            .map(|p| p.title.clone());
 
         let chapter_number_value = chapter_id
             .as_deref()
@@ -237,8 +212,6 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
             number,
             chapter_id,
             chapter_title,
-            part_id,
-            part_title,
             parent_id: node.parent_id.clone(),
             order: node.sort_order,
             tags: tags_by_node.get(&node.id).cloned().unwrap_or_default(),
@@ -247,12 +220,11 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
         });
     }
 
-    // Las escenas se ordenan por el recorrido del manuscrito: primero la parte,
-    // luego el capitulo y luego la escena.
+    // Las escenas se ordenan por el recorrido del manuscrito: primero el
+    // capitulo y luego la escena.
     cards.sort_by(|a, b| {
         let key = |c: &CorkboardCard| {
             (
-                part_number.get(c.part_id.as_deref().unwrap_or("")).copied().unwrap_or(0),
                 chapter_number
                     .get(c.chapter_id.as_deref().unwrap_or(""))
                     .copied()
@@ -266,8 +238,8 @@ pub fn get_corkboard_data_impl(state: &AppState) -> Result<CorkboardData, String
     let total_scenes = cards.len() as i64;
 
     // ─── Listas para los filtros ─────────────────────────────────────────────
-    let entities = read_entities(conn)?;
-    let entity_types = read_entity_types(conn)?;
+    let entities = read_entities(universo)?;
+    let entity_types = read_entity_types(universo)?;
 
     Ok(CorkboardData {
         cards,
@@ -621,28 +593,47 @@ fn read_entity_types(conn: &Connection) -> Result<Vec<CorkboardEntityType>, Stri
 /// arbol del manuscrito, de modo que los tres cuentan lo mismo.
 fn read_entities_by_scene(
     conn: &Connection,
+    universo: &Connection,
 ) -> Result<std::collections::HashMap<String, Vec<CorkboardEntity>>, String> {
-    let mut stmt = conn
+    // Los nombres y los colores de las entidades, que estan en el universo.
+    let mut ent_stmt = universo
         .prepare(
-            "SELECT a.scene_id, e.id, e.name, e.entry_type, a.kind, COALESCE(t.color, '#94a3b8')
-             FROM entity_appearances a
-             JOIN universe_entries e ON e.id = a.entity_id
+            "SELECT e.id, e.name, e.entry_type, COALESCE(t.color, '#94a3b8')
+             FROM universe_entries e
              LEFT JOIN universe_entry_types t ON t.id = e.entry_type
-             WHERE a.kind != 'excluded'
              ORDER BY e.name;",
         )
         .map_err(|e| e.to_string())?;
 
-    let rows: Vec<(String, String, String, String, String, String)> = stmt
+    let entidades: std::collections::HashMap<String, (String, String, String)> = {
+        let filas = ent_stmt
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    (
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, String>(3)?,
+                    ),
+                ))
+            })
+            .map_err(|e| e.to_string())?;
+        filas.filter_map(|r| r.ok()).collect()
+    };
+
+    // Las apariciones, que estan en la novela.
+    let mut stmt = conn
+        .prepare(
+            "SELECT a.scene_id, a.entity_id, a.kind
+             FROM entity_appearances a
+             WHERE a.kind != 'excluded'
+             ORDER BY a.entity_id ASC;",
+        )
+        .map_err(|e| e.to_string())?;
+
+    let rows: Vec<(String, String, String)> = stmt
         .query_map([], |row| {
-            Ok((
-                row.get(0)?,
-                row.get(1)?,
-                row.get(2)?,
-                row.get(3)?,
-                row.get(4)?,
-                row.get(5)?,
-            ))
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
         })
         .map_err(|e| e.to_string())?
         .filter_map(|r| r.ok())
@@ -650,12 +641,17 @@ fn read_entities_by_scene(
 
     let mut map: std::collections::HashMap<String, Vec<CorkboardEntity>> =
         std::collections::HashMap::new();
-    for (scene_id, id, name, entry_type, kind, color) in rows {
+    for (scene_id, id, kind) in rows {
+        // Una entidad que ya no existe —se borro de la saga— no cuenta.
+        let Some((name, entry_type, color)) = entidades.get(&id) else {
+            continue;
+        };
+
         map.entry(scene_id).or_default().push(CorkboardEntity {
             id,
-            name,
-            color,
-            entry_type,
+            name: name.clone(),
+            color: color.clone(),
+            entry_type: entry_type.clone(),
             kind,
         });
     }
@@ -724,17 +720,11 @@ mod tests {
         state
     }
 
-    /// Monta un manuscrito con una parte, un capitulo y una escena.
+    /// Monta un manuscrito con un capitulo y una escena.
     fn manuscrito_de_prueba(conn: &Connection) {
         conn.execute(
             "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order, status)
-             VALUES ('parte-1', NULL, 'Acto I', 'part', 1, 'draft');",
-            [],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO manuscript_nodes (id, parent_id, title, type, sort_order, status)
-             VALUES ('cap-1', 'parte-1', 'El mundo se despierta', 'chapter', 1, 'draft');",
+             VALUES ('cap-1', NULL, 'El mundo se despierta', 'chapter', 1, 'draft');",
             [],
         )
         .unwrap();
@@ -784,7 +774,7 @@ mod tests {
             manuscrito_de_prueba(conn);
             universo_de_prueba(conn);
 
-            update_appearances_for_scene(conn, "esc-1", "Serena llega a La Ciudad al anochecer.")
+            update_appearances_for_scene(conn, conn, "esc-1", "Serena llega a La Ciudad al anochecer.")
                 .unwrap();
         }
 
@@ -798,7 +788,6 @@ mod tests {
         assert_eq!(card.title, "La llegada");
         assert_eq!(card.number, "1.1");
         assert_eq!(card.chapter_title.as_deref(), Some("El mundo se despierta"));
-        assert_eq!(card.part_title.as_deref(), Some("Acto I"));
 
         // Las entidades se detectan en el texto de la escena: el personaje y
         // el lugar.

@@ -7,6 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **A novel can now be the first of a saga.** The new project form has an "Is a Saga" switch: when it is on, what gets created is a saga instead of a standalone novel. A saga is not a novel with many chapters, it is a container that gathers several complete novels under the same narrative universe. Each one of them keeps its own manuscript, its scenes and its writing tools, and is opened and worked on exactly as a standalone novel.
+
+- **The saga has its own screen.** Opening a saga shows all the novels that belong to it, each one with its cover and how much of it has been written, and every novel opens from there with a single click. From that screen the novels can be created, renamed, reordered and removed: a novel can be taken out of the saga keeping its file, or deleted from disk together with its backups. The saga itself can also be renamed, edited and deleted.
+
+- **Sagas are told apart from novels at a glance.** They carry their own emblem and badge in the library, and the novels that belong to one show the name of their saga in the header, with a button to go back to it. A standalone novel works exactly as before, and the novels of a saga are managed from the saga instead of piling up in the library.
+
+- **The novels of a saga share the world they are set in.** The universe, the timeline and the calendars belong to the saga, not to each novel: a character, a place, an event or a calendar written in one of them is seen from all of them, and the mentions in the text are looked up in that shared world. Each novel keeps what is only hers: the manuscript, the scenes, the revisions, the tags and the writing metrics. The saga screen shows that shared world at a glance, with the entities of its universe, its calendars and the events of its timeline, and the header of a novel says that what it shows comes from the saga.
+
+- **A novel that joins a saga brings its universe with it.** The entries, the relations, the timeline and the calendars of a standalone novel pass to the saga when it becomes part of one, and the novel keeps on being opened and written as it was. A novel that leaves the saga keeping its file takes the shared world with it, so it never ends up empty.
+
+- **The blocks of an entry can have a title.** Every block of a universe entry —text, image, list, table, quote—now has a title of its own that is written above its content, so a long entry can be read by sections. The title is optional: the blocks that already existed stay without one, and the title travels with the entry when it is saved.
+
+- **A quote block can hold several quotes, and a reference block several references.** Both used to be limited to one, which meant adding a second quote meant adding a second block. Now the quotes of a block are written one after another, each with its own attribution and source, and the references of a block are listed one after another, each pointing to an entry of the universe or to a chapter of the manuscript, with its own note. The blocks that already existed keep their quote and their reference.
+
+### Changed
+
+- **The manuscript has two levels: chapter and scene.** The tree no longer has parts or folders: a chapter
+  sits at the root and its scenes hang from it. Novels written with the old hierarchy are migrated when they
+  are opened, and the dialog says what is going to change before anything is touched. A folder that only
+  held scenes becomes a chapter; a folder that held chapters is removed and its chapters take its place,
+  in the same reading order. The parts of the novel are treated the same way: the ones that grouped
+  chapters are removed and their chapters move up. Nothing of the text is touched: the scenes keep their
+  content, their revisions and their tags.
+
+- **The export follows the manuscript.** The files leave out the layer of parts: the chapter title is the
+  top heading of the document, in HTML, Markdown, plain text, Word and PDF. The Corkboard can also no
+  longer group the cards by part, because there are no parts left; the chapters are the first way to
+  group them.
+
+- **The import from Word reads the document with two levels.** The title of level 1 is a chapter, the one
+  of level 2 is a scene, and the titles of level 3 and beyond are part of the text of the scene they are
+  in.
+
+### Internal
+
+- **The database of a novel is now version 9.** The appearances of the universe and the events of the
+  timeline used to point with a foreign key to the entities and to the scenes. Now that the universe
+  of a saga lives in the file of the saga and the scenes live in the file of the novel, that key
+  would have to cross two databases, which SQLite cannot do, so the two keys are dropped and the
+  links are checked by the code instead: a mention that points to an entity that no longer exists is
+  discarded when it is read, and the events of a scene that is deleted stay in the timeline without
+  a scene. The blocks of an entry also get a column of their own for the title, which is added when
+  the novel is opened. The data of the novels is not touched by the change.
+
+- **The saga has its own file for the shared world.** The universe, the timeline, the calendars and
+  the images of a saga live in `saga.aer`, inside the folder of the saga, with its own backup folder
+  like every other project. The novels keep their own file for everything that is only theirs.
+
+---
+
 ## [0.2.3-beta.4] — December 19, 2026
 
 ### Added

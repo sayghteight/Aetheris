@@ -18,8 +18,14 @@ pub fn like_pattern(query: &str) -> String {
 
 #[tauri::command]
 pub fn get_universe_data(state: State<'_, AppState>) -> Result<Vec<UniverseCategory>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let mut stmt = conn
         .prepare("SELECT data FROM universe_state WHERE id = 'default' LIMIT 1;")
@@ -38,8 +44,14 @@ pub fn save_universe_data(
     state: State<'_, AppState>,
     data: Vec<UniverseCategory>,
 ) -> Result<Vec<UniverseCategory>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let payload = serde_json::to_string(&data).map_err(|e| format!("Error serializando universo: {}", e))?;
 
@@ -58,8 +70,14 @@ pub fn save_universe_data(
 
 #[tauri::command]
 pub fn get_universe(state: State<'_, AppState>) -> Result<WikiData, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     // Get categories
     let mut cat_stmt = conn
@@ -145,7 +163,7 @@ pub fn get_universe(state: State<'_, AppState>) -> Result<WikiData, String> {
 
     // Get blocks
     let mut block_stmt = conn
-        .prepare("SELECT id, entry_id, block_order, block_type, content, width, created_at, updated_at FROM universe_blocks ORDER BY entry_id ASC, block_order ASC;")
+        .prepare("SELECT id, entry_id, block_order, block_type, content, width, title, created_at, updated_at FROM universe_blocks ORDER BY entry_id ASC, block_order ASC;")
         .map_err(|e| e.to_string())?;
 
     let blocks: Vec<WikiBlock> = block_stmt
@@ -161,8 +179,9 @@ pub fn get_universe(state: State<'_, AppState>) -> Result<WikiData, String> {
                 block_type: row.get(3)?,
                 content,
                 width: row.get(5)?,
-                created_at: row.get(6)?,
-                updated_at: row.get(7)?,
+                title: row.get(6)?,
+                created_at: row.get(7)?,
+                updated_at: row.get(8)?,
             })
         })
         .map_err(|e| e.to_string())?
@@ -204,8 +223,14 @@ pub fn create_universe_entry(
     entry: WikiEntry,
     blocks: Vec<WikiBlock>,
 ) -> Result<WikiEntryWithBlocks, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let now = chrono::Utc::now().to_rfc3339();
     let tags_json = serde_json::to_string(&entry.tags).unwrap_or_else(|_| "[]".to_string());
@@ -239,8 +264,8 @@ pub fn create_universe_entry(
         let content_json = serde_json::to_string(&block.content).unwrap_or_else(|_| "{}".to_string());
 
         conn.execute(
-            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
+            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width, title, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9);",
             (
                 &block.id,
                 &entry.id,
@@ -248,6 +273,7 @@ pub fn create_universe_entry(
                 &block.block_type,
                 &content_json,
                 &block.width,
+                &block.title,
                 &now,
                 &now,
             ),
@@ -276,8 +302,14 @@ pub fn update_universe_entry(
     entry: WikiEntry,
     blocks: Vec<WikiBlock>,
 ) -> Result<WikiEntryWithBlocks, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let now = chrono::Utc::now().to_rfc3339();
     let tags_json = serde_json::to_string(&entry.tags).unwrap_or_else(|_| "[]".to_string());
@@ -313,8 +345,8 @@ pub fn update_universe_entry(
         let content_json = serde_json::to_string(&block.content).unwrap_or_else(|_| "{}".to_string());
 
         conn.execute(
-            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8);",
+            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width, title, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9);",
             (
                 &block.id,
                 &entry.id,
@@ -322,6 +354,7 @@ pub fn update_universe_entry(
                 &block.block_type,
                 &content_json,
                 &block.width,
+                &block.title,
                 &now,
                 &now,
             ),
@@ -365,8 +398,14 @@ pub fn update_universe_entry(
 
 #[tauri::command]
 pub fn delete_universe_entry(state: State<'_, AppState>, id: String) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     // Blocks and relations are deleted via CASCADE
     conn.execute("DELETE FROM universe_entries WHERE id = ?1;", [&id])
@@ -383,8 +422,14 @@ pub fn create_universe_category(
     icon: Option<String>,
     color: Option<String>,
 ) -> Result<WikiCategory, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let id = Uuid::new_v4().to_string();
     let now = chrono::Utc::now().to_rfc3339();
@@ -421,8 +466,14 @@ pub fn update_universe_category(
     icon: Option<String>,
     color: Option<String>,
 ) -> Result<WikiCategory, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let now = chrono::Utc::now().to_rfc3339();
 
@@ -453,8 +504,14 @@ pub fn update_universe_category(
 
 #[tauri::command]
 pub fn delete_universe_category(state: State<'_, AppState>, id: String) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     // Entries are deleted via CASCADE
     conn.execute("DELETE FROM universe_categories WHERE id = ?1;", [&id])
@@ -471,8 +528,14 @@ pub fn create_universe_relation(
     relation_type: String,
     description: Option<String>,
 ) -> Result<WikiRelation, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let id = Uuid::new_v4().to_string();
     let now = chrono::Utc::now().to_rfc3339();
@@ -496,8 +559,14 @@ pub fn create_universe_relation(
 
 #[tauri::command]
 pub fn delete_universe_relation(state: State<'_, AppState>, id: String) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     conn.execute("DELETE FROM universe_relations WHERE id = ?1;", [&id])
         .map_err(|e| format!("Error eliminando relación: {}", e))?;

@@ -87,8 +87,7 @@ export const CorkboardPanel: React.FC = () => {
 
   // Agrupar por etiqueta o por estado mezcla escenas de capitulos distintos:
   // ahi no hay un sitio al que moverlas.
-  const puedeMover =
-    !hayFiltros && (groupBy === 'chapter' || groupBy === 'part' || groupBy === 'none');
+  const puedeMover = !hayFiltros && (groupBy === 'chapter' || groupBy === 'none');
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useProjectStore } from '../store/projectStore';
+import { useSagaStore } from '../store/sagaStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useAppSettingsStore } from '../store/appSettingsStore';
 import { openMainViewTab } from '../store/tabStore';
@@ -25,6 +26,7 @@ import {
   LogOut,
   Users,
   ScrollText,
+  Layers,
 } from 'lucide-react';
 
 // Type for navigation views that can be opened as tabs
@@ -43,13 +45,27 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   readTime = 0,
   tabBar,
 }) => {
-  const { currentProject, closeProject } = useProjectStore();
+  const { currentProject, closeProject, activePath } = useProjectStore();
+  const { currentSaga, closeSaga } = useSagaStore();
   const { settings, saveSettings } = useSettingsStore();
   const { settings: appSettings } = useAppSettingsStore();
   const showWordCount = appSettings.showWordCount;
   const [searchOpen, setSearchOpen] = useState(false);
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
   const { t } = useI18n();
+
+  // Si la novela abierta es de una saga, se puede volver a la vista de la saga
+  // sin salir de la novela.
+  const sagaDeLaNovela =
+    currentSaga && activePath && currentSaga.novels.some((n) => n.path.toLowerCase() === activePath.toLowerCase())
+      ? currentSaga
+      : null;
+
+  /** Salir de la novela. Si es de una saga, tambien sale de la saga. */
+  const exitToLibrary = async () => {
+    await closeProject();
+    closeSaga();
+  };
 
   // Keyboard shortcut: Ctrl+Shift+F to open search
   useEffect(() => {
@@ -90,9 +106,9 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
           {/* Exit button */}
           <button
-            onClick={closeProject}
+            onClick={exitToLibrary}
             className="w-8 h-8 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-red-400 hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0"
-            title="{t('common.exitToProjectSelector')}"
+            title={t('common.exitToProjectSelector')}
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -113,6 +129,29 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             <span className="text-[10px] text-[var(--color-accent)] bg-[var(--color-accent-bg)] px-1.5 py-0.5 rounded border border-[var(--color-accent-border)] shrink-0">
               {currentProject.genre}
             </span>
+          )}
+
+          {/* La saga a la que pertenece la novela, si la hay */}
+          {sagaDeLaNovela && (
+            <>
+              <button
+                onClick={() => closeProject()}
+                className="lib-ring flex items-center gap-1.5 rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-accent)] transition-opacity hover:opacity-80 shrink-0"
+                title={t('saga.backToSaga')}
+              >
+                <Layers className="w-3 h-3" />
+                {sagaDeLaNovela.title}
+              </button>
+
+              {/* El universo, la linea temporal y los calendarios son los de la saga */}
+              <span
+                className="lib-ring flex items-center gap-1.5 rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)] shrink-0"
+                title={t('saga.sharedBadgeHint')}
+              >
+                <Globe className="w-3 h-3" />
+                {t('saga.sharedBadge')}
+              </span>
+            </>
           )}
         </div>
 

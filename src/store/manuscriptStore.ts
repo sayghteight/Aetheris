@@ -5,7 +5,8 @@ export interface ManuscriptNode {
   id: string;
   parent_id: string | null;
   title: string;
-  type: 'part' | 'chapter' | 'scene' | 'folder';
+  /** El manuscrito tiene dos niveles: capitulo y escena. */
+  type: 'chapter' | 'scene';
   sort_order: number;
   status: 'draft' | 'review' | 'final';
   color: string | null;
@@ -36,7 +37,7 @@ interface ManuscriptState {
   historyIndex: number;
 
   fetchNodes: () => Promise<void>;
-  createNode: (parentId: string | null, title: string, nodeType: 'part' | 'chapter' | 'scene' | 'folder') => Promise<ManuscriptNode>;
+  createNode: (parentId: string | null, title: string, nodeType: 'chapter' | 'scene') => Promise<ManuscriptNode>;
   updateNode: (id: string, updates: Partial<ManuscriptNode>) => Promise<ManuscriptNode>;
   /** Cambia el estado de un nodo sin tocar el resto de sus campos. */
   updateStatus: (id: string, status: ManuscriptNode['status']) => Promise<void>;
@@ -86,7 +87,7 @@ export const useManuscriptStore = create<ManuscriptState>((set, get) => ({
     }
   },
 
-  createNode: async (parentId: string | null, title: string, nodeType: 'part' | 'chapter' | 'scene' | 'folder') => {
+  createNode: async (parentId: string | null, title: string, nodeType: 'chapter' | 'scene') => {
     set({ isLoading: true, error: null });
     try {
       const newNode = await invoke<ManuscriptNode>('create_manuscript_node', {

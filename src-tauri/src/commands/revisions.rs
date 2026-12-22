@@ -231,8 +231,12 @@ pub fn restore_scene_revision(
     state: State<'_, AppState>,
     id: String,
 ) -> Result<String, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
     let (node_id, content, plain_text): (String, String, Option<String>) = conn
         .query_row(
@@ -242,7 +246,7 @@ pub fn restore_scene_revision(
         )
         .map_err(|e| format!("Revision no encontrada: {}", e))?;
 
-    save_scene_content(conn, &node_id, &content, &plain_text.unwrap_or_default())?;
+    save_scene_content(conn, universo, &node_id, &content, &plain_text.unwrap_or_default())?;
 
     Ok(node_id)
 }

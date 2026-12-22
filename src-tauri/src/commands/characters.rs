@@ -5,7 +5,7 @@
 //! personajes, que es lo que necesita la vista de seguimiento.
 
 use super::*;
-use crate::mentions::rebuild_appearances_in_conn;
+use crate::mentions::rebuild_appearances_in_conns;
 
 /// El estado de vida de un personaje, que vive en el `metadata` de su entrada.
 fn estado_del_personaje(metadata: Option<String>) -> String {
@@ -22,16 +22,26 @@ fn estado_del_personaje(metadata: Option<String>) -> String {
 /// desfasada cuando una escena cambia de sitio.
 #[tauri::command]
 pub fn get_character_tracking(state: State<'_, AppState>) -> Result<Vec<CharacterTrackingData>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error locking state")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_or("No project open")?;
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
-    character_tracking_impl(conn)
+    character_tracking_impl(conn, universo)
 }
 
 /// El calculo del seguimiento, separado del comando para poder probarlo.
-pub fn character_tracking_impl(conn: &Connection) -> Result<Vec<CharacterTrackingData>, String> {
+///
+/// Los personajes son del universo —que puede estar en el archivo compartido
+/// de la saga— y las apariciones son de la novela, donde estan las escenas.
+pub fn character_tracking_impl(
+    conn: &Connection,
+    universo: &Connection,
+) -> Result<Vec<CharacterTrackingData>, String> {
     // Los personajes del universo, con su estado.
-    let mut char_stmt = conn
+    let mut char_stmt = universo
         .prepare("SELECT id, name, metadata FROM universe_entries WHERE entry_type = 'character' ORDER BY name ASC;")
         .map_err(|e| e.to_string())?;
 
@@ -48,7 +58,7 @@ pub fn character_tracking_impl(conn: &Connection) -> Result<Vec<CharacterTrackin
 
     // Los capitulos del manuscrito, con su orden.
     let mut chapter_stmt = conn
-        .prepare("SELECT id, title, sort_order, parent_id FROM manuscript_nodes WHERE type = 'chapter' ORDER BY sort_order ASC;")
+        .prepare("SELECT id, title, sort_order FROM manuscript_nodes WHERE type = 'chapter' ORDER BY sort_order ASC;")
         .map_err(|e| e.to_string())?;
 
     let chapters: Vec<ChapterInfo> = chapter_stmt
@@ -57,7 +67,6 @@ pub fn character_tracking_impl(conn: &Connection) -> Result<Vec<CharacterTrackin
                 id: row.get(0)?,
                 title: row.get(1)?,
                 sort_order: row.get(2)?,
-                part_id: row.get(3)?,
             })
         })
         .map_err(|e| e.to_string())?
@@ -80,7 +89,6 @@ pub fn character_tracking_impl(conn: &Connection) -> Result<Vec<CharacterTrackin
              FROM entity_appearances a
              JOIN manuscript_nodes m ON m.id = a.scene_id
              WHERE a.kind != 'excluded'
-               AND a.entity_id IN (SELECT id FROM universe_entries WHERE entry_type = 'character')
              ORDER BY a.updated_at ASC;",
         )
         .map_err(|e| e.to_string())?;
@@ -159,12 +167,16 @@ pub fn character_tracking_impl(conn: &Connection) -> Result<Vec<CharacterTrackin
 /// la tabla de apariciones.
 #[tauri::command]
 pub fn rebuild_character_tracking(state: State<'_, AppState>) -> Result<Vec<CharacterTrackingData>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error locking state")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_or("No project open")?;
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
-    rebuild_appearances_in_conn(conn)?;
+    rebuild_appearances_in_conns(conn, universo)?;
 
-    character_tracking_impl(conn)
+    character_tracking_impl(conn, universo)
 }
 
 #[tauri::command]
@@ -173,7 +185,7 @@ pub fn get_chapters_info(state: State<'_, AppState>) -> Result<Vec<ChapterInfo>,
     let conn = db_guard.as_ref().ok_or("No project open")?;
 
     let mut stmt = conn
-        .prepare("SELECT id, title, sort_order, parent_id FROM manuscript_nodes WHERE type = 'chapter' ORDER BY sort_order ASC;")
+        .prepare("SELECT id, title, sort_order FROM manuscript_nodes WHERE type = 'chapter' ORDER BY sort_order ASC;")
         .map_err(|e| e.to_string())?;
 
     let chapters = stmt
@@ -182,7 +194,6 @@ pub fn get_chapters_info(state: State<'_, AppState>) -> Result<Vec<ChapterInfo>,
                 id: row.get(0)?,
                 title: row.get(1)?,
                 sort_order: row.get(2)?,
-                part_id: row.get(3)?,
             })
         })
         .map_err(|e| e.to_string())?

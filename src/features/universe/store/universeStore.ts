@@ -14,6 +14,7 @@ import type {
   BlockWidth,
   BlockContent,
 } from '../types';
+import { normalizarContenido } from '../types';
 
 // ─── Store State ──────────────────────────────────────────────────────────────
 
@@ -30,9 +31,25 @@ interface UniverseState {
   isLoading: boolean;
   isSaving: boolean;
   error: string | null;
+  /**
+   * La novela cuyo universo esta cargado ahora mismo.
+   *
+   * El universo es de la novela abierta —o de su saga, que lo comparte con las
+   * demas—, asi que cuando cambia de novela lo que hay cargado era de otra y
+   * hay que empezar de cero.
+   */
+  loadedPath: string | null;
 
   // Actions - Data fetching
-  loadUniverse: () => Promise<void>;
+  /**
+   * Carga el universo de la novela abierta.
+   *
+   * Si se le pasa la ruta de la novela y es otra distinta a la que hay
+   * cargada, se limpian los datos antes de leer: el universo es de la novela
+   * abierta —o de su saga, que lo comparte con las demas— y lo que hay
+   * cargado era de la anterior.
+   */
+  loadUniverse: (path?: string) => Promise<void>;
 
   // Actions - Entry CRUD
   createEntry: (data: EntryWizardData) => Promise<UniverseEntry>;
@@ -96,10 +113,27 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
   isLoading: false,
   isSaving: false,
   error: null,
+  loadedPath: null,
 
   // ─── Data Fetching ─────────────────────────────────────────────────────────
 
-  loadUniverse: async () => {
+  loadUniverse: async (path?: string) => {
+    // Cambiar de novela cambia el universo: lo que habia cargado era de la
+    // anterior, asi que se limpian los datos antes de leer el nuevo. La vista
+    // se conserva: si la categoria y la entrada que estaban abiertas siguen
+    // existiendo —las novelas de una saga comparten el universo—, se siguen
+    // abiertas; si no, se vuelve al indice del universo.
+    if (path !== undefined && path !== get().loadedPath) {
+      set({
+        categories: [],
+        entryTypes: [],
+        entries: [],
+        blocks: new Map(),
+        relations: [],
+        loadedPath: path,
+      });
+    }
+
     set({ isLoading: true, error: null });
     try {
       const data = await invoke<UniverseData>('get_universe');
@@ -108,7 +142,13 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
       const blocksMap = new Map<string, UniverseBlock[]>();
       for (const block of data.blocks) {
         const existing = blocksMap.get(block.entryId) || [];
-        existing.push(block);
+        existing.push({
+          ...block,
+          // Las citas y las referencias pueden ser varias: si el bloque tiene
+          // la forma antigua, con una sola, se convierte al leer.
+          content: normalizarContenido(block.blockType, block.content),
+          title: block.title ?? null,
+        });
         blocksMap.set(block.entryId, existing);
       }
 
@@ -163,12 +203,19 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
         createdAt: r.createdAt,
       }));
 
+      // La vista que estaba abierta puede apuntar a algo que ya no existe:
+      // cada novela tiene su universo y el de la anterior no tiene por que
+      // ser el mismo. En vez de dejar la pantalla de "no encontrada", se vuelve
+      // al indice del universo.
+      const viewState = ajustar_vista(get().viewState, categories, entries);
+
       set({
         categories,
         entryTypes,
         entries,
         blocks: blocksMap,
         relations,
+        viewState,
         isLoading: false,
       });
     } catch (error) {
@@ -206,6 +253,7 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
       blockType: 'rich-text',
       content: { type: 'rich-text', html: '' },
       width: 'full',
+      title: null,
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
     };
@@ -236,6 +284,7 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
             blockType: defaultBlock.blockType,
             content: defaultBlock.content,
             width: defaultBlock.width,
+            title: defaultBlock.title ?? null,
             createdAt: now,
             updatedAt: now,
           },
@@ -285,6 +334,7 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
           blockType: b.blockType,
           content: b.content,
           width: b.width,
+          title: b.title ?? null,
           createdAt: b.createdAt ?? now,
           updatedAt: now,
         })),
@@ -315,6 +365,13 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
         entries: entries.filter((e) => e.id !== id),
         blocks: newBlocks,
       });
+
+      // Si la entrada que se estaba leyendo es la que se acaba de borrar, la
+      // vista se queda sin destino: se vuelve al indice del universo.
+      const { viewState } = get();
+      if (viewState.selectedEntryId === id) {
+        set({ viewState: { ...viewState, mode: 'index', selectedEntryId: null } });
+      }
     } catch (error) {
       console.error('Error deleting entry:', error);
       throw error;
@@ -335,6 +392,7 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
       blockType,
       content: getDefaultContent(blockType),
       width,
+      title: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -479,6 +537,32 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
     try {
       await invoke('delete_universe_category', { id });
       set({ categories: get().categories.filter((c) => c.id !== id) });
+
+      // Las entradas de la categoria se van con ella, asi que la vista puede
+      // quedar sin destino: se vuelve al indice del universo.
+      const { viewState, entries, blocks } = get();
+      const susEntradas = entries.filter((e) => e.categoryId === id);
+      const newBlocks = new Map(blocks);
+      susEntradas.forEach((e) => newBlocks.delete(e.id));
+
+      set({
+        entries: entries.filter((e) => e.categoryId !== id),
+        blocks: newBlocks,
+      });
+
+      if (
+        viewState.selectedCategoryId === id ||
+        susEntradas.some((e) => e.id === viewState.selectedEntryId)
+      ) {
+        set({
+          viewState: {
+            ...viewState,
+            mode: 'index',
+            selectedCategoryId: null,
+            selectedEntryId: null,
+          },
+        });
+      }
     } catch (error) {
       console.error('Error deleting category:', error);
       throw error;
@@ -571,6 +655,45 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
 
 // ─── Helper Functions ─────────────────────────────────────────────────────────
 
+/**
+ * Corrige la vista del universo para que no apunte a nada que no exista.
+ *
+ * La vista guarda la categoria y la entrada que estaban abiertas. Cada novela
+ * tiene su propio universo —las de una saga comparten el suyo— asi que al
+ * abrir otra la vista puede quedar colgando: en ese caso se vuelve al indice
+ * del universo en vez de mostrar que no se ha encontrado nada.
+ */
+function ajustar_vista(
+  viewState: UniverseViewState,
+  categories: UniverseCategory[],
+  entries: UniverseEntry[]
+): UniverseViewState {
+  if (viewState.mode === 'entry') {
+    const entrada = entries.find((e) => e.id === viewState.selectedEntryId);
+    if (!entrada) {
+      return {
+        ...viewState,
+        mode: 'index',
+        selectedCategoryId: null,
+        selectedEntryId: null,
+      };
+    }
+  }
+
+  if (viewState.mode === 'category') {
+    const categoria = categories.find((c) => c.id === viewState.selectedCategoryId);
+    if (!categoria) {
+      return {
+        ...viewState,
+        mode: 'index',
+        selectedCategoryId: null,
+      };
+    }
+  }
+
+  return viewState;
+}
+
 function getDefaultContent(blockType: BlockType): BlockContent {
   switch (blockType) {
     case 'rich-text':
@@ -582,7 +705,11 @@ function getDefaultContent(blockType: BlockType): BlockContent {
     case 'list':
       return { type: 'list', style: 'bullet', items: [] };
     case 'quote':
-      return { type: 'quote', text: '', attribution: '' };
+      // Una cita nueva empieza vacia: la lista admite varias.
+      return {
+        type: 'quote',
+        items: [{ id: crypto.randomUUID(), text: '', attribution: '', source: '' }],
+      };
     case 'key-info':
       return { type: 'key-info', fields: [] };
     case 'table':
@@ -592,7 +719,8 @@ function getDefaultContent(blockType: BlockType): BlockContent {
     case 'related-links':
       return { type: 'related-links', links: [] };
     case 'entry-reference':
-      return { type: 'entry-reference', referenceId: '', displayMode: 'card' };
+      // Las referencias empiezan vacias: se anaden las que haga falta.
+      return { type: 'entry-reference', references: [], displayMode: 'card' };
     case 'arc':
       return { type: 'arc', beats: [] };
     default:

@@ -47,6 +47,31 @@ pub fn flush_pending_backup(state: &AppState) -> Result<bool, String> {
         }
     }
 
+    // Y el archivo compartido de la saga, si la novela abierta es de una saga:
+    // guarda el universo, la linea temporal y los calendarios, y sin su copia
+    // un fallo en el disco se llevaria por delante el mundo entero de la saga.
+    flush_saga_backup(state)?;
+
+    Ok(true)
+}
+
+/// Escribe la copia de seguridad del archivo compartido de la saga.
+///
+/// Devuelve `true` cuando se ha escrito una copia nueva.
+fn flush_saga_backup(state: &AppState) -> Result<bool, String> {
+    let mut saga_guard = state.saga.lock().map_err(|_| "Error bloqueando estado")?;
+    let Some(saga) = saga_guard.as_mut() else {
+        return Ok(false);
+    };
+
+    let changes = saga.conn.total_changes();
+    if changes == saga.backup.last_backed_up_changes {
+        return Ok(false);
+    }
+
+    backup::update_main_backup(&saga.conn, &saga.backup)?;
+    saga.backup.last_backed_up_changes = saga.conn.total_changes();
+
     Ok(true)
 }
 

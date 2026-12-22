@@ -18,6 +18,8 @@ const CAMBIOS_POR_VERSION: Record<number, string[]> = {
     'migration.changeMentions',
   ],
   6: ['migration.changeBlocks'],
+  7: ['migration.changeHierarchy'],
+  9: ['migration.changeBlockTitles'],
 };
 
 /**

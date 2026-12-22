@@ -16,6 +16,7 @@ mod lore;
 mod manuscript;
 mod metrics;
 mod project;
+mod saga;
 mod scene;
 mod search;
 mod settings;
@@ -36,6 +37,7 @@ pub use metrics::{ChapterStat, DailyGoalProgress, DailyStat, SceneStat, WritingM
 pub use project::{
     MigrationInfo, ProjectMetadata, ProjectProgress, ProjectSettings, RecentProject,
 };
+pub use saga::{Saga, SagaNovel, SagaSharedCategory, SagaSharedData};
 pub use scene::{SceneRevision, SceneRevisionMeta};
 pub use search::SearchResult;
 pub use settings::{AppSettings, TabState, WorkspaceState};

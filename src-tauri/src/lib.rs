@@ -149,6 +149,18 @@ pub fn run() {
             commands::get_project_progress,
             commands::get_recent_projects,
             commands::add_recent_project,
+            // Sagas: el contenedor que agrupa varias novelas
+            commands::create_saga,
+            commands::open_saga,
+            commands::get_open_saga,
+            commands::get_saga_shared_data,
+            commands::update_saga,
+            commands::create_saga_novel,
+            commands::rename_saga_novel,
+            commands::reorder_saga_novels,
+            commands::remove_saga_novel,
+            commands::attach_saga_novel,
+            commands::delete_saga,
             // Diccionario personal del corrector
             commands::get_personal_dictionary,
             commands::add_personal_dictionary_word,

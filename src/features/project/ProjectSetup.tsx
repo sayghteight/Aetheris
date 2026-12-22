@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useProjectStore } from '../../store/projectStore';
+import type { RecentProject } from '../../store/projectStore';
+import { useSagaStore } from '../../store/sagaStore';
 import { useI18n } from '../../i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { Plus, Feather, Search, X, Sparkles, Settings } from 'lucide-react';
+import { Plus, Feather, Search, X, Sparkles, Settings, Layers } from 'lucide-react';
 import { AppSettingsDialog } from '../settings/AppSettingsDialog';
+import { BookCover, SagaCover } from './BookCover';
+import { GENRES, genreLabel } from './genres';
 import './library.css';
 
 interface ProjectProgress {
@@ -13,49 +17,10 @@ interface ProjectProgress {
   scenes_written: number;
 }
 
-/** Paletas de las cubiertas: dos tonos y la tinta del texto. */
-const COVER_PALETTES = [
-  { from: '#3a2c8f', to: '#16103d', ink: '#f1e9d6' },
-  { from: '#a8502f', to: '#4a1d12', ink: '#f6e6d2' },
-  { from: '#1f6b61', to: '#0b2e2b', ink: '#e4f1e8' },
-  { from: '#59606f', to: '#262a35', ink: '#e9e9ee' },
-  { from: '#7a2f52', to: '#33101f', ink: '#f6e0e8' },
-  { from: '#2f5d7a', to: '#122a3a', ink: '#dfeaf2' },
-  { from: '#6b5a1f', to: '#2e2610', ink: '#f3ecd2' },
-  { from: '#3f6b2e', to: '#1a2e12', ink: '#e6f2de' },
-];
-
-/** Cubierta estable: la misma novela siempre tiene la misma paleta. */
-const coverPalette = (seed: string) => {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  }
-  return COVER_PALETTES[Math.abs(hash) % COVER_PALETTES.length];
-};
-
-const BookCover: React.FC<{ title: string; author?: string | null }> = ({ title, author }) => {
-  const palette = coverPalette(title);
-
-  return (
-    <div
-      className="lib-book"
-      style={{ background: `linear-gradient(160deg, ${palette.from}, ${palette.to} 70%)` }}
-    >
-      <div
-        className="flex h-full flex-col justify-end p-5 pl-8"
-        style={{ color: palette.ink }}
-      >
-        <p className="lib-serif text-xl font-semibold leading-tight line-clamp-3">{title}</p>
-        {author && <p className="mt-1 text-xs opacity-70">{author}</p>}
-      </div>
-    </div>
-  );
-};
-
 export const ProjectSetup: React.FC = () => {
   const { t, language } = useI18n();
   const { createProject, openProject, error, isLoading, clearError, loadRecentProjects, recentProjects, isOpen } = useProjectStore();
+  const { createSaga, openSaga, error: sagaError, clearError: clearSagaError } = useSagaStore();
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [genre, setGenre] = useState('');
@@ -65,6 +30,8 @@ export const ProjectSetup: React.FC = () => {
   const [query, setQuery] = useState('');
   const [progress, setProgress] = useState<ProjectProgress | null>(null);
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
+  /** Cuando esta marcada, lo que se crea es una saga y no una novela suelta. */
+  const [isSaga, setIsSaga] = useState(false);
 
   useEffect(() => {
     loadRecentProjects();
@@ -73,8 +40,11 @@ export const ProjectSetup: React.FC = () => {
   // La novela más reciente es la que encabeza la biblioteca.
   const featured = recentProjects[0] ?? null;
 
+  // Una saga no tiene escenas propias: su progreso no se cuenta.
+  const featuredIsSaga = featured?.kind === 'saga';
+
   useEffect(() => {
-    if (!featured) {
+    if (!featured || featured.kind === 'saga') {
       setProgress(null);
       return;
     }
@@ -91,7 +61,7 @@ export const ProjectSetup: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [featured?.path]);
+  }, [featured?.path, featured?.kind]);
 
   const filteredProjects = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -120,12 +90,47 @@ export const ProjectSetup: React.FC = () => {
     }
   };
 
+  /** Abre una saga que ya esta en el disco, eligiendo su carpeta. */
+  const handleOpenSaga = async () => {
+    try {
+      clearError();
+      clearSagaError();
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: t('saga.chooseFolder'),
+      });
+      if (selected && typeof selected === 'string') {
+        await openSaga(selected);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleCreateProject = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) return;
 
     try {
       clearError();
+      clearSagaError();
+
+      if (isSaga) {
+        // Una saga es una carpeta: se elige donde vive y dentro se crea con
+        // el nombre de la saga.
+        const parent = await open({
+          directory: true,
+          multiple: false,
+          title: t('saga.chooseFolder'),
+        });
+        if (!parent || typeof parent !== 'string') return;
+
+        const saga = await createSaga(parent, title.trim(), author.trim(), genre, synopsis.trim());
+        setCreatedPath(saga.path);
+        return;
+      }
+
       const selectedPath = await save({
         filters: [{ name: 'Novela Aer', extensions: ['aer'] }],
         defaultPath: `${title.trim().toLowerCase().replace(/\s+/g, '-')}.aer`
@@ -140,10 +145,14 @@ export const ProjectSetup: React.FC = () => {
     }
   };
 
-  const handleRecentProject = async (path: string) => {
+  const handleRecentProject = async (project: RecentProject) => {
     try {
       clearError();
-      await openProject(path);
+      if (project.kind === 'saga') {
+        await openSaga(project.path);
+        return;
+      }
+      await openProject(project.path);
     } catch (err) {
       console.error(err);
     }
@@ -161,6 +170,7 @@ export const ProjectSetup: React.FC = () => {
     setAuthor('');
     setGenre('');
     setSynopsis('');
+    setIsSaga(false);
   };
 
   const formatDate = (dateStr: string) => {
@@ -191,32 +201,9 @@ export const ProjectSetup: React.FC = () => {
     }
   };
 
-  const genres = [
-    { key: 'Fantasy', es: 'Fantasía', en: 'Fantasy' },
-    { key: 'ScienceFiction', es: 'Ciencia Ficción', en: 'Science Fiction' },
-    { key: 'Romance', es: 'Romance', en: 'Romance' },
-    { key: 'Thriller', es: 'Thriller', en: 'Thriller' },
-    { key: 'Horror', es: 'Terror', en: 'Horror' },
-    { key: 'Adventure', es: 'Aventura', en: 'Adventure' },
-    { key: 'Drama', es: 'Drama', en: 'Drama' },
-    { key: 'Comedy', es: 'Comedia', en: 'Comedy' },
-    { key: 'Mystery', es: 'Misterio', en: 'Mystery' },
-    { key: 'Dystopia', es: 'Distopía', en: 'Dystopia' },
-    { key: 'Utopia', es: 'Utopía', en: 'Utopia' },
-    { key: 'Historical', es: 'Novela Histórica', en: 'Historical Fiction' },
-    { key: 'MagicalRealism', es: 'Realismo Mágico', en: 'Magical Realism' },
-    { key: 'YoungAdult', es: 'Juvenil', en: 'Young Adult' },
-    { key: 'Erotic', es: 'Erótica', en: 'Erotic' },
-    { key: 'Humor', es: 'Humor', en: 'Humor' },
-    { key: 'SelfHelp', es: 'Autoayuda', en: 'Self-Help' },
-    { key: 'Other', es: 'Otro', en: 'Other' },
-  ];
+  const genres = GENRES;
 
-  const getGenreLabel = (genreKey: string) => {
-    const match = genres.find(g => g.key === genreKey);
-    if (!match) return genreKey;
-    return language === 'en' ? match.en : match.es;
-  };
+  const getGenreLabel = (genreKey: string) => genreLabel(genreKey, language);
 
   const progressPercent =
     progress && progress.scenes_total > 0
@@ -225,8 +212,8 @@ export const ProjectSetup: React.FC = () => {
 
   const countLabel =
     filteredProjects.length === 1
-      ? t('setup.novelSingular')
-      : t('setup.novelsCount', { count: filteredProjects.length });
+      ? t('setup.workSingular')
+      : t('setup.worksCount', { count: filteredProjects.length });
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
@@ -269,12 +256,22 @@ export const ProjectSetup: React.FC = () => {
               {t('setup.closeProject')}
             </button>
           ) : (
-            <button
-              onClick={handleOpenProject}
-              className="lib-ring rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
-            >
-              {t('setup.openProject')}
-            </button>
+            <>
+              <button
+                onClick={handleOpenProject}
+                className="lib-ring rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
+              >
+                {t('setup.openProject')}
+              </button>
+
+              <button
+                onClick={handleOpenSaga}
+                className="lib-ring flex items-center gap-2 rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                {t('saga.openSaga')}
+              </button>
+            </>
           )}
 
           <button
@@ -304,9 +301,11 @@ export const ProjectSetup: React.FC = () => {
                     <p className="text-sm text-[var(--color-text-muted)]">{t('setup.continueTitle')}</p>
                     <h2 className="mt-1 lib-serif text-2xl font-semibold">{featured.title}</h2>
                     <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                      {progress?.last_scene_title
-                        ? t('setup.lastScene', { title: progress.last_scene_title })
-                        : t('setup.noSceneYet')}
+                      {featuredIsSaga
+                        ? t('saga.featuredHint')
+                        : progress?.last_scene_title
+                          ? t('setup.lastScene', { title: progress.last_scene_title })
+                          : t('setup.noSceneYet')}
                       {' · '}
                       {t('setup.lastEdited', { time: formatRelative(featured.last_opened) })}
                     </p>
@@ -332,10 +331,10 @@ export const ProjectSetup: React.FC = () => {
                     )}
 
                     <button
-                      onClick={() => handleRecentProject(featured.path)}
+                      onClick={() => handleRecentProject(featured)}
                       className="lib-ring mt-5 rounded-full bg-[var(--color-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--color-bg-primary)] hover:opacity-90"
                     >
-                      {t('setup.continueWriting')}
+                      {featuredIsSaga ? t('saga.openSaga') : t('setup.continueWriting')}
                     </button>
                   </div>
                 )}
@@ -343,11 +342,19 @@ export const ProjectSetup: React.FC = () => {
 
               {featured && (
                 <button
-                  onClick={() => handleRecentProject(featured.path)}
+                  onClick={() => handleRecentProject(featured)}
                   className="lib-group lib-ring mx-auto w-52 md:w-full"
-                  aria-label={t('setup.continueWriting')}
+                  aria-label={featuredIsSaga ? t('saga.openSaga') : t('setup.continueWriting')}
                 >
-                  <BookCover title={featured.title} author={featured.author} />
+                  {featuredIsSaga ? (
+                    <SagaCover
+                      title={featured.title}
+                      author={featured.author}
+                      label={t('saga.badge')}
+                    />
+                  ) : (
+                    <BookCover title={featured.title} author={featured.author} />
+                  )}
                 </button>
               )}
             </section>
@@ -365,18 +372,33 @@ export const ProjectSetup: React.FC = () => {
                     {filteredProjects.map((project) => (
                       <li key={project.path} className="lib-group">
                         <button
-                          onClick={() => handleRecentProject(project.path)}
+                          onClick={() => handleRecentProject(project)}
                           className="lib-ring block w-full text-left"
                         >
-                          <BookCover title={project.title} author={project.author} />
+                          {project.kind === 'saga' ? (
+                            <SagaCover
+                              title={project.title}
+                              author={project.author}
+                              label={t('saga.badge')}
+                            />
+                          ) : (
+                            <BookCover title={project.title} author={project.author} />
+                          )}
                           <p className="mt-4 font-medium">{project.title}</p>
                           <p className="text-sm text-[var(--color-text-muted)]">
                             {[project.author, project.genre ? getGenreLabel(project.genre) : null]
                               .filter(Boolean)
                               .join(' · ')}
                           </p>
-                          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                            {formatDate(project.last_opened)} · {project.path.split(/[/\\]/).pop()}
+                          <p className="mt-1 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                            {project.kind === 'saga' && (
+                              <span className="rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-accent)]">
+                                {t('saga.badge')}
+                              </span>
+                            )}
+                            <span>
+                              {formatDate(project.last_opened)} · {project.path.split(/[/\\]/).pop()}
+                            </span>
                           </p>
                         </button>
                       </li>
@@ -421,10 +443,18 @@ export const ProjectSetup: React.FC = () => {
               </button>
             </div>
 
-            {error && (
+            {(error || sagaError) && (
               <div className="bg-red-950/50 border border-red-800 text-red-200 text-sm rounded-xl p-4 mb-6 flex justify-between items-center">
-                <span>{error}</span>
-                <button onClick={clearError} className="hover:text-white font-bold">&times;</button>
+                <span>{error || sagaError}</span>
+                <button
+                  onClick={() => {
+                    clearError();
+                    clearSagaError();
+                  }}
+                  className="hover:text-white font-bold"
+                >
+                  &times;
+                </button>
               </div>
             )}
 
@@ -439,16 +469,51 @@ export const ProjectSetup: React.FC = () => {
             )}
 
             <form onSubmit={handleCreateProject} className="space-y-6">
+              {/* Elige si lo que se crea es una novela suelta o una saga */}
+              <button
+                type="button"
+                onClick={() => setIsSaga((v) => !v)}
+                aria-pressed={isSaga}
+                className={`lib-ring flex w-full items-center gap-4 rounded-xl border p-4 text-left transition-colors ${
+                  isSaga
+                    ? 'border-[var(--color-accent)] bg-[var(--color-accent-bg)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-bg-secondary)] hover:border-[var(--color-accent)]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                    isSaga ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-border)]'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                      isSaga ? 'translate-x-[1.375rem]' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    <Layers className="h-4 w-4 text-[var(--color-accent)]" />
+                    {t('saga.isSaga')}
+                  </span>
+                  <span className="mt-1 block text-xs text-[var(--color-text-muted)]">
+                    {t('saga.isSagaHint')}
+                  </span>
+                </span>
+              </button>
+
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                  {t('setup.novelTitle')} *
+                  {isSaga ? t('saga.title') : t('setup.novelTitle')} *
                 </label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder={t('setup.novelTitlePlaceholder')}
+                  placeholder={isSaga ? t('saga.titlePlaceholder') : t('setup.novelTitlePlaceholder')}
                   className="w-full bg-[var(--color-bg-secondary)] border border-[var(--color-border)] focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] rounded-xl px-4 py-3.5 text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none transition-all"
                 />
               </div>
@@ -510,7 +575,11 @@ export const ProjectSetup: React.FC = () => {
                   disabled={isLoading || !title.trim()}
                   className="flex-1 bg-[var(--color-accent)] hover:opacity-90 disabled:opacity-50 text-[var(--color-bg-primary)] py-3.5 rounded-full font-semibold transition-all"
                 >
-                  {isLoading ? t('setup.creating') : t('setup.createProject')}
+                  {isLoading
+                    ? t('setup.creating')
+                    : isSaga
+                      ? t('saga.createSaga')
+                      : t('setup.createProject')}
                 </button>
               </div>
             </form>

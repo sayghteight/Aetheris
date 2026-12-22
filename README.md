@@ -21,6 +21,14 @@ Aetheria is a powerful, cross-platform desktop application designed specifically
 
 ## ✨ Features
 
+### 📚 Library & Sagas
+- **Novels and sagas in one library** — every project is a novel on its own, or a saga that gathers several of them under the same narrative universe
+- **A saga is a container** — it is not a novel with many chapters: each novel inside keeps its own manuscript, scenes and writing tools
+- **A shared world** — the universe, the timeline and the calendars belong to the saga, so a character, a place, an event or a calendar written in one novel is seen from all of them
+- **Saga overview** — all the novels of the saga on one screen, with the progress of each one, the shared world they live in, and one click to open any of them
+- **Manage the novels** — create, rename, reorder and remove them from the saga, keeping the file or deleting it
+- **Clear identification** — sagas carry their own emblem and badge, in the library and in the header of the novels that belong to them
+
 ### 📝 Manuscript Editor
 - **Rich Text Editing** — Powered by TipTap (ProseMirror) with support for headings, bold, italic, underline, lists, blockquotes, and code
 - **Scene Management** — Organize your manuscript with Parts, Chapters, and Scenes
@@ -286,7 +294,8 @@ culto-guieditor/
 │   │   ├── export/              # Export panel
 │   │   ├── import/              # Word import
 │   │   ├── manuscript/          # Manuscript tree view
-│   │   └── project/             # Project setup, settings, universe, timeline, calendars
+│   │   ├── project/             # Project setup, settings, universe, timeline, calendars
+│   │   └── saga/                # Saga overview: the container that groups several novels
 │   ├── hooks/                    # Custom React hooks
 │   ├── i18n/                    # Internationalization (English & Spanish)
 │   ├── store/                   # Zustand state stores

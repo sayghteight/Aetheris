@@ -18,6 +18,33 @@ fn peek_project_id(file_path: &Path) -> Option<String> {
     .ok()
 }
 
+/// Prepara la base de datos de una novela recien creada.
+///
+/// Deja el archivo con el esquema completo y los metadatos iniciales, y
+/// devuelve el identificador del proyecto. Se usa tanto para las novelas de
+/// la biblioteca como para las que se crean dentro de una saga: en los dos
+/// casos el archivo `.aer` es un proyecto completo y aparte.
+pub(crate) fn inicializar_novela(
+    conn: &Connection,
+    title: &str,
+    author: &str,
+    genre: Option<&str>,
+    synopsis: Option<&str>,
+) -> Result<String, String> {
+    // Inicializar tablas
+    initialize_database(conn)
+        .map_err(|e| format!("Error inicializando la estructura de datos: {}", e))?;
+
+    let project_id = Uuid::new_v4().to_string();
+    conn.execute(
+        "INSERT INTO project_metadata (id, title, author, description, genre, synopsis) VALUES (?1, ?2, ?3, ?4, ?5, ?6);",
+        (&project_id, title, author, &"", &genre, &synopsis),
+    )
+    .map_err(|e| format!("Error guardando metadatos iniciales: {}", e))?;
+
+    Ok(project_id)
+}
+
 #[tauri::command]
 pub fn create_project(
     state: State<'_, AppState>,
@@ -56,17 +83,9 @@ pub fn create_project(
     let conn = Connection::open(file_path)
         .map_err(|e| format!("No se pudo crear el archivo del proyecto: {}", e))?;
 
-    // Inicializar tablas
-    initialize_database(&conn)
-        .map_err(|e| format!("Error inicializando la estructura de datos: {}", e))?;
-
     // Crear metadatos iniciales
-    let project_id = Uuid::new_v4().to_string();
-    conn.execute(
-        "INSERT INTO project_metadata (id, title, author, description, genre, synopsis) VALUES (?1, ?2, ?3, ?4, ?5, ?6);",
-        (&project_id, &title, &author, &"", &genre, &synopsis),
-    )
-    .map_err(|e| format!("Error guardando metadatos iniciales: {}", e))?;
+    let project_id =
+        inicializar_novela(&conn, &title, &author, genre.as_deref(), synopsis.as_deref())?;
 
     let meta = ProjectMetadata {
         id: project_id,
@@ -84,9 +103,12 @@ pub fn create_project(
     // El bloque es importante: el guardia del mutex se suelta al cerrarlo, y
     // `flush_pending_backup` vuelve a pedir ese mismo mutex. Si el guardia
     // siguiera vivo, el hilo se quedaria esperando para siempre.
+    //
+    // La saga se suelta tambien: un proyecto nuevo no pertenece a ninguna.
     {
-        let mut db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+        let (mut db_guard, mut saga_guard) = state.conexiones()?;
         *db_guard = Some(conn);
+        *saga_guard = None;
     }
 
     // El proyecto queda asociado a su carpeta de copias de seguridad y se
@@ -240,6 +262,11 @@ pub fn open_project_impl(state: &AppState, path: &str) -> Result<ProjectMetadata
     let conn = Connection::open(file_path)
         .map_err(|e| format!("Error abriendo base de datos: {}", e))?;
 
+    // Si la novela pertenece a una saga, su universo no esta en su propio
+    // archivo: esta en el archivo compartido de la saga, que todas las novelas
+    // de la saga ven igual.
+    let saga = saga::contexto_de_saga(file_path)?;
+
     // Si la novela viene de una version antigua, se guarda una copia antes de
     // migrarla: asi se puede volver atras si algo saliera mal.
     let version: i32 = conn
@@ -255,8 +282,10 @@ pub fn open_project_impl(state: &AppState, path: &str) -> Result<ProjectMetadata
         }
     }
 
-    // Asegurar estructura
-    initialize_database(&conn)
+    // Asegurar estructura. Las apariciones se recalculan con los nombres del
+    // universo, que pueden estar en el archivo de la saga.
+    let universo = saga.as_ref().map(|s| &s.conn).unwrap_or(&conn);
+    initialize_database_with_universe(&conn, universo)
         .map_err(|e| format!("Error actualizando estructura de datos: {}", e))?;
 
     // Las métricas de escritura se preparan al abrir el proyecto: se crea la
@@ -287,9 +316,13 @@ pub fn open_project_impl(state: &AppState, path: &str) -> Result<ProjectMetadata
     // El guardia del mutex se suelta al cerrar el bloque: `flush_pending_backup`
     // vuelve a pedir ese mismo mutex y, si siguiera vivo, la aplicacion se
     // quedaria esperando para siempre.
+    //
+    // La saga se guarda junto a la novela: con ella abierta, el universo se
+    // busca en el archivo compartido en lugar de en el de la novela.
     {
-        let mut db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+        let (mut db_guard, mut saga_guard) = state.conexiones()?;
         *db_guard = Some(conn);
+        *saga_guard = saga;
     }
 
     // Primera copia del backup principal con el estado recien abierto.
@@ -423,10 +456,15 @@ pub fn close_project(state: State<'_, AppState>) -> Result<(), String> {
 ///
 /// No escribe la copia de seguridad final: el borrado del proyecto usa esta
 /// misma funcion, y ahí lo que se quiere es quitarlo todo, no respaldarlo.
-fn close_project_impl(state: &AppState) -> Result<(), String> {
+pub(crate) fn close_project_impl(state: &AppState) -> Result<(), String> {
     let mut db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
     *db_guard = None; // Cierra la conexión implícitamente al hacer drop
     drop(db_guard);
+
+    // La saga se cierra tambien: su base compartida no se queda abierta.
+    let mut saga_guard = state.saga.lock().map_err(|_| "Error bloqueando estado")?;
+    *saga_guard = None;
+    drop(saga_guard);
 
     let mut project = state.project.lock().map_err(|_| "Error bloqueando estado")?;
     *project = None;
@@ -460,6 +498,12 @@ pub(crate) fn delete_project_impl(state: &AppState) -> Result<(), String> {
 
     let backup_dir = backup::project_backup_path(&ctx);
 
+    // Si la novela era de una saga, sale de la lista de la saga: el archivo se
+    // borra y la saga no puede seguir apuntando a el.
+    if let Some(saga_dir) = saga::carpeta_de_saga_de_novela(&ctx.project_path) {
+        saga::quitar_novela_del_manifiesto(&saga_dir, &ctx.project_path)?;
+    }
+
     close_project_impl(state)?;
 
     if ctx.project_path.exists() {
@@ -483,7 +527,7 @@ pub(crate) fn delete_project_impl(state: &AppState) -> Result<(), String> {
 ///
 /// La lista tambien se filtra al leerla (los proyectos que ya no existen no se
 /// muestran), pero aqui se limpia de verdad para no dejar entradas muertas.
-fn remove_recent_project(path: &Path) -> Result<(), String> {
+pub(crate) fn remove_recent_project(path: &Path) -> Result<(), String> {
     let recent_path = get_recent_projects_path()?;
 
     if !recent_path.exists() {
@@ -658,6 +702,7 @@ pub fn add_recent_project(
     title: String,
     author: Option<String>,
     genre: Option<String>,
+    kind: Option<String>,
 ) -> Result<(), String> {
     let recent_path = get_recent_projects_path()?;
 
@@ -679,6 +724,7 @@ pub fn add_recent_project(
         author,
         genre,
         last_opened: chrono::Utc::now().to_rfc3339(),
+        kind: kind.unwrap_or_else(|| "novel".to_string()),
     });
 
     // Mantener solo los últimos 10

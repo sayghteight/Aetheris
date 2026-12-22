@@ -170,12 +170,17 @@ pub fn read_candidates(conn: &Connection) -> Result<Vec<MentionCandidate>, Strin
 /// corresponden con el texto se borran. Las que ha marcado la autora y las
 /// que ha excluido se respetan, de modo que una decision suya no la pisa el
 /// texto.
+///
+/// Los nombres se buscan en el universo —que puede estar en el archivo
+/// compartido de la saga— y las apariciones se guardan en la novela, que es
+/// donde estan las escenas.
 pub fn update_appearances_for_scene(
     conn: &Connection,
+    universo: &Connection,
     scene_id: &str,
     texto: &str,
 ) -> Result<(), String> {
-    let candidatos = read_candidates(conn)?;
+    let candidatos = read_candidates(universo)?;
     let detectadas = detect_mentions(texto, &candidatos);
 
     conn.execute(
@@ -215,17 +220,21 @@ pub fn rebuild_appearances(state: State<'_, AppState>) -> Result<i64, String> {
 
 /// La reconstruccion, separada del comando para poder probarla.
 pub fn rebuild_appearances_impl(state: &AppState) -> Result<i64, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
-    rebuild_appearances_in_conn(conn)
+    rebuild_appearances_in_conns(conn, universo)
 }
 
-/// La reconstruccion con la conexion ya cogida.
+/// La reconstruccion con las dos conexiones.
 ///
-/// Las decisiones de la autora se respetan: solo se rehace lo que se dedujo
-/// del texto.
-pub fn rebuild_appearances_in_conn(conn: &Connection) -> Result<i64, String> {
+/// La primera es la de la novela, donde estan las escenas y las apariciones.
+/// La segunda es la del universo, donde estan los nombres de las entidades.
+pub fn rebuild_appearances_in_conns(conn: &Connection, universo: &Connection) -> Result<i64, String> {
     conn.execute(
         &format!(
             "DELETE FROM entity_appearances WHERE kind = '{}';",
@@ -235,7 +244,7 @@ pub fn rebuild_appearances_in_conn(conn: &Connection) -> Result<i64, String> {
     )
     .map_err(|e| format!("Error limpiando las apariciones: {}", e))?;
 
-    let candidatos = read_candidates(conn)?;
+    let candidatos = read_candidates(universo)?;
 
     let mut stmt = conn
         .prepare("SELECT node_id, COALESCE(plain_text, '') FROM scene_contents;")
@@ -295,20 +304,28 @@ pub fn set_scene_entity_impl(
     entity_id: &str,
     present: bool,
 ) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
-    set_scene_entity_in_conn(conn, scene_id, entity_id, present)
+    set_scene_entity_in_conns(conn, universo, scene_id, entity_id, present)
 }
 
-/// El marcado de una entidad, con la conexion ya cogida.
-pub fn set_scene_entity_in_conn(
+/// El marcado de una entidad, con las dos conexiones.
+///
+/// La entidad se busca en el universo —puede estar en el archivo de la saga— y
+/// la aparicion se guarda en la novela, que es donde estan las escenas.
+pub fn set_scene_entity_in_conns(
     conn: &Connection,
+    universo: &Connection,
     scene_id: &str,
     entity_id: &str,
     present: bool,
 ) -> Result<(), String> {
-    let existe: i32 = conn
+    let existe: i32 = universo
         .query_row(
             "SELECT COUNT(*) FROM universe_entries WHERE id = ?1;",
             [entity_id],
@@ -439,7 +456,7 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(rebuild_appearances_in_conn(&conn).unwrap(), 1);
+        assert_eq!(rebuild_appearances_in_conns(&conn, &conn).unwrap(), 1);
 
         let apariciones: i32 = conn
             .query_row(
@@ -476,9 +493,9 @@ mod tests {
         .unwrap();
 
         // La escena no menciona a Serena: la marca de la autora se respeta.
-        set_scene_entity_in_conn(&conn, "esc-1", "serena", true).unwrap();
+        set_scene_entity_in_conns(&conn, &conn, "esc-1", "serena", true).unwrap();
 
-        assert_eq!(rebuild_appearances_in_conn(&conn).unwrap(), 0);
+        assert_eq!(rebuild_appearances_in_conns(&conn, &conn).unwrap(), 0);
 
         let apariciones: i32 = conn
             .query_row(

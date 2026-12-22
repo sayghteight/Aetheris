@@ -49,6 +49,34 @@ pub fn create_manuscript_node(
     let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
     let conn = db_guard.as_ref().ok_ok_or("No hay proyecto abierto")?;
 
+    // El manuscrito tiene dos niveles: el capitulo en la raiz y la escena
+    // dentro del capitulo. Nada mas.
+    match node_type.as_str() {
+        "chapter" => {
+            if parent_id.is_some() {
+                return Err("Un capitulo cuelga de la raiz del manuscrito".to_string());
+            }
+        }
+        "scene" => {
+            if let Some(padre) = &parent_id {
+                let tipo_padre: Option<String> = conn
+                    .query_row(
+                        "SELECT type FROM manuscript_nodes WHERE id = ?1;",
+                        [padre],
+                        |row| row.get(0),
+                    )
+                    .ok();
+
+                match tipo_padre.as_deref() {
+                    Some("chapter") => {}
+                    Some(_) => return Err("Una escena cuelga de un capitulo".to_string()),
+                    None => return Err("El capitulo de la escena no existe".to_string()),
+                }
+            }
+        }
+        _ => return Err("Solo se pueden crear capitulos y escenas".to_string()),
+    }
+
     let id = Uuid::new_v4().to_string();
     
     // Obtener el siguiente número de orden
@@ -142,17 +170,77 @@ pub fn update_manuscript_node(
 
 #[tauri::command]
 pub fn delete_manuscript_node(state: State<'_, AppState>, id: String) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_ok_or("No hay proyecto abierto")?;
+    // La linea temporal puede estar en el archivo compartido de la saga.
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
-    conn.execute("DELETE FROM manuscript_nodes WHERE id = ?1;", [&id])
+    delete_manuscript_node_impl(conn, universo, &id)
+}
+
+/// El borrado de un nodo, con las conexiones ya cogidas.
+pub fn delete_manuscript_node_impl(
+    conn: &Connection,
+    universo: &Connection,
+    id: &str,
+) -> Result<(), String> {
+    // Al borrar un capitulo se borran tambien sus escenas, asi que hay que
+    // saber cuales son para dejar la linea temporal sin escenas que ya no
+    // existen.
+    let descendientes = ids_con_descendientes(conn, id);
+
+    conn.execute("DELETE FROM manuscript_nodes WHERE id = ?1;", [id])
         .map_err(|e| format!("Error eliminando nodo: {}", e))?;
+
+    // Los eventos que apuntaban a estas escenas se quedan sin escena. Antes lo
+    // hacia la clave foranea, pero la linea temporal puede vivir en el archivo
+    // de la saga y esa clave no puede cruzar dos bases de datos.
+    for escena in &descendientes {
+        universo
+            .execute(
+                "UPDATE timeline_events SET scene_id = NULL WHERE scene_id = ?1;",
+                [escena],
+            )
+            .map_err(|e| format!("Error actualizando la linea temporal: {}", e))?;
+    }
 
     // El manuscrito ha cambiado de tamaño: el total de palabras se vuelve a
     // contar para que las métricas no se queden desfasadas.
     let _ = recalculate_total_words(conn);
 
     Ok(())
+}
+
+/// Los identificadores de un nodo y de todos sus descendientes.
+///
+/// Al borrar un capitulo, sus escenas se borran con el, asi que hay que saber
+/// cuales son para que nada se quede apuntando a una escena que ya no existe.
+fn ids_con_descendientes(conn: &Connection, id: &str) -> Vec<String> {
+    let mut stmt = match conn.prepare(
+        "WITH RECURSIVE descendientes(id) AS (
+            SELECT id FROM manuscript_nodes WHERE id = ?1
+            UNION ALL
+            SELECT n.id FROM manuscript_nodes n JOIN descendientes d ON n.parent_id = d.id
+         )
+         SELECT id FROM descendientes;",
+    ) {
+        Ok(stmt) => stmt,
+        Err(_) => return vec![id.to_string()],
+    };
+
+    let ids = stmt
+        .query_map([id], |row| row.get::<_, String>(0))
+        .map(|filas| filas.filter_map(|f| f.ok()).collect::<Vec<String>>())
+        .unwrap_or_default();
+
+    if ids.is_empty() {
+        vec![id.to_string()]
+    } else {
+        ids
+    }
 }
 
 // ─── Mover nodos por el arbol ────────────────────────────────────────────────
@@ -191,7 +279,7 @@ pub fn move_manuscript_node_impl(
         )
         .ok();
 
-    let (old_parent_id, _node_type) = match node {
+    let (old_parent_id, node_type) = match node {
         Some(n) => n,
         None => return Err("El nodo no existe".to_string()),
     };
@@ -218,6 +306,34 @@ pub fn move_manuscript_node_impl(
         if is_descendant(conn, parent_id, &node_id)? {
             return Err("Un nodo no puede meterse dentro de si mismo".to_string());
         }
+    }
+
+    // El arbol tiene dos niveles: el capitulo cuelga de la raiz y la escena
+    // cuelga de un capitulo.
+    match node_type.as_str() {
+        "chapter" => {
+            if new_parent_id.is_some() {
+                return Err("Un capitulo cuelga de la raiz del manuscrito".to_string());
+            }
+        }
+        "scene" => {
+            if let Some(parent_id) = &new_parent_id {
+                let parent_type: Option<String> = conn
+                    .query_row(
+                        "SELECT type FROM manuscript_nodes WHERE id = ?1;",
+                        [parent_id],
+                        |row| row.get(0),
+                    )
+                    .ok();
+
+                match parent_type.as_deref() {
+                    Some("chapter") => {}
+                    Some(_) => return Err("Una escena cuelga de un capitulo".to_string()),
+                    None => return Err("El destino no existe".to_string()),
+                }
+            }
+        }
+        _ => {}
     }
 
     // Como estaba todo lo que va a cambiar: los hijos del padre de origen y

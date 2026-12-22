@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
+import { isSagaNovelPath, useSagaStore, type Saga } from './sagaStore';
 
 export interface ProjectMetadata {
   id: string;
@@ -18,6 +19,13 @@ export interface RecentProject {
   author: string | null;
   genre: string | null;
   last_opened: string;
+  /**
+   * Que es esta entrada: `novel` para una novela y `saga` para una saga.
+   *
+   * Las entradas guardadas antes de que existieran las sagas no lo tienen y
+   * cuentan como novelas.
+   */
+  kind: string;
 }
 
 /**
@@ -86,7 +94,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const metadata = await invoke<ProjectMetadata>('create_project', { path, title, author, genre: genre || null, synopsis: synopsis || null });
-      await invoke('add_recent_project', { path, title, author, genre: genre || null });
+      await invoke('add_recent_project', { path, title, author: author || null, genre: genre || null, kind: 'novel' });
       set({ currentProject: metadata, activePath: path, isOpen: true, isLoading: false });
       get().loadRecentProjects();
       return metadata;
@@ -110,8 +118,33 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
 
       const metadata = await invoke<ProjectMetadata>('open_project', { path });
-      await invoke('add_recent_project', { path, title: metadata.title, author: metadata.author, genre: metadata.genre });
+
+      // Las novelas de una saga se manejan desde la vista de la saga: no
+      // aparecen sueltas en la biblioteca.
+      if (!isSagaNovelPath(path)) {
+        await invoke('add_recent_project', {
+          path,
+          title: metadata.title,
+          author: metadata.author,
+          genre: metadata.genre,
+          kind: 'novel',
+        });
+      }
+
       set({ currentProject: metadata, activePath: path, isOpen: true, isLoading: false });
+
+      // Si la novela es de una saga, el backend lo sabe: se recoge la saga para
+      // poder volver a ella desde la novela y marcar que sus datos son
+      // compartidos.
+      try {
+        const saga = await invoke<Saga | null>('get_open_saga');
+        if (saga) {
+          useSagaStore.getState().adoptSaga(saga);
+        }
+      } catch (e) {
+        console.error('No se pudo saber a que saga pertenece la novela:', e);
+      }
+
       get().loadRecentProjects();
       return metadata;
     } catch (e: any) {
@@ -130,12 +163,15 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const metadata = await invoke<ProjectMetadata>('open_project', { path: pendiente.path });
-      await invoke('add_recent_project', {
-        path: pendiente.path,
-        title: metadata.title,
-        author: metadata.author,
-        genre: metadata.genre,
-      });
+      if (!isSagaNovelPath(pendiente.path)) {
+        await invoke('add_recent_project', {
+          path: pendiente.path,
+          title: metadata.title,
+          author: metadata.author,
+          genre: metadata.genre,
+          kind: 'novel',
+        });
+      }
       set({
         currentProject: metadata,
         activePath: pendiente.path,
@@ -143,6 +179,17 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         isLoading: false,
         pendingMigration: null,
       });
+
+      // La novela migrada tambien puede ser de una saga.
+      try {
+        const saga = await invoke<Saga | null>('get_open_saga');
+        if (saga) {
+          useSagaStore.getState().adoptSaga(saga);
+        }
+      } catch (e) {
+        console.error('No se pudo saber a que saga pertenece la novela:', e);
+      }
+
       get().loadRecentProjects();
     } catch (e: any) {
       const errMsg = typeof e === 'string' ? e : e.message || 'Error al abrir el proyecto';

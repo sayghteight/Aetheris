@@ -59,8 +59,6 @@ pub struct CorkboardCard {
     pub number: String,
     pub chapter_id: Option<String>,
     pub chapter_title: Option<String>,
-    pub part_id: Option<String>,
-    pub part_title: Option<String>,
     /// Nodo al que cuelga la escena. Es el sitio exacto al que se mueve si se
     /// arrastra otra escena sobre esta.
     pub parent_id: Option<String>,

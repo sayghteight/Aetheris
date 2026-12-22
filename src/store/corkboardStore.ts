@@ -43,8 +43,6 @@ export interface CorkboardCard {
   number: string;
   chapter_id: string | null;
   chapter_title: string | null;
-  part_id: string | null;
-  part_title: string | null;
   /** Nodo al que cuelga la escena: donde cae si se arrastra otra sobre ella. */
   parent_id: string | null;
   order: number;
@@ -68,7 +66,7 @@ export interface CorkboardData {
 }
 
 /** Ejes por los que se pueden agrupar las tarjetas. */
-export type CorkboardGroupBy = 'part' | 'chapter' | 'tag' | 'status' | 'none';
+export type CorkboardGroupBy = 'chapter' | 'tag' | 'status' | 'none';
 
 /** Filtros que se pueden activar a la vez. */
 export interface CorkboardFilters {
@@ -154,7 +152,7 @@ export const useCorkboardStore = create<CorkboardState>((set, get) => ({
   isLoading: false,
   error: null,
   search: '',
-  groupBy: 'part',
+  groupBy: 'chapter',
   filters: EMPTY_FILTERS,
   undoStack: [],
   projectPath: null,
@@ -392,11 +390,6 @@ export function selectGroups(
     let group: CorkboardGroup;
 
     switch (groupBy) {
-      case 'part':
-        group = card.part_id
-          ? ensure(card.part_id, card.part_title ?? '', 'part', null)
-          : ensure('sin-parte', '', 'part', null);
-        break;
       case 'chapter':
         group = card.chapter_id
           ? ensure(card.chapter_id, card.chapter_title ?? '', 'chapter', null)

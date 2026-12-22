@@ -64,8 +64,14 @@ fn replace_text_with_mention(text: &str, name: &str, mention_html: &str) -> Stri
 
 #[tauri::command]
 pub fn auto_convert_mentions(state: State<'_, AppState>, content: String) -> Result<String, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error locking state")?;
-    let conn = db_guard.as_ref().ok_or("No project open")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // Las entidades viven en el universo, que puede estar en el archivo
+    // compartido de la saga.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     // Get all universe entries
     let mut entry_stmt = conn
@@ -100,14 +106,20 @@ pub fn auto_convert_mentions(state: State<'_, AppState>, content: String) -> Res
 /// cada escena (para las etiquetas del arbol).
 #[tauri::command]
 pub fn get_lore_appearances(state: State<'_, AppState>) -> Result<LoreAppearances, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // Las escenas y las apariciones estan en la novela; los nombres de las
+    // entidades, en el universo, que puede estar en el archivo de la saga.
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
-    lore_appearances_impl(conn)
+    lore_appearances_impl(conn, universo)
 }
 
 /// El calculo de las apariciones, separado del comando para poder probarlo.
-pub fn lore_appearances_impl(conn: &Connection) -> Result<LoreAppearances, String> {
+pub fn lore_appearances_impl(conn: &Connection, universo: &Connection) -> Result<LoreAppearances, String> {
     // Escenas con su titulo y su capitulo. El capitulo puede ser el padre o
     // el abuelo, cuando el padre es una parte.
     let mut scene_stmt = conn
@@ -137,31 +149,51 @@ pub fn lore_appearances_impl(conn: &Connection) -> Result<LoreAppearances, Strin
         .map(|(id, titulo, capitulo)| (id, (capitulo, titulo)))
         .collect();
 
-    // Las apariciones, sin las que la autora ha excluido.
+    // Las apariciones de la novela, sin las que la autora ha excluido.
     let mut app_stmt = conn
         .prepare(
-            "SELECT a.scene_id, a.entity_id, e.name, e.entry_type
+            "SELECT a.scene_id, a.entity_id
              FROM entity_appearances a
-             JOIN universe_entries e ON e.id = a.entity_id
              WHERE a.kind != 'excluded'
-             ORDER BY e.name ASC;",
+             ORDER BY a.entity_id ASC;",
         )
         .map_err(|e| e.to_string())?;
 
-    let apariciones: Vec<(String, String, String, String)> = app_stmt
-        .query_map([], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
-        })
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
+    // Los nombres de las entidades, que estan en el universo.
+    let mut ent_stmt = universo
+        .prepare("SELECT id, name, entry_type FROM universe_entries;")
+        .map_err(|e| e.to_string())?;
+
+    let entidades: std::collections::HashMap<String, (String, String)> = {
+        let filas = ent_stmt
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    (row.get::<_, String>(1)?, row.get::<_, String>(2)?),
+                ))
+            })
+            .map_err(|e| e.to_string())?;
+        filas.filter_map(|r| r.ok()).collect()
+    };
+
+    let apariciones: Vec<(String, String)> = {
+        let filas = app_stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .map_err(|e| e.to_string())?;
+        filas.filter_map(|r| r.ok()).collect()
+    };
 
     let mut by_entity: std::collections::HashMap<String, Vec<EntityAppearance>> =
         std::collections::HashMap::new();
     let mut by_scene: std::collections::HashMap<String, Vec<SceneEntity>> =
         std::collections::HashMap::new();
 
-    for (scene_id, entity_id, name, entry_type) in apariciones {
+    for (scene_id, entity_id) in apariciones {
+        // Una entidad que ya no existe —se borro de la saga— no cuenta.
+        let Some((name, entry_type)) = entidades.get(&entity_id) else {
+            continue;
+        };
+
         let (chapter_title, scene_title) = match titulos.get(&scene_id) {
             Some((capitulo, titulo)) => (capitulo.clone(), titulo.clone()),
             None => (String::new(), String::new()),
