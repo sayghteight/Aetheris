@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [0.2.3] — December 23, 2026
 
 ### Added
 
@@ -24,65 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The blocks of an entry can have a title.** Every block of a universe entry —text, image, list, table, quote—now has a title of its own that is written above its content, so a long entry can be read by sections. The title is optional: the blocks that already existed stay without one, and the title travels with the entry when it is saved.
 
 - **A quote block can hold several quotes, and a reference block several references.** Both used to be limited to one, which meant adding a second quote meant adding a second block. Now the quotes of a block are written one after another, each with its own attribution and source, and the references of a block are listed one after another, each pointing to an entry of the universe or to a chapter of the manuscript, with its own note. The blocks that already existed keep their quote and their reference.
-
-### Changed
-
-- **The manuscript has two levels: chapter and scene.** The tree no longer has parts or folders: a chapter
-  sits at the root and its scenes hang from it. Novels written with the old hierarchy are migrated when they
-  are opened, and the dialog says what is going to change before anything is touched. A folder that only
-  held scenes becomes a chapter; a folder that held chapters is removed and its chapters take its place,
-  in the same reading order. The parts of the novel are treated the same way: the ones that grouped
-  chapters are removed and their chapters move up. Nothing of the text is touched: the scenes keep their
-  content, their revisions and their tags.
-
-- **The export follows the manuscript.** The files leave out the layer of parts: the chapter title is the
-  top heading of the document, in HTML, Markdown, plain text, Word and PDF. The Corkboard can also no
-  longer group the cards by part, because there are no parts left; the chapters are the first way to
-  group them.
-
-- **The import from Word reads the document with two levels.** The title of level 1 is a chapter, the one
-  of level 2 is a scene, and the titles of level 3 and beyond are part of the text of the scene they are
-  in.
-
-### Fixed
-
-- **The width of a block is kept.** Giving a block "Half width" or "One third" was undone as soon as the novel was opened again: the migration that turns the old columns into a width ran every time a project was opened and put every block back to "Full width", so the choice only lasted until the novel was closed. The width is now written when it is chosen, and opening the novel no longer touches it.
-
-- **The order of the blocks of an entry is kept.** Moving a block to another position only changed it on screen: the new order was written when the entry was saved with the button, so leaving the entry without pressing it lost the change and the entry went back to the order it had before. The order is now written as soon as the block is dropped, and the entry looks the same when it is opened again.
-
-- **A save that fails is no longer silent.** When a change could not be written to the file, the universe said nothing: the screen went on showing the change as if it had been saved, and the loss was only noticed when the entry was opened again. The panel now says that the change could not be saved, so it can be tried again.
-
-### Internal
-
-- **The database of a novel is now version 9.** The appearances of the universe and the events of the
-  timeline used to point with a foreign key to the entities and to the scenes. Now that the universe
-  of a saga lives in the file of the saga and the scenes live in the file of the novel, that key
-  would have to cross two databases, which SQLite cannot do, so the two keys are dropped and the
-  links are checked by the code instead: a mention that points to an entity that no longer exists is
-  discarded when it is read, and the events of a scene that is deleted stay in the timeline without
-  a scene. The blocks of an entry also get a column of their own for the title, which is added when
-  the novel is opened. The data of the novels is not touched by the change.
-
-- **The saga has its own file for the shared world.** The universe, the timeline, the calendars and
-  the images of a saga live in `saga.aer`, inside the folder of the saga, with its own backup folder
-  like every other project. The novels keep their own file for everything that is only theirs.
-
-- **The blocks of an entry keep their identifier when they are saved.** A saved block used to be
-  given a new identifier every time, and the copies of the universe between a novel and its saga
-  compare by identifier: every trip left an old row behind and the blocks of the entry ended up
-  duplicated. The blocks are also written in a single transaction now, so a save that fails leaves
-  the entry with the blocks it had instead of without any.
-
-- **The migration of the old columns only runs when there is something to migrate.** It used to run
-  every time a project was opened, which meant it also ran on the projects that had been migrated
-  long ago and rewrote the width and the order of their blocks. It now only touches the projects
-  that still have the old columns.
-
----
-
-## [0.2.3-beta.4] — December 19, 2026
-
-### Added
 
 - **Every appearance of the universe lives in one place.** The characters, the locations and the plotlines
   that appear in a scene are now stored in a single record, and the same rules decide what counts as an
@@ -131,20 +72,105 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the board shows the real order of the manuscript: with a search or a filter on, or when the cards
   are grouped by tag or by status, the handle is disabled and the board says why.
 
+- **You can go back to the stable version from a beta.** The update settings now show the latest
+  stable release next to the beta you are on, with a button that installs it and brings the
+  application back to the stable channel. The updater is told to accept a version older than the
+  one installed, which it refuses by default, and the button only appears when the manifest of
+  that stable release exists and can really be installed.
+
+- **A section that reads how you write.** The new **Style** section, next to Metrics in the
+  sidebar of the novel, reads the text of every scene and tells you what repeats: the
+  phrases that have been copied from one scene to another, with the scenes where each one
+  appears; the filler words that say nothing without being noticed; and the words that pile
+  up inside the same scene.
+
+- **A summary of the manuscript.** The same section counts the sentences, the average
+  length of a sentence, the share of the text that is dialogue and the number of adverbs.
+
+- **You can see where each repetition falls.** Every repeated phrase and every filler word
+  can be opened to see the scenes where it appears, how many times it appears in each one
+  and the text around the appearance, with a button that takes you straight to that scene
+  in the manuscript.
+
+- **Suggestions to change what repeats.** Every finding comes with alternatives the writer
+  can use: the filler words carry the expressions that could replace them, and the verbs
+  that count the story carry the verbs that usually take their place. The alternatives come
+  from a curated dictionary, not from a model, so they are candidates to choose from and
+  not rewrites of the sentence.
+
+- **The verbs that tell the story are counted on their own.** A manuscript can be free of
+  repeated phrases and still be monotonous because everything is told with *dijo* and
+  *miró*. The section lists those verbs, with how many times each one appears.
+
+- The analysis lives in the backend, over the plain text of the scenes, so it does not slow
+  down the editor and can be run again whenever the manuscript changes.
+
 ### Changed
+
+- **The manuscript has two levels: chapter and scene.** The tree no longer has parts or folders: a chapter
+  sits at the root and its scenes hang from it. Novels written with the old hierarchy are migrated when they
+  are opened, and the dialog says what is going to change before anything is touched. A folder that only
+  held scenes becomes a chapter; a folder that held chapters is removed and its chapters take its place,
+  in the same reading order. The parts of the novel are treated the same way: the ones that grouped
+  chapters are removed and their chapters move up. Nothing of the text is touched: the scenes keep their
+  content, their revisions and their tags.
+
+- **The export follows the manuscript.** The files leave out the layer of parts: the chapter title is the
+  top heading of the document, in HTML, Markdown, plain text, Word and PDF. The Corkboard can also no
+  longer group the cards by part, because there are no parts left; the chapters are the first way to
+  group them.
+
+- **The import from Word reads the document with two levels.** The title of level 1 is a chapter, the one
+  of level 2 is a scene, and the titles of level 3 and beyond are part of the text of the scene they are
+  in.
 
 - The project file has a new table for the appearances and two new columns: the tags of the manuscript,
   the aliases of the entities and the appearances of any entity in a scene. They are created when the
   project is opened, and a novel with an older version of the database is migrated after the writer
   accepts it.
+
 - The blocks of an entry are no longer split into columns: they have one order for the whole entry and
   a width each. The page keeps the order it had, and the width of the page it had becomes the width of
   its blocks: a page of two columns becomes blocks of half width, a page of three columns blocks of a
   third.
-- The version is now **0.2.3-beta.4** in `package.json`, `package-lock.json`, `Cargo.toml`,
-  `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
+
+- **The renderer of Markdown is up to date and its output is cleaned.** `marked` moves to 18.4.2,
+  which closes a published advisory about a document that could freeze the renderer, and the
+  HTML it produces is now cleaned before it is shown, in the end user license and in the change
+  log panel of the application.
+
+- **Dependencies are up to date.** The parser of the XML documents behind the `.docx` importer moves
+  to 0.8.15, `postcss` to 8.5.35, `source-map-js` to 1.3.0, the view layer of the editor
+  (`prosemirror-view`) to 1.44.4 and the bundler (`vite`) to 7.3.8.
+
+- **The database and the libraries behind the exports are up to date.** `rusqlite` moves to 0.44,
+  the ZIP writer behind the Word export to 9.9, the HTTP client of the update check to 0.13 and
+  the directory helper to 7. Six of the advisories on the ZIP library affected only the extraction
+  of archives, which Aetheria never does, and they are closed as well.
+
+- **Tauri is up to date.** The project was three versions behind on the Rust side and two on the
+  JavaScript one. Everything moves to the latest published versions: tauri 2.13.1, tauri-utils
+  2.11.1, tauri-build 2.8.1, wry 0.58.2, the updater plugin 2.14.1 and the CLI 2.13.1, with the
+  whole dependency tree refreshed alongside them. The updater plugin comes with fixes: updates
+  through the NSIS installer no longer fail when the application was started with arguments
+  containing spaces, and a declined UAC prompt is now reported as such instead of an unrelated
+  error.
+
+- **The 0.2.3 is the first stable release of the line.** It carries the metrics of every novel, the update channels, the new style section and the sagas, and the application offers it on the stable channel.
+
+- **On Windows the application always updates through the NSIS installer**, in both channels.
+  The updater manifest points to the `.exe` installer, so moving from the beta channel to a
+  stable one does not leave two copies of the application installed (one from the MSI and one
+  from the NSIS). The MSI is still published in the stable versions, for manual installs and
+  managed deployments.
 
 ### Fixed
+
+- **The width of a block is kept.** Giving a block "Half width" or "One third" was undone as soon as the novel was opened again: the migration that turns the old columns into a width ran every time a project was opened and put every block back to "Full width", so the choice only lasted until the novel was closed. The width is now written when it is chosen, and opening the novel no longer touches it.
+
+- **The order of the blocks of an entry is kept.** Moving a block to another position only changed it on screen: the new order was written when the entry was saved with the button, so leaving the entry without pressing it lost the change and the entry went back to the order it had before. The order is now written as soon as the block is dropped, and the entry looks the same when it is opened again.
+
+- **A save that fails is no longer silent.** When a change could not be written to the file, the universe said nothing: the screen went on showing the change as if it had been saved, and the loss was only noticed when the entry was opened again. The panel now says that the change could not be saved, so it can be tried again.
 
 - **Rebuilding the appearances did nothing.** The button that recalculates the appearances of the
   novel read a column that does not exist, so it always failed quietly. The appearances are now
@@ -158,12 +184,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Eight texts of the interface were shown as the key of the translation.** The attribution and the
   source of a quotation, the name of the parts of the manuscript, the name of a calendar and two
   buttons of the workspace had no translation and were written as they were stored.
-
----
-
-## [0.2.3-beta.3] — December 16, 2026
-
-### Fixed
 
 - **Opening a Word document could hang the application.** The XML parser behind the `.docx` importer
   was updated to 0.8.15, which fixes eight published advisories. Four of them are denial-of-service
@@ -195,21 +215,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   restart the text at the very edge of the sheet, which put the first heading of the new page
   outside the printable area. Pages now start at the top margin, like the first page does.
 
-### Changed
+- **The daily goal in the status bar was a fixed number.** The bar at the bottom of the window
+  showed `words / 1000` with a progress bar that never moved: the goal was a literal and the
+  figure was the total word count of the manuscript, not what had been written that day. It now
+  shows the words written today against the goal of the novel, which is the same one that can be
+  changed in the Metrics section, and the bar fills as the day goes. A light command reads only
+  the goal and today's row, so the bar can be refreshed every thirty seconds without recounting
+  the whole manuscript.
 
-- **The renderer of Markdown is up to date and its output is cleaned.** `marked` moves to 18.4.2,
-  which closes a published advisory about a document that could freeze the renderer, and the
-  HTML it produces is now cleaned before it is shown, in the end user license and in the change
-  log panel of the application.
+- **The stable channel no longer offers a beta that is older than the one installed.** The notice
+  compared the latest published beta with the version of the channel instead of with the version
+  installed, so a machine already running a newer beta was told that an older beta was available.
+  The comparison now happens against the installed version, in the backend, where the versions are
+  already compared.
 
-- **Dependencies are up to date.** The parser of the XML documents behind the `.docx` importer moves
-  to 0.8.15, `postcss` to 8.5.35, `source-map-js` to 1.3.0, the view layer of the editor
-  (`prosemirror-view`) to 1.44.4 and the bundler (`vite`) to 7.3.8.
+- **The update check no longer fails with a bare "403 (Forbidden)".** GitHub's API allows only sixty
+  requests per hour and IP without signing in, and answers with a 403 that says nothing when that
+  quota runs out. The check now falls back to the releases feed, which is served without a limit,
+  and works out the channel from the tag the same way the release script does. When even the feed
+  cannot be read, the error says that GitHub has limited the queries and when the quota comes back.
 
-- **The database and the libraries behind the exports are up to date.** `rusqlite` moves to 0.44,
-  the ZIP writer behind the Word export to 9.9, the HTTP client of the update check to 0.13 and
-  the directory helper to 7. Six of the advisories on the ZIP library affected only the extraction
-  of archives, which Aetheria never does, and they are closed as well.
+- **The Windows build of a beta no longer breaks.** Windows Installer only accepts a numeric
+  version (`major.minor.patch.build`), so a version with a suffix such as `0.2.3-beta.1` could
+  not be packaged as an MSI and the whole Windows job failed after compiling the program. The
+  betas are now published on Windows with the NSIS installer only, and the stable versions keep
+  both installers. The workflow works it out from the version on its own.
+
+- **The changelog panel understands a version with a suffix.** The heading of a beta
+  (`## [0.2.3-beta.1] — December 15, 2026`) was read as version `0.2.3` with the date
+  `beta.1] — December 15, 2026`, so the panel showed a wrong version and a garbled date.
 
 ### Security
 
@@ -260,111 +294,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 
+- **The database of a novel is now version 9.** The appearances of the universe and the events of the
+  timeline used to point with a foreign key to the entities and to the scenes. Now that the universe
+  of a saga lives in the file of the saga and the scenes live in the file of the novel, that key
+  would have to cross two databases, which SQLite cannot do, so the two keys are dropped and the
+  links are checked by the code instead: a mention that points to an entity that no longer exists is
+  discarded when it is read, and the events of a scene that is deleted stay in the timeline without
+  a scene. The blocks of an entry also get a column of their own for the title, which is added when
+  the novel is opened. The data of the novels is not touched by the change.
+
+- **The saga has its own file for the shared world.** The universe, the timeline, the calendars and
+  the images of a saga live in `saga.aer`, inside the folder of the saga, with its own backup folder
+  like every other project. The novels keep their own file for everything that is only theirs.
+
+- **The blocks of an entry keep their identifier when they are saved.** A saved block used to be
+  given a new identifier every time, and the copies of the universe between a novel and its saga
+  compare by identifier: every trip left an old row behind and the blocks of the entry ended up
+  duplicated. The blocks are also written in a single transaction now, so a save that fails leaves
+  the entry with the blocks it had instead of without any.
+
+- **The migration of the old columns only runs when there is something to migrate.** It used to run
+  every time a project was opened, which meant it also ran on the projects that had been migrated
+  long ago and rewrote the width and the order of their blocks. It now only touches the projects
+  that still have the old columns.
+
 - **Six commands that nobody used are gone.** They stayed registered in the bridge to the backend,
   reachable from the page, without giving anything back: the greeting left over from the template
   of Tauri, a second search that the global one already covered, the listing of every attachment
   of the project with its bytes, the deletion of an attachment, the lore of a scene and the export
   that returned the manuscript as bytes.
+
 - **The release workflow checks the dependencies before it publishes.** The frontend is installed
   from the lockfile (`npm ci`) and without the scripts of the packages, the token of GitHub is no
   longer left written on the runner, and the workflow fails if `cargo audit` or `npm audit` find
   a vulnerability.
 
----
-
-## [0.2.3-beta.2] — December 15, 2026
-
-### Added
-
-- **You can go back to the stable version from a beta.** The update settings now show the latest
-  stable release next to the beta you are on, with a button that installs it and brings the
-  application back to the stable channel. The updater is told to accept a version older than the
-  one installed, which it refuses by default, and the button only appears when the manifest of
-  that stable release exists and can really be installed.
-
-### Fixed
-
-- **The daily goal in the status bar was a fixed number.** The bar at the bottom of the window
-  showed `words / 1000` with a progress bar that never moved: the goal was a literal and the
-  figure was the total word count of the manuscript, not what had been written that day. It now
-  shows the words written today against the goal of the novel, which is the same one that can be
-  changed in the Metrics section, and the bar fills as the day goes. A light command reads only
-  the goal and today's row, so the bar can be refreshed every thirty seconds without recounting
-  the whole manuscript.
-- **The stable channel no longer offers a beta that is older than the one installed.** The notice
-  compared the latest published beta with the version of the channel instead of with the version
-  installed, so a machine already running a newer beta was told that an older beta was available.
-  The comparison now happens against the installed version, in the backend, where the versions are
-  already compared.
-- **The update check no longer fails with a bare "403 (Forbidden)".** GitHub's API allows only sixty
-  requests per hour and IP without signing in, and answers with a 403 that says nothing when that
-  quota runs out. The check now falls back to the releases feed, which is served without a limit,
-  and works out the channel from the tag the same way the release script does. When even the feed
-  cannot be read, the error says that GitHub has limited the queries and when the quota comes back.
-
-### Changed
-
-- **Tauri is up to date.** The project was three versions behind on the Rust side and two on the
-  JavaScript one. Everything moves to the latest published versions: tauri 2.13.1, tauri-utils
-  2.11.1, tauri-build 2.8.1, wry 0.58.2, the updater plugin 2.14.1 and the CLI 2.13.1, with the
-  whole dependency tree refreshed alongside them. The updater plugin comes with fixes: updates
-  through the NSIS installer no longer fail when the application was started with arguments
-  containing spaces, and a declined UAC prompt is now reported as such instead of an unrelated
-  error.
-- The version is now **0.2.3-beta.2** in `package.json`, `package-lock.json`, `Cargo.toml`,
+- The version is now **0.2.3** in `package.json`, `package-lock.json`, `Cargo.toml`,
   `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
-
----
-
-## [0.2.3-beta.1] — December 15, 2026
-
-### Added
-
-- **A section that reads how you write.** The new **Style** section, next to Metrics in the
-  sidebar of the novel, reads the text of every scene and tells you what repeats: the
-  phrases that have been copied from one scene to another, with the scenes where each one
-  appears; the filler words that say nothing without being noticed; and the words that pile
-  up inside the same scene.
-- **A summary of the manuscript.** The same section counts the sentences, the average
-  length of a sentence, the share of the text that is dialogue and the number of adverbs.
-- **You can see where each repetition falls.** Every repeated phrase and every filler word
-  can be opened to see the scenes where it appears, how many times it appears in each one
-  and the text around the appearance, with a button that takes you straight to that scene
-  in the manuscript.
-- **Suggestions to change what repeats.** Every finding comes with alternatives the writer
-  can use: the filler words carry the expressions that could replace them, and the verbs
-  that count the story carry the verbs that usually take their place. The alternatives come
-  from a curated dictionary, not from a model, so they are candidates to choose from and
-  not rewrites of the sentence.
-- **The verbs that tell the story are counted on their own.** A manuscript can be free of
-  repeated phrases and still be monotonous because everything is told with *dijo* and
-  *miró*. The section lists those verbs, with how many times each one appears.
-- The analysis lives in the backend, over the plain text of the scenes, so it does not slow
-  down the editor and can be run again whenever the manuscript changes.
-
-### Changed
-
-- The first beta of the 0.2.3, published from the `dev` branch. It carries the metrics per
-  novel, the update channels and the new style section, with the version bumped so the
-  application offers it on the beta channel.
-- The version is now **0.2.3-beta.1** in `package.json`, `package-lock.json`, `Cargo.toml`,
-  `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
-- **On Windows the application always updates through the NSIS installer**, in both channels.
-  The updater manifest points to the `.exe` installer, so moving from the beta channel to a
-  stable one does not leave two copies of the application installed (one from the MSI and one
-  from the NSIS). The MSI is still published in the stable versions, for manual installs and
-  managed deployments.
-
-### Fixed
-
-- **The Windows build of a beta no longer breaks.** Windows Installer only accepts a numeric
-  version (`major.minor.patch.build`), so a version with a suffix such as `0.2.3-beta.1` could
-  not be packaged as an MSI and the whole Windows job failed after compiling the program. The
-  betas are now published on Windows with the NSIS installer only, and the stable versions keep
-  both installers. The workflow works it out from the version on its own.
-- **The changelog panel understands a version with a suffix.** The heading of a beta
-  (`## [0.2.3-beta.1] — December 15, 2026`) was read as version `0.2.3` with the date
-  `beta.1] — December 15, 2026`, so the panel showed a wrong version and a garbled date.
 
 ---
 
