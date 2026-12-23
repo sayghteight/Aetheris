@@ -130,8 +130,14 @@ fn get_scene_parent_title(conn: &Connection, scene_id: &str) -> Option<String> {
 
 #[tauri::command]
 pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<SearchResult>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // El universo puede estar en el archivo compartido de la saga: entonces
+    // todas las novelas de la saga ven los mismos datos.
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     if query.trim().is_empty() {
         return Ok(Vec::new());
@@ -140,12 +146,13 @@ pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<Searc
     let mut all_results: Vec<SearchResult> = Vec::new();
 
     // ── Search manuscripts (FTS5) ─────────────────────────────────────────────
+    // El manuscrito es de la novela, asi que su indice se busca en su archivo.
     // Escape special FTS5 characters and wrap in quotes for phrase search
     let fts_query = format!("\"{}\"", escape_fts_query(&query));
 
     // Only try FTS search if the query is valid
     if !fts_query.is_empty() && fts_query.len() > 2 {
-        if let Ok(mut stmt) = conn.prepare(
+        if let Ok(mut stmt) = novela.prepare(
             "SELECT id, title, bm25(fts_index) as rank
              FROM fts_index
              WHERE fts_index MATCH ?1 AND type = 'scene'
@@ -162,7 +169,7 @@ pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<Searc
                 .unwrap_or_default();
 
             for (scene_id, title, rank) in rows {
-                let snippet = conn
+                let snippet = novela
                     .query_row(
                         "SELECT snippet(fts_index, 2, '<mark>', '</mark>', '…', 30) FROM fts_index WHERE id = ?1 AND type = 'scene';",
                         [&scene_id],
@@ -170,7 +177,7 @@ pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<Searc
                     )
                     .unwrap_or_else(|_| title.clone());
 
-                let chapter_title = get_scene_parent_title(conn, &scene_id);
+                let chapter_title = get_scene_parent_title(novela, &scene_id);
                 let full_snippet = if let Some(ch) = chapter_title {
                     format!("{} › {}", ch, snippet)
                 } else {
@@ -191,15 +198,18 @@ pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<Searc
     }
 
     // ── Search universe (new tables + legacy JSON) ───────────────────────────
+    // El universo es de la saga: todas sus novelas ven las mismas entradas.
 
     // Search in new universe tables first
-    let search_pattern = format!("%{}%", query.to_lowercase());
+    // El patron escapa los comodines de `LIKE`, asi que el `%` o el `_` del
+    // usuario se buscan como texto y no como comodines.
+    let search_pattern = like_pattern(&query);
 
-    if let Ok(mut universe_stmt) = conn.prepare(
+    if let Ok(mut universe_stmt) = universo.prepare(
         "SELECT e.id, e.name, e.entry_type, e.brief_description, c.name as category_name, c.id as category_id
          FROM universe_entries e
          LEFT JOIN universe_categories c ON e.category_id = c.id
-         WHERE LOWER(e.name) LIKE ?1 OR LOWER(e.brief_description) LIKE ?1
+         WHERE LOWER(e.name) LIKE ?1 ESCAPE '\\' OR LOWER(e.brief_description) LIKE ?1 ESCAPE '\\'
          ORDER BY e.name ASC
          LIMIT 30;",
     ) {
@@ -240,12 +250,12 @@ pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<Searc
     }
 
     // Also search in universe blocks content for richer results
-    if let Ok(mut blocks_stmt) = conn.prepare(
+    if let Ok(mut blocks_stmt) = universo.prepare(
         "SELECT e.id, e.name, c.name as category_name, c.id as category_id, b.content
          FROM universe_entries e
          LEFT JOIN universe_categories c ON e.category_id = c.id
          LEFT JOIN universe_blocks b ON e.id = b.entry_id
-         WHERE b.content LIKE ?1 AND LOWER(e.name) NOT LIKE ?1
+         WHERE b.content LIKE ?1 ESCAPE '\\' AND LOWER(e.name) NOT LIKE ?1 ESCAPE '\\'
          ORDER BY e.name ASC
          LIMIT 20;",
     ) {
@@ -279,7 +289,7 @@ pub fn search_all(state: State<'_, AppState>, query: String) -> Result<Vec<Searc
     }
 
     // Search legacy universe_state JSON (for data not yet migrated)
-    let universe_payload: Option<String> = conn
+    let universe_payload: Option<String> = universo
         .query_row(
             "SELECT data FROM universe_state WHERE id = 'default' LIMIT 1;",
             [],

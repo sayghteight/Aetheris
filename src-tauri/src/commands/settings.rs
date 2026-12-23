@@ -29,12 +29,37 @@ pub fn read_app_settings() -> AppSettings {
         .unwrap_or_default()
 }
 
-/// Ruta de la carpeta de datos de la aplicacion.
+/// Abre en el explorador de archivos una carpeta de la propia aplicacion.
 ///
-/// La usa el dialogo de ajustes para poder abrirla en el explorador.
+/// El webview no recibe ninguna ruta: elige la carpeta por nombre y el backend
+/// decide cual es. Es la unica forma de mantener la funcion sin conceder el
+/// permiso `opener:allow-reveal-item-in-dir` al webview.
+///
+/// Ese permiso no se puede acotar con un alcance: a diferencia de
+/// `open_url` y `open_path`, el comando `reveal_item_in_dir` del plugin no
+/// consulta el alcance (`tauri-plugin-opener-2.7.3/src/commands.rs`), asi que
+/// concederlo permitia preguntar por la existencia de cualquier ruta del
+/// sistema. Con este comando, la superficie se limita a las dos carpetas que
+/// la aplicacion puede mostrar.
 #[tauri::command]
-pub fn get_app_data_dir() -> Result<String, String> {
-    Ok(get_config_dir()?.to_string_lossy().to_string())
+pub fn reveal_app_folder(
+    state: State<'_, AppState>,
+    folder: String,
+) -> Result<(), String> {
+    let path = match folder.as_str() {
+        // La carpeta de datos de la aplicacion.
+        "data" => get_config_dir()?,
+        // La carpeta de copias de seguridad del proyecto abierto.
+        "backups" => {
+            let guard = state.project.lock().map_err(|_| "Error bloqueando estado")?;
+            let ctx = guard.as_ref().ok_or("No hay proyecto abierto")?;
+            crate::backup::project_backup_dir(ctx)?
+        }
+        _ => return Err(format!("Carpeta desconocida: {}", folder)),
+    };
+
+    tauri_plugin_opener::reveal_item_in_dir(&path)
+        .map_err(|e| format!("No se pudo abrir la carpeta: {}", e))
 }
 
 /// Permite el cierre de la ventana aunque este protegido.
@@ -97,8 +122,30 @@ pub fn save_workspace_state(state: State<'_, AppState>, data: WorkspaceState) ->
 
 // ─── Lore Master Commands ─────────────────────────────────────────────────────────
 
+/// Claves de fichero admitidas por el almacen generico de ajustes.
+///
+/// El frontend solo usa dos, y las dos son constantes suyas. Se admite
+/// exactamente esa lista: la clave llega por el puente IPC, y sin esta
+/// comprobacion un `..\\..` o una ruta absoluta permitiria leer o escribir
+/// cualquier fichero `.json` del sistema a traves de este comando.
+const CLAVES_AJUSTES: [&str; 2] = ["app_settings", "keyboard_shortcuts"];
+
+/// Valida que la clave sea una de las conocidas.
+///
+/// Devuelve error si la clave no esta en la lista, en lugar de construir la
+/// ruta: una ruta con `..` o absoluta cambia por completo el destino en
+/// Windows.
+fn sanitize_setting_key(key: &str) -> Result<&str, String> {
+    if CLAVES_AJUSTES.contains(&key) {
+        Ok(key)
+    } else {
+        Err(format!("Clave de ajustes no permitida: {}", key))
+    }
+}
+
 #[tauri::command]
 pub fn get_app_settings(key: String) -> Result<Option<String>, String> {
+    let key = sanitize_setting_key(&key)?;
     let config_dir = get_config_dir()?;
     let file_path = config_dir.join(format!("{}.json", key));
 
@@ -114,6 +161,7 @@ pub fn get_app_settings(key: String) -> Result<Option<String>, String> {
 
 #[tauri::command]
 pub fn save_app_settings(key: String, value: String) -> Result<(), String> {
+    let key = sanitize_setting_key(&key)?;
     let config_dir = get_config_dir()?;
     let file_path = config_dir.join(format!("{}.json", key));
 

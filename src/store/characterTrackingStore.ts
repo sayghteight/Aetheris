@@ -19,7 +19,6 @@ export interface ChapterInfo {
   id: string;
   title: string;
   sortOrder: number;
-  partId: string | null;
 }
 
 export interface SceneInfo {
@@ -44,7 +43,6 @@ interface CharacterTrackingState {
   selectedCharacterId: string | null;
   searchQuery: string;
   filterChapter: string | null;
-  filterPart: string | null;
   filterScene: string | null;
 
   // Actions
@@ -53,7 +51,6 @@ interface CharacterTrackingState {
   selectCharacter: (characterId: string | null) => void;
   setSearchQuery: (query: string) => void;
   setFilterChapter: (chapterId: string | null) => void;
-  setFilterPart: (partId: string | null) => void;
   setFilterScene: (sceneId: string | null) => void;
   getScenesForCharacter: (characterId: string) => Promise<SceneInfo[]>;
   getInsights: () => WritingInsight[];
@@ -67,7 +64,6 @@ export const useCharacterTrackingStore = create<CharacterTrackingState>((set, ge
   selectedCharacterId: null,
   searchQuery: '',
   filterChapter: null,
-  filterPart: null,
   filterScene: null,
 
   loadTrackingData: async () => {
@@ -97,7 +93,6 @@ export const useCharacterTrackingStore = create<CharacterTrackingState>((set, ge
         id: c.id,
         title: c.title,
         sortOrder: c.sort_order,
-        partId: c.part_id,
       }));
 
       set({
@@ -140,8 +135,6 @@ export const useCharacterTrackingStore = create<CharacterTrackingState>((set, ge
   setSearchQuery: (query) => set({ searchQuery: query }),
 
   setFilterChapter: (chapterId) => set({ filterChapter: chapterId }),
-
-  setFilterPart: (partId) => set({ filterPart: partId }),
 
   setFilterScene: (sceneId) => set({ filterScene: sceneId }),
 

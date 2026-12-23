@@ -2,7 +2,7 @@
 
 use serde::{Serialize, Deserialize};
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct TimelineEvent {
     pub id: String,
     pub scene_id: Option<String>,
@@ -16,7 +16,7 @@ pub struct TimelineEvent {
     pub description: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct CustomCalendar {
     pub id: String,
     pub name: String,

@@ -51,6 +51,22 @@ pub struct SceneStat {
     pub chapter_title: Option<String>,
 }
 
+/// La meta diaria y lo escrito hoy.
+///
+/// Es lo que muestra la barra del pie de la aplicacion: las mismas cifras que
+/// la seccion de metricas, pero sin el informe entero, que obliga a recountar
+/// todas las escenas del manuscrito.
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyGoalProgress {
+    /// Objetivo diario de palabras.
+    pub daily_goal: i64,
+    /// Palabras escritas hoy.
+    pub words_today: i64,
+    /// Progreso del objetivo de hoy, de 0 a 1.
+    pub goal_progress: f64,
+}
+
 /// Todo lo que muestra la seccion de metricas de la novela.
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]

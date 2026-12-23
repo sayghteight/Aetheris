@@ -4,8 +4,14 @@ use super::*;
 
 #[tauri::command]
 pub fn get_timeline_events(state: State<'_, AppState>) -> Result<Vec<TimelineEvent>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // La linea temporal y los calendarios son de la saga: todas sus novelas
+    // los comparten.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let mut stmt = conn
         .prepare("SELECT id, scene_id, calendar_id, year, month, day, hour, minute, title, description FROM timeline_events ORDER BY year ASC, month ASC, day ASC, hour ASC, minute ASC;")
@@ -46,8 +52,14 @@ pub fn create_timeline_event(
     title: String,
     description: Option<String>,
 ) -> Result<TimelineEvent, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // La linea temporal y los calendarios son de la saga: todas sus novelas
+    // los comparten.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let id = Uuid::new_v4().to_string();
 
@@ -83,8 +95,14 @@ pub fn update_timeline_event(
     title: String,
     description: Option<String>,
 ) -> Result<TimelineEvent, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // La linea temporal y los calendarios son de la saga: todas sus novelas
+    // los comparten.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     conn.execute(
         "UPDATE timeline_events SET year = ?1, month = ?2, day = ?3, hour = ?4, minute = ?5, title = ?6, description = ?7 WHERE id = ?8;",
@@ -118,8 +136,14 @@ pub fn update_timeline_event(
 
 #[tauri::command]
 pub fn delete_timeline_event(state: State<'_, AppState>, id: String) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // La linea temporal y los calendarios son de la saga: todas sus novelas
+    // los comparten.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     conn.execute("DELETE FROM timeline_events WHERE id = ?1;", [&id])
         .map_err(|e| format!("Error eliminando evento: {}", e))?;
@@ -129,8 +153,14 @@ pub fn delete_timeline_event(state: State<'_, AppState>, id: String) -> Result<(
 
 #[tauri::command]
 pub fn get_calendars(state: State<'_, AppState>) -> Result<Vec<CustomCalendar>, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // La linea temporal y los calendarios son de la saga: todas sus novelas
+    // los comparten.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let mut stmt = conn
         .prepare("SELECT id, name, months_json, days_per_week, era_name FROM custom_calendars;")
@@ -161,8 +191,14 @@ pub fn create_calendar(
     days_per_week: i32,
     era_name: Option<String>,
 ) -> Result<CustomCalendar, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // La linea temporal y los calendarios son de la saga: todas sus novelas
+    // los comparten.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     let id = Uuid::new_v4().to_string();
 
@@ -190,8 +226,14 @@ pub fn update_calendar(
     days_per_week: i32,
     era_name: Option<String>,
 ) -> Result<CustomCalendar, String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // La linea temporal y los calendarios son de la saga: todas sus novelas
+    // los comparten.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     conn.execute(
         "UPDATE custom_calendars SET name = ?1, months_json = ?2, days_per_week = ?3, era_name = ?4 WHERE id = ?5;",
@@ -210,8 +252,14 @@ pub fn update_calendar(
 
 #[tauri::command]
 pub fn delete_calendar(state: State<'_, AppState>, id: String) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
-    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
+    let novela = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+    // La linea temporal y los calendarios son de la saga: todas sus novelas
+    // los comparten.
+    let conn = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => novela,
+    };
 
     // Eliminar el calendario
     conn.execute("DELETE FROM custom_calendars WHERE id = ?1;", [&id])

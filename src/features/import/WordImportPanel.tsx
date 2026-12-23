@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { Upload, FileText, Folder, Layers3, CheckCircle, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Upload, FileText, BookOpen, CheckCircle, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useManuscriptStore } from '../../store/manuscriptStore';
 import { useI18n } from '../../i18n';
-import { parseDocx, PartImport, DocxImportError } from '../../utils/docxParser';
+import { parseDocx, ChapterImport, DocxImportError } from '../../utils/docxParser';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
 export const WordImportPanel: React.FC = () => {
@@ -12,7 +12,7 @@ export const WordImportPanel: React.FC = () => {
   const { createNode } = useManuscriptStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [parsedDoc, setParsedDoc] = useState<PartImport[] | null>(null);
+  const [parsedDoc, setParsedDoc] = useState<ChapterImport[] | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -90,27 +90,23 @@ export const WordImportPanel: React.FC = () => {
     setImportResult(null);
     setImportProgress(0);
 
-    const totalItems = parsedDoc.reduce((acc, p) => acc + p.chapters.reduce((a, c) => a + c.scenes.length, 0), 0);
+    const totalItems = parsedDoc.reduce((acc, c) => acc + c.scenes.length, 0);
     let processedItems = 0;
 
     try {
-      for (const part of parsedDoc) {
-        setCurrentItem(`${t('import.creatingPart')}: ${part.title}`);
-        const partNode = await createNode(null, part.title, 'part');
-        for (const chapter of part.chapters) {
-          setCurrentItem(`${t('import.creatingChapter')}: ${chapter.title}`);
-          const chapterNode = await createNode(partNode.id, chapter.title, 'chapter');
-          for (const scene of chapter.scenes) {
-            setCurrentItem(`${t('import.importingScene')}: ${scene.title}`);
-            const sceneNode = await createNode(chapterNode.id, scene.title, 'scene');
-            await invoke('update_scene_content', {
-              nodeId: sceneNode.id,
-              content: scene.content,
-              plainText: scene.content.replace(/<[^>]+>/g, ' ').trim(),
-            });
-            processedItems++;
-            setImportProgress(Math.round((processedItems / totalItems) * 100));
-          }
+      for (const chapter of parsedDoc) {
+        setCurrentItem(`${t('import.creatingChapter')}: ${chapter.title}`);
+        const chapterNode = await createNode(null, chapter.title, 'chapter');
+        for (const scene of chapter.scenes) {
+          setCurrentItem(`${t('import.importingScene')}: ${scene.title}`);
+          const sceneNode = await createNode(chapterNode.id, scene.title, 'scene');
+          await invoke('update_scene_content', {
+            nodeId: sceneNode.id,
+            content: scene.content,
+            plainText: scene.content.replace(/<[^>]+>/g, ' ').trim(),
+          });
+          processedItems++;
+          setImportProgress(Math.round((processedItems / totalItems) * 100));
         }
       }
       setImportResult({ success: true, message: `${t('import.success')} ${totalItems} ${t('import.scenesCreated')}` });
@@ -133,7 +129,7 @@ export const WordImportPanel: React.FC = () => {
   };
 
   const totalScenes = parsedDoc
-    ? parsedDoc.reduce((acc, p) => acc + p.chapters.reduce((a, c) => a + c.scenes.length, 0), 0)
+    ? parsedDoc.reduce((acc, c) => acc + c.scenes.length, 0)
     : 0;
 
   return (
@@ -195,37 +191,28 @@ export const WordImportPanel: React.FC = () => {
               {fileName}
             </p>
             <p className="text-xs text-slate-500 mt-1">
-              {parsedDoc.length} {t('import.parts')} · {totalScenes} {t('import.scenes')}
+              {parsedDoc.length} {t('import.chapters')} · {totalScenes} {t('import.scenes')}
             </p>
           </div>
 
           <div className="max-h-[400px] overflow-y-auto p-4 space-y-3">
-            {parsedDoc.map((part, pi) => (
-              <div key={pi} className="rounded-xl border border-slate-800/60 bg-slate-950/40 overflow-hidden">
-                {/* Parte */}
+            {parsedDoc.map((chapter, ci) => (
+              <div key={ci} className="rounded-xl border border-slate-800/60 bg-slate-950/40 overflow-hidden">
+                {/* Capitulo */}
                 <div className="flex items-center gap-2 px-4 py-2.5 bg-violet-950/20 border-b border-slate-800/50">
-                  <Layers3 className="w-4 h-4 text-violet-400 shrink-0" />
-                  <span className="text-sm font-semibold text-violet-200">{part.title}</span>
+                  <BookOpen className="w-4 h-4 text-violet-400 shrink-0" />
+                  <span className="text-sm font-semibold text-violet-200">{chapter.title}</span>
                 </div>
-                {part.chapters.map((chapter, ci) => (
-                  <div key={ci} className="border-b border-slate-800/30 last:border-0">
-                    {/* Chapter */}
-                    <div className="flex items-center gap-2 px-4 py-2 bg-amber-950/10 border-b border-slate-800/20">
-                      <Folder className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span className="text-sm font-medium text-amber-200">{chapter.title}</span>
+                {/* Escenas */}
+                {chapter.scenes.map((scene, si) => (
+                  <div key={si} className="flex items-start gap-2 px-4 py-2 border-b border-slate-800/10 last:border-0">
+                    <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <p className="text-xs text-slate-300 font-medium truncate">{scene.title}</p>
+                      <p className="text-xs text-slate-600 truncate mt-0.5">
+                        {scene.content.replace(/<[^>]+>/g, ' ').trim().slice(0, 80)}…
+                      </p>
                     </div>
-                    {/* Escenas */}
-                    {chapter.scenes.map((scene, si) => (
-                      <div key={si} className="flex items-start gap-2 px-4 py-2 border-b border-slate-800/10 last:border-0">
-                        <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-                        <div className="min-w-0">
-                          <p className="text-xs text-slate-300 font-medium truncate">{scene.title}</p>
-                          <p className="text-xs text-slate-600 truncate mt-0.5">
-                            {scene.content.replace(/<[^>]+>/g, ' ').trim().slice(0, 80)}…
-                          </p>
-                        </div>
-                      </div>
-                    ))}
                   </div>
                 ))}
               </div>

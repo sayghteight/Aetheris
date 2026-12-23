@@ -12,6 +12,8 @@ import { ExportPanel } from '../../features/export/ExportPanel';
 import { UniverseEntryView } from '../../features/universe/components/entry/UniverseEntryView';
 import { CharacterTrackingView } from '../../features/characterTracking/CharacterTrackingView';
 import { MetricsPanel } from '../../features/metrics/MetricsPanel';
+import { StylePanel } from '../../features/style/StylePanel';
+import { CorkboardPanel } from '../../features/corkboard/CorkboardPanel';
 
 interface TabContentProps {
   wordCount?: number;
@@ -39,6 +41,10 @@ export const TabContent: React.FC<TabContentProps> = ({
     switch (type) {
       case 'metrics':
         return <MetricsPanel />;
+      case 'style':
+        return <StylePanel />;
+      case 'corkboard':
+        return <CorkboardPanel />;
       case 'manuscript':
         return <ManuscriptView onStatsUpdate={onStatsUpdate} />;
       case 'universe':

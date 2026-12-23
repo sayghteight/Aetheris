@@ -1,7 +1,7 @@
 name: 'publish'
 on:
-  # La publicacion la dispara la etiqueta: se sube `app-v0.2.2` y se construye
-  # esa version exacta. Un push a una rama ya no publica nada.
+  # La publicacion la dispara la etiqueta: se sube `app-v0.2.3-beta.1` y se
+  # construye esa version exacta. Un push a una rama ya no publica nada.
   push:
     tags:
       - 'app-v*'
@@ -33,6 +33,10 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # El runner no necesita credenciales de git para este workflow: se
+          # evita dejar el token de Github persistido en el disco.
+          persist-credentials: false
       - name: install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -52,7 +56,18 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
       - name: install frontend dependencies
-        run: npm install
+        run: npm ci --ignore-scripts
+      - name: supply-chain audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install cargo-audit --locked
+          # Sin `--deny warnings`: `chrono`, `bincode` y `zvariant` aparecen
+          # como *unmaintained* (no como vulnerabilidades) y asi el build
+          # fallaria. El `cargo audit` normal solo falla con vulnerabilidades
+          # reales.
+          cargo audit --file src-tauri/Cargo.lock
+          npm audit --audit-level=high
       - name: comprobar version
         id: version
         env:
@@ -78,7 +93,16 @@ jobs:
           releaseBody: ${{ steps.version.outputs.notes }}
           releaseDraft: true
           prerelease: ${{ steps.version.outputs.prerelease }}
+          # En Windows la actualizacion dentro de la aplicacion va siempre por el
+          # instalador de NSIS, tambien en las versiones estables. Asi el camino
+          # de instalacion es el mismo en los dos canales y nadie se queda con
+          # dos copias de la aplicacion (una del MSI y otra del NSIS). El MSI se
+          # sigue publicando en las estables para instalacion manual.
+          updaterJsonPreferNsis: true
           # Los cuatro jobs compiten por crear el borrador de la release: con
           # reintentos, el que llega segundo encuentra el que ya creo el otro.
           retryAttempts: 2
-          args: ${{ matrix.args }}
+          # En Windows, una beta no se puede empaquetar como MSI (su version
+          # lleva un sufijo y Windows Installer solo admite numeros): el script
+          # de preparacion deja el instalador de NSIS como unico.
+          args: ${{ matrix.args }} ${{ steps.version.outputs.bundles }}

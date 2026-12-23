@@ -1,6 +1,180 @@
 //! Contenido de las escenas: lectura, guardado, fusion y division.
 
 use super::*;
+use crate::mentions::update_appearances_for_scene;
+
+// ─── Corte de texto y de HTML ───────────────────────────────────────────────
+//
+// Los indices que llegan del frontend son de CARACTERES, no de bytes: el
+// frontend cuenta con `Array.from(texto).length`, que cuenta puntos de
+// codigo. Rust, en cambio, indexa por bytes y `String::split_at` entra en
+// panic si el indice cae dentro de un caracter multibyte (una `ñ` ocupa dos
+// bytes UTF-8). Sin esta conversion, dividir una escena en el primer
+// caracter acentuado tumba la aplicacion.
+
+/// Convierte un indice de caracteres a un indice de bytes.
+///
+/// Devuelve `None` si el indice excede el numero de caracteres del texto.
+fn byte_index_de_char(texto: &str, indice: usize) -> Option<usize> {
+    if indice == 0 {
+        return Some(0);
+    }
+    texto.char_indices().nth(indice).map(|(i, _)| i)
+}
+
+/// Corta un texto en un indice de caracteres, sin entrar en panic.
+///
+/// Un indice fuera de rango deja el texto entero en la primera parte.
+fn cortar_en_char(texto: &str, indice: usize) -> (&str, &str) {
+    match byte_index_de_char(texto, indice) {
+        Some(byte) => texto.split_at(byte),
+        None => (texto, ""),
+    }
+}
+
+/// Elementos HTML que no tienen etiqueta de cierre.
+const ETIQUETAS_VACIAS: [&str; 14] = [
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
+    "track", "wbr",
+];
+
+/// Devuelve las etiquetas abiertas justo antes del offset dado.
+///
+/// Cada elemento guarda el nombre de la etiqueta y el texto original de su
+/// etiqueta de apertura, para poder reabrirla con sus atributos.
+fn etiquetas_abiertas_en(html: &str, offset: usize) -> Vec<(String, String)> {
+    let mut abiertas: Vec<(String, String)> = Vec::new();
+    let limite = offset.min(html.len());
+    let mut i = 0usize;
+
+    while i < limite {
+        if html.as_bytes()[i] != b'<' {
+            i += 1;
+            continue;
+        }
+
+        // Comentario: se salta entero.
+        if html[i..].starts_with("<!--") {
+            match html[i..].find("-->") {
+                Some(p) => {
+                    i += p + 3;
+                    continue;
+                }
+                None => break,
+            }
+        }
+
+        let Some(cierre) = html[i..].find('>') else {
+            break;
+        };
+        let cuerpo = &html[i + 1..i + cierre];
+        i += cierre + 1;
+
+        if let Some(nombre) = cuerpo.strip_prefix('/') {
+            let nombre = nombre
+                .trim()
+                .split_whitespace()
+                .next()
+                .unwrap_or("")
+                .to_lowercase();
+            if let Some(pos) = abiertas.iter().rposition(|(n, _)| *n == nombre) {
+                abiertas.truncate(pos);
+            }
+            continue;
+        }
+
+        let nombre = cuerpo
+            .trim()
+            .split(|c: char| c.is_whitespace() || c == '/' || c == '>')
+            .next()
+            .unwrap_or("")
+            .to_lowercase();
+        if nombre.is_empty()
+            || cuerpo.trim_end().ends_with('/')
+            || ETIQUETAS_VACIAS.contains(&nombre.as_str())
+        {
+            continue;
+        }
+        abiertas.push((nombre, format!("<{}>", cuerpo)));
+    }
+
+    abiertas
+}
+
+/// Traduce un indice del texto plano a su equivalente en el HTML.
+///
+/// El texto plano de una escena se construye en el frontend reemplazando cada
+/// etiqueta del HTML por un espacio, asi que el recorrido es exacto: cada
+/// etiqueta cuenta como un caracter del texto plano y cada caracter visible
+/// como uno.
+fn offset_html_de_texto_plano(html: &str, indice: usize) -> usize {
+    let mut restante = indice;
+    // El texto plano se guarda recortado, asi que el comienzo del HTML
+    // (sus etiquetas iniciales) no cuenta.
+    let mut recortando = true;
+    let mut i = 0usize;
+
+    while i < html.len() {
+        if html.as_bytes()[i] == b'<' {
+            let Some(cierre) = html[i..].find('>') else {
+                break;
+            };
+            let fin = i + cierre + 1;
+            // Cada etiqueta aporta un espacio al texto plano.
+            if !recortando {
+                if restante == 0 {
+                    return i;
+                }
+                restante -= 1;
+            }
+            i = fin;
+            continue;
+        }
+
+        let Some(ch) = html[i..].chars().next() else {
+            break;
+        };
+        let ancho = ch.len_utf8();
+        if recortando {
+            if ch.is_whitespace() {
+                i += ancho;
+                continue;
+            }
+            recortando = false;
+        }
+        if restante == 0 {
+            return i;
+        }
+        restante -= 1;
+        i += ancho;
+    }
+
+    html.len()
+}
+
+/// Corta el HTML de una escena dejando las dos partes con etiquetas
+/// equilibradas.
+///
+/// El corte cae dentro de un bloque (`<p>Hola <em>mundo</em></p>`). En la
+/// primera parte se cierra lo que queda abierto y en la segunda se abre lo que
+/// estaba abierto, de modo que ninguna de las dos sale con las etiquetas rotas
+/// a medias.
+fn cortar_html(html: &str, offset: usize) -> (String, String) {
+    let offset = offset.min(html.len());
+    let abiertas = etiquetas_abiertas_en(html, offset);
+
+    let cierre: String = abiertas
+        .iter()
+        .rev()
+        .map(|(nombre, _)| format!("</{}>", nombre))
+        .collect();
+    let apertura: String = abiertas.iter().map(|(_, texto)| texto.clone()).collect();
+
+    (
+        format!("{}{}", &html[..offset], cierre),
+        format!("{}{}", apertura, &html[offset..]),
+    )
+}
 
 fn normalize_scene_text(raw_content: &str, plain_text: &str) -> String {
     let plain_text = plain_text.trim();
@@ -70,16 +244,34 @@ pub fn get_scene_content(state: State<'_, AppState>, node_id: String) -> Result<
 }
 
 #[tauri::command]
+pub fn get_scene_plain_text(state: State<'_, AppState>, node_id: String) -> Result<Option<String>, String> {
+    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let conn = db_guard.as_ref().ok_ok_or("No hay proyecto abierto")?;
+
+    let mut stmt = conn
+        .prepare("SELECT plain_text FROM scene_contents WHERE node_id = ?1 LIMIT 1;")
+        .map_err(|e| e.to_string())?;
+
+    let texto: Option<String> = stmt.query_row([&node_id], |row| row.get(0)).ok();
+
+    Ok(texto)
+}
+
+#[tauri::command]
 pub fn update_scene_content(
     state: State<'_, AppState>,
     node_id: String,
     content: String,
     plain_text: String,
 ) -> Result<(), String> {
-    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let (db_guard, saga_guard) = state.conexiones()?;
     let conn = db_guard.as_ref().ok_ok_or("No hay proyecto abierto")?;
+    let universo = match saga_guard.as_ref() {
+        Some(saga) => &saga.conn,
+        None => conn,
+    };
 
-    save_scene_content(conn, &node_id, &content, &plain_text)
+    save_scene_content(conn, universo, &node_id, &content, &plain_text)
 }
 
 /// Guarda el contenido vivo de una escena y actualiza lo que depende de el
@@ -87,8 +279,13 @@ pub fn update_scene_content(
 ///
 /// Lo comparten el guardado normal y la restauracion de una revision, para
 /// que ambos caminos deje el proyecto en el mismo estado.
+///
+/// El universo puede estar en otro archivo —el compartido de la saga—, asi
+/// que se reciben las dos conexiones: la de la novela, donde se guarda el
+/// texto, y la del universo, donde se buscan los nombres de las entidades.
 pub fn save_scene_content(
     conn: &Connection,
+    universo: &Connection,
     node_id: &str,
     content: &str,
     plain_text: &str,
@@ -135,8 +332,10 @@ pub fn save_scene_content(
         eprintln!("No se pudo actualizar el índice de búsqueda: {}", err);
     }
 
-    // Update character tracking for this scene
-    update_character_tracking_for_scene(conn, node_id, content)?;
+    // Las entidades del universo que aparecen en la escena: se deducen del
+    // texto y se guardan en la tabla de apariciones, que leen el corkboard, el
+    // Lore Master y el arbol del manuscrito.
+    update_appearances_for_scene(conn, universo, node_id, &normalized_text)?;
 
     // Registro de la actividad de escritura: palabras del día, sesión, minutos
     // estimados y escenas tocadas. Un fallo aquí no debe impedir guardar el
@@ -318,16 +517,20 @@ pub fn split_scene_at_cursor(
     let parent_id = original_node.parent_id.clone();
     let base_sort_order = original_node.sort_order;
 
-    // Split the plain text at cursor position
+    // El corte es en CARACTERES: el indice llega del frontend como numero de
+    // caracteres y `String::split_at` trabaja con bytes, con lo que una `ñ` o
+    // un emoji hacian que la aplicacion entrara en panic.
     let text = plain_text.unwrap_or_default();
-    let (first_text, second_text) = text.split_at(cursor_position.min(text.len()));
+    let (first_text, second_text) = cortar_en_char(&text, cursor_position);
 
-    // Create first scene with original ID and content
-    let first_content = if let Some(ref c) = content {
-        let first_c: String = c.chars().take(cursor_position.min(c.len())).collect();
-        first_c
-    } else {
-        String::new()
+    // El HTML se corta en el punto equivalente del texto plano, y las dos
+    // partes quedan con las etiquetas equilibradas.
+    let (first_content, second_content) = match content {
+        Some(ref c) => {
+            let offset = offset_html_de_texto_plano(c, cursor_position);
+            cortar_html(c, offset)
+        }
+        None => (String::new(), String::new()),
     };
 
     conn.execute(
@@ -353,7 +556,7 @@ pub fn split_scene_at_cursor(
             &parent_id,
             &second_title,
             &original_node.r#type,
-            base_sort_order + 1,
+            base_sort_order.saturating_add(1),
             &original_node.status,
             &original_node.color,
             &original_node.tags,
@@ -363,13 +566,6 @@ pub fn split_scene_at_cursor(
         ),
     )
     .map_err(|e| format!("Error creando segunda escena: {}", e))?;
-
-    let second_content = if let Some(ref c) = content {
-        let second_c: String = c.chars().skip(cursor_position).collect();
-        second_c
-    } else {
-        String::new()
-    };
 
     conn.execute(
         "INSERT INTO scene_contents (node_id, content, plain_text, updated_at)
@@ -395,7 +591,7 @@ pub fn split_scene_at_cursor(
         parent_id,
         title: second_title,
         r#type: original_node.r#type.clone(),
-        sort_order: base_sort_order + 1,
+        sort_order: base_sort_order.saturating_add(1),
         status: original_node.status.clone(),
         color: original_node.color.clone(),
         tags: original_node.tags.clone(),
@@ -461,18 +657,33 @@ pub fn split_scene_by_selection(
     let base_sort_order = original_node.sort_order;
 
     let text = plain_text.unwrap_or_default();
-    let start_idx = start.min(text.len());
-    let end_idx = end.min(text.len());
+    // Los limites llegan del frontend sin validar. Una seleccion invertida
+    // (`end` menor que `start`) hacia que `end - start` desbordara, y en
+    // compilacion de release eso envolvia a un numero enorme y duplicaba el
+    // manuscrito entero en la segunda escena.
+    if end < start {
+        return Err("La seleccion es invalida".to_string());
+    }
+    let caracteres = text.chars().count();
+    let start_idx = start.min(caracteres);
+    let end_idx = end.min(caracteres);
 
-    let (before_text, rest) = text.split_at(start_idx);
-    let (selected_text, after_text) = rest.split_at(end_idx.saturating_sub(start_idx));
+    // El corte es en CARACTERES: `String::split_at` trabaja con bytes y
+    // entraba en panic con el primer caracter acentuado.
+    let (before_text, rest) = cortar_en_char(&text, start_idx);
+    let (selected_text, after_text) = cortar_en_char(rest, end_idx - start_idx);
 
-    // First scene (before selection)
-    let first_content = if let Some(ref c) = content {
-        let first_c: String = c.chars().take(start_idx).collect();
-        first_c
-    } else {
-        String::new()
+    // El HTML se corta en los puntos equivalentes del texto plano, y cada
+    // parte queda con las etiquetas equilibradas.
+    let (first_content, second_content, third_content) = match content {
+        Some(ref c) => {
+            let offset_inicio = offset_html_de_texto_plano(c, start_idx);
+            let offset_fin = offset_html_de_texto_plano(c, end_idx);
+            let (primera, resto) = cortar_html(c, offset_inicio);
+            let (segunda, tercera) = cortar_html(&resto, offset_fin - offset_inicio);
+            (primera, segunda, tercera)
+        }
+        None => (String::new(), String::new(), String::new()),
     };
 
     conn.execute(
@@ -498,7 +709,7 @@ pub fn split_scene_by_selection(
             &parent_id,
             &second_title,
             &original_node.r#type,
-            base_sort_order + 1,
+            base_sort_order.saturating_add(1),
             &original_node.status,
             &original_node.color,
             &original_node.tags,
@@ -508,13 +719,6 @@ pub fn split_scene_by_selection(
         ),
     )
     .map_err(|e| format!("Error creando segunda escena: {}", e))?;
-
-    let second_content = if let Some(ref c) = content {
-        let second_c: String = c.chars().skip(start_idx).take(end_idx - start_idx).collect();
-        second_c
-    } else {
-        String::new()
-    };
 
     conn.execute(
         "INSERT INTO scene_contents (node_id, content, plain_text, updated_at)
@@ -536,7 +740,7 @@ pub fn split_scene_by_selection(
                 &parent_id,
                 &third_title,
                 &original_node.r#type,
-                base_sort_order + 2,
+                base_sort_order.saturating_add(2),
                 &original_node.status,
                 &original_node.color,
                 &original_node.tags,
@@ -546,13 +750,6 @@ pub fn split_scene_by_selection(
             ),
         )
         .map_err(|e| format!("Error creando tercera escena: {}", e))?;
-
-        let third_content = if let Some(ref c) = content {
-            let third_c: String = c.chars().skip(end_idx).collect();
-            third_c
-        } else {
-            String::new()
-        };
 
         conn.execute(
             "INSERT INTO scene_contents (node_id, content, plain_text, updated_at)
@@ -566,7 +763,7 @@ pub fn split_scene_by_selection(
             parent_id: parent_id.clone(),
             title: third_title,
             r#type: original_node.r#type.clone(),
-            sort_order: base_sort_order + 2,
+            sort_order: base_sort_order.saturating_add(2),
             status: original_node.status.clone(),
             color: original_node.color.clone(),
             tags: original_node.tags.clone(),
@@ -603,7 +800,7 @@ pub fn split_scene_by_selection(
         parent_id,
         title: second_title,
         r#type: original_node.r#type.clone(),
-        sort_order: base_sort_order + 1,
+        sort_order: base_sort_order.saturating_add(1),
         status: original_node.status.clone(),
         color: original_node.color.clone(),
         tags: original_node.tags.clone(),
@@ -624,4 +821,57 @@ pub fn split_scene_by_selection(
     let _ = recalculate_total_words(conn);
 
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cortar_en_char_no_entra_en_panic_con_acentos() {
+        // "El niño": la `ñ` ocupa 2 bytes UTF-8, asi que el indice 4 (justo
+        // detras de la `n`) cae en medio del caracter y `String::split_at`
+        // entraria en panic.
+        let texto = "El niño";
+        let (primera, segunda) = cortar_en_char(texto, 4);
+        assert_eq!(primera, "El n");
+        assert_eq!(segunda, "iño");
+    }
+
+    #[test]
+    fn cortar_en_char_soporta_emoji() {
+        let texto = "Hola 🌍 mundo";
+        let (primera, segunda) = cortar_en_char(texto, 5);
+        assert_eq!(primera, "Hola ");
+        assert_eq!(segunda, "🌍 mundo");
+    }
+
+    #[test]
+    fn cortar_en_char_con_indice_fuera_de_rango_no_entra_en_panic() {
+        let texto = "corto";
+        let (primera, segunda) = cortar_en_char(texto, 999);
+        assert_eq!(primera, "corto");
+        assert_eq!(segunda, "");
+    }
+
+    #[test]
+    fn el_texto_plano_sigue_al_html() {
+        // El texto plano se construye reemplazando cada etiqueta por un
+        // espacio, asi que el indice 0 es el primer caracter visible.
+        let html = "<p>Hola mundo</p>";
+        assert_eq!(offset_html_de_texto_plano(html, 0), html.find("Hola").unwrap());
+        // "mundo" es el indice 5 del texto plano: el espacio de `<p>` mas el
+        // espacio inicial del recorte.
+        assert_eq!(offset_html_de_texto_plano(html, 5), html.find("mundo").unwrap());
+    }
+
+    #[test]
+    fn cortar_html_cierra_lo_que_queda_abierto() {
+        let html = "<p>Hola <em>mun";
+        let (primera, segunda) = cortar_html(html, html.len());
+        // La primera parte cierra lo que queda abierto.
+        assert_eq!(primera, "<p>Hola <em>mun</em></p>");
+        // Y la segunda lo reabre, para que sea un bloque valido por si solo.
+        assert_eq!(segunda, "<p><em>");
+    }
 }

@@ -9,9 +9,28 @@ export type EntryType =
   | 'item'
   | 'event'
   | 'concept'
+  | 'plotline'
   | 'other';
 
-export type LayoutType = '1-col' | '2-col' | '3-col';
+/**
+ * Ancho que ocupa un bloque dentro de la ficha.
+ *
+ * Los bloques de una entrada forman una sola lista: cada uno ocupa el ancho
+ * que se le elija y la lista se reparte en filas.
+ */
+export type BlockWidth = 'full' | 'half' | 'third';
+
+/**
+ * El ancho de cada bloque, en CSS.
+ *
+ * Se descuenta la separacion entre bloques para que dos mitades o tres
+ * terceros llenen la fila entera.
+ */
+export const BLOCK_WIDTH: Record<BlockWidth, string> = {
+  full: '100%',
+  half: 'calc(50% - 0.375rem)',
+  third: 'calc(33.3333% - 0.5rem)',
+};
 
 export type BlockType =
   | 'rich-text'
@@ -59,10 +78,10 @@ export interface UniverseEntry {
   briefDescription?: string;
   icon?: string;
   coverImageId?: string;
-  layout: LayoutType;
-  columnWidths?: [number, number] | [number, number, number]; // percentages
   isFeatured: boolean;
   tags: string[];
+  /** Otras formas de escribir el nombre: apodos, titulos, otras lenguas. */
+  aliases: string[];
   metadata: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -104,6 +123,13 @@ export interface ListItem {
 
 export interface QuoteBlockContent {
   type: 'quote';
+  /** Las citas del bloque: puede haber varias. */
+  items: QuoteItem[];
+}
+
+/** Una cita: el texto y de quien es. */
+export interface QuoteItem {
+  id: string;
   text: string;
   attribution?: string;
   source?: string;
@@ -144,9 +170,16 @@ export interface RelatedLink {
 
 export interface EntryReferenceBlockContent {
   type: 'entry-reference';
-  referenceType?: 'entry' | 'chapter';
-  referenceId: string;
+  /** Las referencias del bloque: puede haber varias. */
+  references: EntryReferenceItem[];
   displayMode: 'card' | 'inline' | 'badge';
+}
+
+/** Una referencia: a una entrada del universo o a un capitulo o escena. */
+export interface EntryReferenceItem {
+  id: string;
+  referenceType: 'entry' | 'chapter';
+  referenceId: string;
   note?: string;
 }
 
@@ -184,10 +217,14 @@ export type BlockContent =
 export interface UniverseBlock {
   id: string;
   entryId: string;
-  columnIndex: 0 | 1 | 2;
+  /** Orden del bloque dentro de la entrada. */
   blockOrder: number;
   blockType: BlockType;
   content: BlockContent;
+  /** Ancho que ocupa el bloque. */
+  width: BlockWidth;
+  /** Titulo del bloque: lo que aparece encima de su contenido. */
+  title?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -228,6 +265,8 @@ export interface EntryWizardData {
   icon?: string;
   coverImageId?: string;
   categoryId: string;
+  /** Otras formas de escribir el nombre. */
+  aliases?: string[];
 }
 
 export interface BlockEditorState {
@@ -246,12 +285,103 @@ export interface UniverseViewState {
   filterType: EntryType | 'all';
 }
 
+// ─── Normalización del contenido ──────────────────────────────────────────────
+
+/**
+ * Pasa el contenido de un bloque a la forma que entiende la aplicacion.
+ *
+ * Las citas y las referencias antes guardaban una sola: ahora guardan una
+ * lista, asi que la forma antigua se convierte al leer. Lo demas se queda
+ * como estaba.
+ */
+export function normalizarContenido(tipo: BlockType, contenido: unknown): BlockContent {
+  if (tipo === 'quote') return normalizarCitas(contenido);
+  if (tipo === 'entry-reference') return normalizarReferencias(contenido);
+  return (contenido ?? {}) as BlockContent;
+}
+
+/**
+ * Normaliza el contenido de un bloque de cita.
+ *
+ * Un bloque con una sola cita —la forma antigua— se convierte en un bloque con
+ * una lista de una cita.
+ */
+export function normalizarCitas(contenido: unknown): QuoteBlockContent {
+  const datos = (contenido ?? {}) as Record<string, unknown>;
+
+  if (Array.isArray(datos.items)) {
+    return {
+      type: 'quote',
+      items: datos.items.map((item, indice) => normalizarCita(item, `cita-${indice}`)),
+    };
+  }
+
+  return {
+    type: 'quote',
+    items: [normalizarCita(datos, 'cita-0')],
+  };
+}
+
+/** Normaliza una cita suelta. */
+function normalizarCita(cita: unknown, idPorDefecto: string): QuoteItem {
+  const datos = (cita ?? {}) as Record<string, unknown>;
+
+  return {
+    id: typeof datos.id === 'string' && datos.id ? datos.id : idPorDefecto,
+    text: typeof datos.text === 'string' ? datos.text : '',
+    attribution: typeof datos.attribution === 'string' ? datos.attribution : '',
+    source: typeof datos.source === 'string' ? datos.source : '',
+  };
+}
+
+/**
+ * Normaliza el contenido de un bloque de referencias.
+ *
+ * Un bloque con una sola referencia —la forma antigua— se convierte en un
+ * bloque con una lista de una referencia.
+ */
+export function normalizarReferencias(contenido: unknown): EntryReferenceBlockContent {
+  const datos = (contenido ?? {}) as Record<string, unknown>;
+  const displayMode =
+    datos.displayMode === 'inline' || datos.displayMode === 'badge' ? datos.displayMode : 'card';
+
+  if (Array.isArray(datos.references)) {
+    return {
+      type: 'entry-reference',
+      references: datos.references.map((referencia, indice) =>
+        normalizarReferencia(referencia, `ref-${indice}`)
+      ),
+      displayMode,
+    };
+  }
+
+  // La forma antigua: una sola referencia, en la propia del bloque.
+  const referencia = normalizarReferencia(datos, 'ref-0');
+  return {
+    type: 'entry-reference',
+    references: referencia.referenceId ? [referencia] : [],
+    displayMode,
+  };
+}
+
+/** Normaliza una referencia suelta. */
+function normalizarReferencia(referencia: unknown, idPorDefecto: string): EntryReferenceItem {
+  const datos = (referencia ?? {}) as Record<string, unknown>;
+
+  return {
+    id: typeof datos.id === 'string' && datos.id ? datos.id : idPorDefecto,
+    referenceType: datos.referenceType === 'chapter' ? 'chapter' : 'entry',
+    referenceId: typeof datos.referenceId === 'string' ? datos.referenceId : '',
+    note: typeof datos.note === 'string' ? datos.note : '',
+  };
+}
+
 // ─── Helper Functions ───────────────────────────────────────────────────────────
 
 export function createDefaultBlock(
   entryId: string,
   blockType: BlockType,
-  columnIndex: 0 | 1 | 2,
+  width: BlockWidth,
   order: number
 ): UniverseBlock {
   const now = new Date().toISOString();
@@ -271,7 +401,7 @@ export function createDefaultBlock(
       content = { type: 'list', style: 'bullet', items: [] };
       break;
     case 'quote':
-      content = { type: 'quote', text: '', attribution: '' };
+      content = { type: 'quote', items: [{ id: crypto.randomUUID(), text: '', attribution: '', source: '' }] };
       break;
     case 'key-info':
       content = { type: 'key-info', fields: [] };
@@ -286,7 +416,7 @@ export function createDefaultBlock(
       content = { type: 'related-links', links: [] };
       break;
     case 'entry-reference':
-      content = { type: 'entry-reference', referenceId: '', displayMode: 'card' };
+      content = { type: 'entry-reference', references: [], displayMode: 'card' };
       break;
     case 'arc':
       content = { type: 'arc', beats: [] };
@@ -298,10 +428,11 @@ export function createDefaultBlock(
   return {
     id: crypto.randomUUID(),
     entryId,
-    columnIndex,
     blockOrder: order,
     blockType,
     content,
+    width,
+    title: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -317,6 +448,7 @@ export function getEntryTypeColor(type: EntryType): string {
     item: '#38bdf8',
     event: '#fbbf24',
     concept: '#94a3b8',
+    plotline: '#22d3ee',
     other: '#6ee7b7',
   };
   return colors[type];
@@ -340,6 +472,7 @@ export function getEntryTypeColorSafe(type: string): string {
     item: '#38bdf8',
     event: '#fbbf24',
     concept: '#94a3b8',
+    plotline: '#22d3ee',
     other: '#6ee7b7',
   };
   return colors[type] ?? '#94a3b8';
@@ -355,6 +488,7 @@ export function getEntryTypeIcon(type: EntryType): string {
     item: 'gem',
     event: 'calendar',
     concept: 'lightbulb',
+    plotline: 'git-branch',
     other: 'file-text',
   };
   return icons[type];

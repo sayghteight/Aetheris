@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { Search, X, FileText, ArrowRight, Loader2, User, MapPin, Sword, Book, FlaskConical, StickyNote } from 'lucide-react';
 import { useNavigationStore } from '../../store/navigationStore';
 import { EmptyState } from '../../components/EmptyState';
+import { sanitizeHtml } from '../../utils/sanitize';
 
 interface SearchResult {
   id: string;
@@ -104,7 +105,9 @@ export const SearchPanel: React.FC = () => {
   };
 
   const createMarkup = (snippet: string) => {
-    return { __html: snippet };
+    // El fragmento viene de la base de datos del proyecto: se limpia antes de
+    // insertarlo en el DOM.
+    return { __html: sanitizeHtml(snippet) };
   };
 
   const sceneResults = results.filter(r => r.resultType === 'scene');

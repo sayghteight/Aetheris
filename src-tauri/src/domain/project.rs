@@ -14,6 +14,33 @@ pub struct ProjectMetadata {
     pub updated_at: Option<String>,
 }
 
+/// Lo que hay que actualizar en un proyecto con una base de datos antigua.
+///
+/// La lee el frontend antes de abrir la novela, para poder contarle a la
+/// autora lo que va a pasar en lugar de cambiarle el proyecto por sorpresa.
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct MigrationInfo {
+    /// Si el proyecto necesita una migracion.
+    pub needed: bool,
+    /// Version del esquema que tiene ahora el proyecto.
+    pub from_version: i32,
+    /// Version a la que se va a llevar.
+    pub to_version: i32,
+    /// Entidades del universo que tiene la novela.
+    pub entries: i32,
+    /// Escenas del manuscrito.
+    pub scenes: i32,
+    /// Apariciones que se van a mover a la tabla nueva.
+    pub appearances: i32,
+    /// Apariciones de personajes.
+    pub characters: i32,
+    /// Apariciones de lugares.
+    pub locations: i32,
+    /// Lineas narrativas asignadas a escenas.
+    pub plotlines: i32,
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct ProjectSettings {
@@ -60,6 +87,12 @@ pub struct RecentProject {
     pub author: Option<String>,
     pub genre: Option<String>,
     pub last_opened: String,
+    /// Que es esta entrada: `novel` para una novela y `saga` para una saga.
+    ///
+    /// Las entradas que ya estaban guardadas no tienen este campo y se
+    /// cuentan como novelas.
+    #[serde(default)]
+    pub kind: String,
 }
 
 /// Progreso de escritura de un proyecto cerrado.

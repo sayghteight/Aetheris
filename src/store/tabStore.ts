@@ -6,6 +6,8 @@ import { scheduleWorkspaceSave } from './workspaceStore';
 
 export type TabType =
   | 'metrics'
+  | 'style'
+  | 'corkboard'
   | 'manuscript'
   | 'universe'
   | 'settings'
@@ -113,7 +115,7 @@ export const useTabStore = create<TabState>((set, get) => ({
     }
 
     // Also check by type for singleton tabs (like settings, about, etc.)
-    const singletonTypes: TabType[] = ['metrics', 'manuscript', 'universe', 'settings', 'about', 'versioning', 'timeline', 'calendars', 'import', 'export', 'character-tracking'];
+    const singletonTypes: TabType[] = ['metrics', 'style', 'corkboard', 'manuscript', 'universe', 'settings', 'about', 'versioning', 'timeline', 'calendars', 'import', 'export', 'character-tracking'];
 
     if (singletonTypes.includes(tabData.type)) {
       const existing = tabs.find((t) => t.type === tabData.type);
@@ -385,7 +387,7 @@ export const openUniverseEntryTab = (
 export const openManuscriptNodeTab = (
   nodeId: string,
   nodeTitle: string,
-  nodeType: 'chapter' | 'scene' | 'part' | 'folder'
+  nodeType: 'chapter' | 'scene'
 ) => {
   const { openTab } = useTabStore.getState();
 
@@ -406,6 +408,8 @@ export const openMainViewTab = (viewType: Exclude<TabType, 'character' | 'locati
 
   const viewTitles: Record<string, string> = {
     metrics: 'Metrics',
+    style: 'Style',
+    corkboard: 'Corkboard',
     manuscript: 'Manuscript',
     universe: 'Universe',
     settings: 'Settings',

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Search,
   Plus,
@@ -23,17 +23,13 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
   onCreateEntry,
 }) => {
   const { t, language } = useI18n();
-  const { categories, entries, isLoading, loadUniverse, createCategory } = useUniverseStore();
+  const { categories, entries, isLoading, createCategory } = useUniverseStore();
   const isSpanish = language === 'es';
 
   const [searchInput, setSearchInput] = useState('');
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryDesc, setNewCategoryDesc] = useState('');
-
-  useEffect(() => {
-    loadUniverse();
-  }, [loadUniverse]);
 
   const handleCreateCategory = async () => {
     if (!newCategoryName.trim()) return;

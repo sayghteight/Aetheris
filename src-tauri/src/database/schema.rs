@@ -36,6 +36,11 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
         [],
     )?;
 
+    // El tipo sigue admitiendo 'part' y 'folder' aunque ya no se creen: la
+    // tabla no se puede recrear sin perder el texto de las escenas, sus
+    // revisiones y sus etiquetas, porque todas cuelgan de ella con
+    // `ON DELETE CASCADE`. La migracion de la version 7 deja el manuscrito en
+    // dos niveles y el backend ya solo crea capitulos y escenas.
     conn.execute(
         "CREATE TABLE IF NOT EXISTS manuscript_nodes (
             id TEXT PRIMARY KEY,
@@ -46,6 +51,9 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             status TEXT CHECK(status IN ('draft', 'review', 'final')) DEFAULT 'draft',
             color TEXT,
             tags TEXT,
+            synopsis TEXT,
+            writing_goals TEXT,
+            author_notes TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(parent_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
@@ -150,7 +158,6 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             minute INTEGER DEFAULT 0,
             title TEXT NOT NULL,
             description TEXT,
-            FOREIGN KEY(scene_id) REFERENCES manuscript_nodes(id) ON DELETE SET NULL,
             FOREIGN KEY(calendar_id) REFERENCES custom_calendars(id) ON DELETE SET NULL
         );",
         [],
@@ -225,7 +232,8 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             name_es TEXT NOT NULL,
             name_en TEXT NOT NULL,
             icon TEXT NOT NULL,
-            color TEXT NOT NULL
+            color TEXT NOT NULL,
+            detect_mentions INTEGER NOT NULL DEFAULT 1
         );",
         [],
     )?;
@@ -255,10 +263,10 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             brief_description TEXT,
             icon TEXT,
             cover_image_id TEXT,
-            layout TEXT DEFAULT '1-col',
             is_featured INTEGER DEFAULT 0,
             tags TEXT,
             metadata TEXT,
+            aliases TEXT DEFAULT '[]',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (category_id) REFERENCES universe_categories(id) ON DELETE CASCADE,
@@ -268,18 +276,30 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
     )?;
 
     // Blocks
+    //
+    // Los bloques de una entrada forman una sola lista: `block_order` es el
+    // orden global dentro de la entrada y `width` el ancho que ocupa cada uno
+    // ('full', 'half' o 'third'). `title` es el titulo que lleva el bloque
+    // encima de su contenido, si tiene alguno. No hay columnas: la ficha se
+    // compone sola.
     conn.execute(
         "CREATE TABLE IF NOT EXISTS universe_blocks (
             id TEXT PRIMARY KEY,
             entry_id TEXT NOT NULL,
-            column_index INTEGER NOT NULL,
             block_order INTEGER NOT NULL,
             block_type TEXT NOT NULL,
             content TEXT NOT NULL,
+            width TEXT NOT NULL DEFAULT 'full',
+            title TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (entry_id) REFERENCES universe_entries(id) ON DELETE CASCADE
         );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_universe_blocks_entry ON universe_blocks(entry_id, block_order);",
         [],
     )?;
 
@@ -298,31 +318,43 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
         [],
     )?;
 
-    // ─── Character Tracking Table ─────────────────────────────────────────────────
+    // ─── Apariciones de entidades ───────────────────────────────────────────────
+    // Qué entidades del universo aparecen en cada escena.
+    //
+    // Es la única tabla de apariciones: la leen el corkboard, el Lore Master y
+    // el árbol del manuscrito, de modo que los tres cuentan lo mismo. El tipo
+    // de la aparicion dice de donde sale:
+    //
+    // - `mention`: se ha deducido del texto de la escena.
+    // - `manual`: lo ha marcado la autora.
+    // - `excluded`: la autora lo ha quitado, aunque el texto lo mencione.
+    //
+    // La entidad se guarda por identificador y SIN clave foranea: cuando la
+    // novela pertenece a una saga, las entidades viven en el archivo
+    // compartido de la saga y las escenas en el de la novela, de modo que la
+    // clave foranea cruzaria dos bases de datos distintas. Quitar una entidad
+    // compartida deja en pie las apariciones que la apuntaban, y las lecturas
+    // las descartan al no encontrar la entidad.
     conn.execute(
-        "CREATE TABLE IF NOT EXISTS character_appearances (
+        "CREATE TABLE IF NOT EXISTS entity_appearances (
             id TEXT PRIMARY KEY,
-            character_id TEXT NOT NULL,
+            entity_id TEXT NOT NULL,
             scene_id TEXT NOT NULL,
-            chapter_id TEXT NOT NULL,
-            part_id TEXT,
+            kind TEXT NOT NULL DEFAULT 'mention',
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(character_id, scene_id),
-            FOREIGN KEY (character_id) REFERENCES universe_entries(id) ON DELETE CASCADE,
-            FOREIGN KEY (scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE,
-            FOREIGN KEY (chapter_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
+            UNIQUE(entity_id, scene_id),
+            FOREIGN KEY (scene_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE
         );",
         [],
     )?;
 
-    // Create index for faster lookups
     conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_character_appearances_character ON character_appearances(character_id);",
+        "CREATE INDEX IF NOT EXISTS idx_entity_appearances_entity ON entity_appearances(entity_id);",
         [],
     )?;
 
     conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_character_appearances_scene ON character_appearances(scene_id);",
+        "CREATE INDEX IF NOT EXISTS idx_entity_appearances_scene ON entity_appearances(scene_id);",
         [],
     )?;
 
@@ -383,6 +415,43 @@ pub fn create_schema(conn: &Connection) -> Result<()> {
             language TEXT NOT NULL DEFAULT 'es',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );",
+        [],
+    )?;
+
+    // ─── Corkboard: etiquetas, localizaciones y lineas narrativas ─────────────────
+    // Etiquetas del manuscrito. Una etiqueta tiene color propio y se puede
+    // aplicar a cualquier nodo (capitulo o escena). El corkboard usa ese color
+    // para pintar la tarjeta.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS tags (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            color TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_name ON tags(name COLLATE NOCASE);",
+        [],
+    )?;
+
+    // Que etiquetas tiene cada nodo del manuscrito.
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS node_tags (
+            node_id TEXT NOT NULL,
+            tag_id TEXT NOT NULL,
+            PRIMARY KEY (node_id, tag_id),
+            FOREIGN KEY(node_id) REFERENCES manuscript_nodes(id) ON DELETE CASCADE,
+            FOREIGN KEY(tag_id) REFERENCES tags(id) ON DELETE CASCADE
+        );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_node_tags_tag ON node_tags(tag_id);",
         [],
     )?;
 

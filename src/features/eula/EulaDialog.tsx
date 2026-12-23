@@ -5,6 +5,7 @@ import { Scale, X, Check } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { useAppSettingsStore } from '../../store/appSettingsStore';
 import { useEulaStore } from '../../store/eulaStore';
+import { sanitizeHtml } from '../../utils/sanitize';
 import {
   EULA_LANGUAGES,
   EULA_TEXTS,
@@ -52,8 +53,10 @@ export const EulaDialog: React.FC = () => {
 
   const html = useMemo(
     () =>
-      // `mangle` y `headerIds` estan obsoletos en marked 5 y avisan por consola.
-      marked.parse(EULA_TEXTS[language], { mangle: false, headerIds: false }),
+      // `marked` no limpia el HTML que genera: el resultado se sanea antes de
+      // insertarlo en el DOM. En marked 18 las opciones `mangle` y `headerIds`
+      // ya no existen.
+      sanitizeHtml(marked.parse(EULA_TEXTS[language], { async: false })),
     [language]
   );
 

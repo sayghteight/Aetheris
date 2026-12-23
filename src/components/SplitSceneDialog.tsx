@@ -25,7 +25,10 @@ export const SplitSceneDialog: React.FC<SplitSceneDialogProps> = ({
     const loadContent = async () => {
       setLoading(true);
       try {
-        const content = await invoke<string | null>('get_scene_content', { nodeId: sceneId });
+        // Se carga el TEXTO PLANO, que es la misma cadena que el backend
+        // corta al dividir la escena. Antes se cargaba el HTML y el indice
+        // se media sobre un texto distinto al que se dividia.
+        const content = await invoke<string | null>('get_scene_plain_text', { nodeId: sceneId });
         setPlainText(content || '');
       } catch (err) {
         setPlainText('');
@@ -51,15 +54,19 @@ export const SplitSceneDialog: React.FC<SplitSceneDialogProps> = ({
 
     // Calculate position relative to the full text
     // We need to count all text before this text node
+    //
+    // El indice se cuenta en CARACTERES (puntos de codigo), no en unidades
+    // UTF-16: es lo que cuenta el backend al cortar. Con `String.length` un
+    // emoji o un caracter fuera del plano basico desplazarian el corte.
     let absolutePos = 0;
     let node: Node | null = (e.target as HTMLElement).closest('.text-content')?.firstChild ?? null;
     while (node && node !== textNode) {
       if (node.textContent) {
-        absolutePos += node.textContent.length;
+        absolutePos += Array.from(node.textContent).length;
       }
       node = node.nextSibling;
     }
-    absolutePos += preText.length;
+    absolutePos += Array.from(preText).length;
 
     setSplitPosition(absolutePos);
   };
@@ -70,8 +77,10 @@ export const SplitSceneDialog: React.FC<SplitSceneDialogProps> = ({
     }
   };
 
-  const firstPart = splitPosition !== null ? plainText.slice(0, splitPosition) : '';
-  const secondPart = splitPosition !== null ? plainText.slice(splitPosition) : '';
+  // La vista previa se recorta por caracteres, igual que el backend.
+  const caracteres = splitPosition !== null ? Array.from(plainText) : [];
+  const firstPart = splitPosition !== null ? caracteres.slice(0, splitPosition).join('') : '';
+  const secondPart = splitPosition !== null ? caracteres.slice(splitPosition).join('') : '';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
@@ -127,7 +136,7 @@ export const SplitSceneDialog: React.FC<SplitSceneDialogProps> = ({
                   {splitPosition !== null && (
                     <div className="text-xs text-violet-400 mt-2 flex items-center gap-2">
                       <span className="inline-block w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
-                      {t('manuscript.splitAt') || 'Split at position'} {splitPosition} / {plainText.length}
+                      {t('manuscript.splitAt') || 'Split at position'} {splitPosition} / {Array.from(plainText).length}
                     </div>
                   )}
                 </div>

@@ -14,6 +14,7 @@ import {
   Calendar,
   Lightbulb,
   FileText,
+  GitBranch,
   ExternalLink,
   Loader2,
   BookOpen,
@@ -27,8 +28,9 @@ import { useUniverseStore } from '../../store/universeStore';
 import { useManuscriptStore } from '../../../../store/manuscriptStore';
 import { useI18n } from '../../../../i18n';
 import { BlockEditor } from '../editor/BlockEditor';
-import type { UniverseEntry, LayoutType, EntryType, UniverseBlock, ArcBeat } from '../../types';
-import { getEntryTypeColor } from '../../types';
+import type { UniverseEntry, EntryType, UniverseBlock, ArcBeat } from '../../types';
+import { getEntryTypeColor, normalizarCitas, normalizarReferencias, BLOCK_WIDTH } from '../../types';
+import { sanitizeHtml } from '../../../../utils/sanitize';
 
 interface ProjectAsset {
   id: string;
@@ -49,6 +51,7 @@ const typeIcons: Record<EntryType, React.ComponentType<{ className?: string; col
   item: Gem,
   event: Calendar,
   concept: Lightbulb,
+  plotline: GitBranch,
   other: FileText,
 };
 
@@ -63,6 +66,8 @@ interface EntryHeaderProps {
   isEditing: boolean;
   editedBriefDescription: string;
   onBriefDescriptionChange: (value: string) => void;
+  editedAliases: string;
+  onAliasesChange: (value: string) => void;
 }
 
 const EntryHeader: React.FC<EntryHeaderProps> = ({
@@ -74,6 +79,8 @@ const EntryHeader: React.FC<EntryHeaderProps> = ({
   isEditing,
   editedBriefDescription,
   onBriefDescriptionChange,
+  editedAliases,
+  onAliasesChange,
 }) => {
   const { t } = useI18n();
   const Icon = typeIcons[entry.entryType] || FileText;
@@ -171,9 +178,45 @@ const EntryHeader: React.FC<EntryHeaderProps> = ({
       ) : editedBriefDescription ? (
         <div
           className="mt-4 text-sm text-slate-400 prose prose-invert prose-sm max-w-none"
-          dangerouslySetInnerHTML={{ __html: editedBriefDescription }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(editedBriefDescription) }}
         />
       ) : null}
+
+      {/* Alias: otras formas de escribir el nombre */}
+      {isEditing ? (
+        <div className="mt-4">
+          <label className="block text-xs text-slate-400 mb-2">
+            {t('universe.wizard.aliases')}
+          </label>
+          <input
+            type="text"
+            value={editedAliases}
+            onChange={(e) => onAliasesChange(e.target.value)}
+            placeholder={t('universe.wizard.aliasesPlaceholder')}
+            className="w-full rounded-lg border border-slate-700/50 bg-slate-800/50 px-3 py-2 text-sm text-slate-300 placeholder-slate-600 outline-none transition focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30"
+          />
+          <p className="mt-1.5 text-xs text-slate-500">
+            {t('universe.wizard.aliasesHint')}
+          </p>
+        </div>
+      ) : (
+        entry.aliases &&
+        entry.aliases.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-slate-500">
+              {t('universe.wizard.aliases')}
+            </span>
+            {entry.aliases.map((alias) => (
+              <span
+                key={alias}
+                className="rounded bg-slate-800/60 px-2 py-0.5 text-xs text-slate-400"
+              >
+                {alias}
+              </span>
+            ))}
+          </div>
+        )
+      )}
 
       {/* Tags */}
       {entry.tags && entry.tags.length > 0 && (
@@ -218,15 +261,13 @@ export const UniverseEntryView: React.FC<UniverseEntryViewProps> = ({
   const entryBlocks = blocks.get(entryId) || [];
 
   const [isEditing, setIsEditing] = React.useState(false);
-  const [layout, setLayout] = React.useState<LayoutType>('1-col');
-  const [columnWidths, setColumnWidths] = React.useState<[number, number] | [number, number, number] | undefined>(undefined);
   const [editedBriefDescription, setEditedBriefDescription] = React.useState('');
+  const [editedAliases, setEditedAliases] = React.useState('');
 
   React.useEffect(() => {
     if (entry) {
-      setLayout(entry.layout);
-      setColumnWidths(entry.columnWidths);
       setEditedBriefDescription(entry.briefDescription || '');
+      setEditedAliases((entry.aliases || []).join(', '));
     }
   }, [entry?.id]);
 
@@ -269,9 +310,11 @@ export const UniverseEntryView: React.FC<UniverseEntryViewProps> = ({
     await updateEntry(
       {
         ...entry,
-        layout,
-        columnWidths,
         briefDescription: editedBriefDescription,
+        aliases: editedAliases
+          .split(',')
+          .map((alias) => alias.trim())
+          .filter(Boolean),
         updatedAt: new Date().toISOString(),
       },
       updatedBlocks
@@ -299,6 +342,8 @@ export const UniverseEntryView: React.FC<UniverseEntryViewProps> = ({
         isEditing={isEditing}
         editedBriefDescription={editedBriefDescription}
         onBriefDescriptionChange={setEditedBriefDescription}
+        editedAliases={editedAliases}
+        onAliasesChange={setEditedAliases}
       />
 
       {/* Character Status Selector */}
@@ -343,57 +388,24 @@ export const UniverseEntryView: React.FC<UniverseEntryViewProps> = ({
       {/* Block Editor / Viewer */}
       <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-950">
         {isEditing ? (
-          <BlockEditor
-            entryId={entryId}
-            layout={layout}
-            columnWidths={columnWidths}
-            onLayoutChange={(newLayout) => {
-              setLayout(newLayout);
-              // Reset columnWidths to match the new layout
-              if (newLayout === '1-col') {
-                setColumnWidths(undefined);
-              } else if (newLayout === '2-col') {
-                setColumnWidths([10, 10]);
-              }
-              // For 3-col, columnWidths will be kept or use the stored value
-            }}
-            onColumnWidthsChange={(widths) => {
-              setColumnWidths(widths ?? undefined);
-            }}
-            isEditing={true}
-          />
+          <BlockEditor entryId={entryId} isEditing={true} />
         ) : (
           <div className="mx-auto w-full max-w-6xl px-4 py-6">
             {/* Read Mode: Render blocks */}
-            <div
-              className={
-                layout === '1-col'
-                  ? ''
-                  : layout === '2-col'
-                  ? 'grid grid-cols-2 gap-6'
-                  : 'grid grid-cols-3 gap-6'
-              }
-              style={
-                layout !== '1-col' && columnWidths
-                  ? { gridTemplateColumns: columnWidths.map(w => `${w}%`).join(' ') }
-                  : undefined
-              }
-            >
-              {[0, 1, 2].map((colIdx) => {
-                const colBlocks = entryBlocks
-                  .filter((b) => b.columnIndex === colIdx)
-                  .sort((a, b) => a.blockOrder - b.blockOrder);
-
-                if (colBlocks.length === 0 && layout !== '1-col') return null;
-
-                return (
-                  <div key={colIdx} className={layout === '1-col' ? '' : ''}>
-                    {colBlocks.map((block) => (
-                      <ReadModeBlock key={block.id} block={block} />
-                    ))}
+            <div className="flex flex-wrap items-start gap-3">
+              {[...entryBlocks]
+                .sort((a, b) => a.blockOrder - b.blockOrder)
+                .map((block) => (
+                  <div
+                    key={block.id}
+                    style={{
+                      flexBasis: BLOCK_WIDTH[block.width],
+                      maxWidth: BLOCK_WIDTH[block.width],
+                    }}
+                  >
+                    <ReadModeBlock block={block} />
                   </div>
-                );
-              })}
+                ))}
             </div>
 
             {/* Related Entries */}
@@ -536,7 +548,24 @@ const GalleryView: React.FC<{ assetIds: string[]; layout: 'grid' | 'masonry' | '
 
 // ─── Read Mode Block ───────────────────────────────────────────────────────────
 
-const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
+/**
+ * Un bloque de la ficha, tal y como se lee.
+ *
+ * El titulo va encima del contenido: es lo que permite recorrer una ficha
+ * larga por apartados.
+ */
+const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => (
+  <>
+    {block.title && (
+      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-400">
+        {block.title}
+      </h3>
+    )}
+    <ReadModeContent block={block} />
+  </>
+);
+
+const ReadModeContent: React.FC<{ block: UniverseBlock }> = ({ block }) => {
   const { t } = useI18n();
   const { entries } = useUniverseStore();
   const { nodes: manuscriptNodes } = useManuscriptStore();
@@ -548,7 +577,7 @@ const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
         <div
           className="prose prose-invert prose-sm max-w-none mb-4"
           dangerouslySetInnerHTML={{
-            __html: (content as { type: 'rich-text'; html: string }).html || '',
+            __html: sanitizeHtml((content as { type: 'rich-text'; html: string }).html || ''),
           }}
         />
       );
@@ -579,17 +608,24 @@ const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
     }
 
     case 'quote': {
-      const { text, attribution, source } = content as { type: 'quote'; text: string; attribution?: string; source?: string };
+      // Un bloque de citas puede traer varias: se muestran todas.
+      const { items } = normalizarCitas(content);
+      if (items.length === 0) return null;
+
       return (
-        <blockquote className="mb-4 border-l-2 border-violet-500/50 pl-4 italic text-slate-400">
-          <p>{text}</p>
-          {attribution && (
-            <footer className="mt-2 text-xs text-slate-500">
-              — {attribution}
-              {source && <span className="text-slate-600"> ({source})</span>}
-            </footer>
-          )}
-        </blockquote>
+        <div className="mb-4 space-y-4">
+          {items.map((cita) => (
+            <blockquote key={cita.id} className="border-l-2 border-violet-500/50 pl-4 italic text-slate-400">
+              <p>{cita.text}</p>
+              {cita.attribution && (
+                <footer className="mt-2 text-xs text-slate-500">
+                  — {cita.attribution}
+                  {cita.source && <span className="text-slate-600"> ({cita.source})</span>}
+                </footer>
+              )}
+            </blockquote>
+          ))}
+        </div>
       );
     }
 
@@ -700,57 +736,75 @@ const ReadModeBlock: React.FC<{ block: UniverseBlock }> = ({ block }) => {
     }
 
     case 'entry-reference': {
-      // Support both old format (entryId) and new format (referenceType + referenceId)
-      const oldContent = content as { type: 'entry-reference'; entryId?: string; referenceType?: string; referenceId?: string };
-      const referenceType = oldContent.referenceType as 'entry' | 'chapter' || 'entry';
-      const referenceId = oldContent.referenceId || oldContent.entryId || '';
+      // Un bloque de referencias puede traer varias: se muestran todas.
+      const { references } = normalizarReferencias(content);
+      // Las que estan a medio hacer —sin elegir nada todavia— no se teach.
+      const lasQueSi = references.filter((referencia) => referencia.referenceId);
 
-      if (!referenceId) {
+      if (lasQueSi.length === 0) {
         return (
-          <div className="mb-4 rounded-lg border border-red-500/50 bg-red-500/10 p-4 text-center text-sm text-red-400">
+          <div className="mb-4 rounded-lg border border-slate-700/50 bg-slate-800/30 p-4 text-center text-sm text-slate-500">
             {t('universe.blocks.noReference')}
           </div>
         );
       }
 
-      const isChapter = referenceType === 'chapter';
-      const referencedEntry = !isChapter ? entries.find((e) => e.id === referenceId) : null;
-      const referencedChapter = isChapter ? manuscriptNodes.find((n) => n.id === referenceId) : null;
-
-      if (!referencedEntry && !referencedChapter) {
-        return (
-          <div className="mb-4 rounded-lg border border-red-500/50 bg-red-500/10 p-4 text-center text-sm text-red-400">
-            {t('universe.entryView.referenceNotFound')}
-          </div>
-        );
-      }
-
-      const displayName = isChapter ? referencedChapter?.title : referencedEntry?.name;
-      const Icon = isChapter ? BookOpen : (typeIcons[referencedEntry!.entryType] || FileText);
-      const color = isChapter ? '#f59e0b' : getEntryTypeColor(referencedEntry!.entryType);
-      const displaySubtype = isChapter
-        ? (referencedChapter?.type === 'chapter' ? t('universe.blocks.chapter') : t('universe.blocks.scene'))
-        : referencedEntry?.entryType;
-
       return (
-        <div
-          className="mb-4 flex items-center gap-3 rounded-lg border p-4"
-          style={{ borderColor: `${color}40`, backgroundColor: `${color}10` }}
-        >
-          <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
-            style={{ borderColor: `${color}40`, backgroundColor: `${color}15` }}
-          >
-            <Icon className="h-4 w-4" color={color} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium" style={{ color }}>
-              {displayName}
-            </p>
-            <p className="truncate text-xs text-slate-500">
-              {displaySubtype}
-            </p>
-          </div>
+        <div className="mb-4 space-y-3">
+          {lasQueSi.map((referencia) => {
+            const isChapter = referencia.referenceType === 'chapter';
+            const referencedEntry = !isChapter
+              ? entries.find((e) => e.id === referencia.referenceId)
+              : null;
+            const referencedChapter = isChapter
+              ? manuscriptNodes.find((n) => n.id === referencia.referenceId)
+              : null;
+
+            if (!referencedEntry && !referencedChapter) {
+              return (
+                <div
+                  key={referencia.id}
+                  className="rounded-lg border border-red-500/50 bg-red-500/10 p-4 text-center text-sm text-red-400"
+                >
+                  {t('universe.entryView.referenceNotFound')}
+                </div>
+              );
+            }
+
+            const displayName = isChapter ? referencedChapter?.title : referencedEntry?.name;
+            const Icon = isChapter ? BookOpen : typeIcons[referencedEntry!.entryType] || FileText;
+            const color = isChapter ? '#f59e0b' : getEntryTypeColor(referencedEntry!.entryType);
+            const displaySubtype = isChapter
+              ? referencedChapter?.type === 'chapter'
+                ? t('universe.blocks.chapter')
+                : t('universe.blocks.scene')
+              : referencedEntry?.entryType;
+
+            return (
+              <div key={referencia.id}>
+                <div
+                  className="flex items-center gap-3 rounded-lg border p-4"
+                  style={{ borderColor: `${color}40`, backgroundColor: `${color}10` }}
+                >
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
+                    style={{ borderColor: `${color}40`, backgroundColor: `${color}15` }}
+                  >
+                    <Icon className="h-4 w-4" color={color} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium" style={{ color }}>
+                      {displayName}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">{displaySubtype}</p>
+                  </div>
+                </div>
+                {referencia.note && (
+                  <p className="mt-1 pl-1 text-xs italic text-slate-500">{referencia.note}</p>
+                )}
+              </div>
+            );
+          })}
         </div>
       );
     }

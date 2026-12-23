@@ -17,6 +17,9 @@ interface AppUpdateInfo {
   publishedAt: string | null;
   releaseUrl: string | null;
   betaVersion: string | null;
+  betaAvailable: boolean;
+  stableVersion: string | null;
+  revertAvailable: boolean;
   error: string | null;
 }
 
@@ -90,7 +93,8 @@ export const UpdateDialog: React.FC = () => {
 
     try {
       // El backend descarga, instala y reinicia la aplicacion.
-      await invoke('install_app_update', { channel: update.channel });
+      // Sin version concreta se instala la del canal elegido.
+      await invoke('install_app_update', { channel: update.channel, version: null });
     } catch (error) {
       console.error('Update failed:', error);
       setIsDownloading(false);

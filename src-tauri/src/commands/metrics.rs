@@ -411,6 +411,49 @@ pub fn set_daily_goal_impl(conn: &Connection, goal: i64) -> Result<i64, String> 
     Ok(goal)
 }
 
+/// La meta diaria y lo escrito hoy, para la barra del pie.
+///
+/// Es una version ligera de `get_writing_metrics`: solo lee el objetivo y la
+/// fila de hoy, sin recountar el manuscrito entero, asi que la barra del pie
+/// puede refrescarse a menudo sin cargar la base de datos.
+#[tauri::command]
+pub fn get_daily_goal_progress(state: State<'_, AppState>) -> Result<DailyGoalProgress, String> {
+    let db_guard = state.db.lock().map_err(|_| "Error bloqueando estado")?;
+    let conn = db_guard.as_ref().ok_or("No hay proyecto abierto")?;
+
+    get_daily_goal_progress_impl(conn)
+}
+
+/// Logica de la meta diaria, separada del comando para poder probarla.
+pub fn get_daily_goal_progress_impl(conn: &Connection) -> Result<DailyGoalProgress, String> {
+    let daily_goal: i64 = conn
+        .query_row(
+            "SELECT daily_word_goal FROM project_settings WHERE id = 'default' LIMIT 1;",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap_or(1000);
+
+    let today_key = day_key(today());
+    let words_today: i64 = conn
+        .query_row(
+            "SELECT words_added FROM daily_writing_stats WHERE day = ?1 LIMIT 1;",
+            [&today_key],
+            |row| row.get(0),
+        )
+        .unwrap_or(0);
+
+    Ok(DailyGoalProgress {
+        daily_goal,
+        words_today,
+        goal_progress: if daily_goal > 0 {
+            words_today as f64 / daily_goal as f64
+        } else {
+            0.0
+        },
+    })
+}
+
 /// Todo lo que muestra la seccion de metricas de la novela.
 #[tauri::command]
 pub fn get_writing_metrics(state: State<'_, AppState>) -> Result<WritingMetrics, String> {

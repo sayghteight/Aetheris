@@ -21,6 +21,14 @@ Aetheria is a powerful, cross-platform desktop application designed specifically
 
 ## ✨ Features
 
+### 📚 Library & Sagas
+- **Novels and sagas in one library** — every project is a novel on its own, or a saga that gathers several of them under the same narrative universe
+- **A saga is a container** — it is not a novel with many chapters: each novel inside keeps its own manuscript, scenes and writing tools
+- **A shared world** — the universe, the timeline and the calendars belong to the saga, so a character, a place, an event or a calendar written in one novel is seen from all of them
+- **Saga overview** — all the novels of the saga on one screen, with the progress of each one, the shared world they live in, and one click to open any of them
+- **Manage the novels** — create, rename, reorder and remove them from the saga, keeping the file or deleting it
+- **Clear identification** — sagas carry their own emblem and badge, in the library and in the header of the novels that belong to them
+
 ### 📝 Manuscript Editor
 - **Rich Text Editing** — Powered by TipTap (ProseMirror) with support for headings, bold, italic, underline, lists, blockquotes, and code
 - **Scene Management** — Organize your manuscript with Parts, Chapters, and Scenes
@@ -62,8 +70,36 @@ Export options include:
 - Include synopses and author notes
 - Select specific scenes or export everything
 
+### ✍️ Style Analysis
+Read how you write, scene by scene:
+- **Repeated Phrases** — the sentences that have been copied from one scene to another, and where they appear
+- **Filler Words** — the expressions that repeat without saying anything
+- **Repeated Words** — the word that piles up inside the same scene
+- **Narration Verbs** — the verbs that tell the story over and over (*said*, *looked*…), with alternatives
+- **Suggestions** — alternatives for the filler words and the verbs, from a curated dictionary
+- **Manuscript Summary** — sentences, average sentence length, share of dialogue and adverbs
+
+### 🧩 Corkboard
+See the whole story at a glance, one card per scene:
+- **Cards** — synopsis, tags, characters, locations, plotlines, word count and share of the manuscript
+- **Grouping** — by part, by chapter, by tag or by status
+- **Filters** — by character, location, tag, plotline or status, plus a search over titles and synopses
+- **Warnings** — scenes without a synopsis, empty scenes, very short scenes and scenes where nobody appears
+- **Editable** — the synopsis is written on the card and saved by itself, in the same field the manuscript view edits
+- **Reorder** — a card is dragged by its handle and dropped on another one: the scene takes its place in the manuscript, not in a copy of it, and the move is undone with the button in the header or with `Ctrl+Z`
+
+### 📊 Metrics per Novel
+- **Writing dashboard** — words written, sessions, time spent and daily average, over 7, 30, 90 days or a year
+- **Writing calendar** — one column per week, in the style of GitHub, with the daily goal marked
+- **Breakdown** — by chapter and by scene, plus a CSV export of the whole history
+- **Daily goal** — stored with the settings of the novel
+
 ### 📥 Word Import
 Import existing `.docx` documents directly into your manuscript structure
+
+### 🔄 Update Channels
+- **Stable and Beta** — choose in the application settings which channel the application looks for versions in
+- **Beta releases** — the versions marked as *Pre-release* on GitHub, announced from the stable channel
 
 ### 🎨 Themes & Appearance
 Multiple themes to suit your preference:
@@ -230,6 +266,23 @@ git tag app-v0.2.3-beta.1
 git push origin dev --tags
 ```
 
+On Windows a beta is published with the **NSIS installer only**
+(`Aetheria_..._x64-setup.exe`). Windows Installer only accepts a numeric
+version, so the MSI cannot be built from a version with a suffix; the stable
+versions keep both installers. The workflow works it out from the version on
+its own, so there is nothing to remember when cutting a beta.
+
+Building a beta by hand on Windows needs the same thing:
+
+```bash
+npm run tauri -- build --bundles nsis
+```
+
+On Windows the application always updates through the NSIS installer, in both
+channels, so moving from the beta channel to a stable one never leaves two
+copies of the application installed. The MSI of the stable versions is meant
+for manual installs and managed deployments.
+
 ### Project Structure
 
 ```
@@ -241,7 +294,8 @@ culto-guieditor/
 │   │   ├── export/              # Export panel
 │   │   ├── import/              # Word import
 │   │   ├── manuscript/          # Manuscript tree view
-│   │   └── project/             # Project setup, settings, universe, timeline, calendars
+│   │   ├── project/             # Project setup, settings, universe, timeline, calendars
+│   │   └── saga/                # Saga overview: the container that groups several novels
 │   ├── hooks/                    # Custom React hooks
 │   ├── i18n/                    # Internationalization (English & Spanish)
 │   ├── store/                   # Zustand state stores

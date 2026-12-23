@@ -3,12 +3,15 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useProjectStore, RESTORE_REOPEN_KEY } from './store/projectStore';
+import { useSagaStore } from './store/sagaStore';
 import { useSettingsStore } from './store/settingsStore';
 import { useAppSettingsStore } from './store/appSettingsStore';
 import { useWorkspaceStore } from './store/workspaceStore';
 import { useTabStore } from './store/tabStore';
 import { useI18n } from './i18n';
 import { ProjectSetup } from './features/project/ProjectSetup';
+import { ProjectMigrationDialog } from './features/project/ProjectMigrationDialog';
+import { SagaOverview } from './features/saga/SagaOverview';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { TabBar } from './components/tab-bar';
 import { TabContent } from './components/tab-bar/TabContent';
@@ -20,7 +23,8 @@ import { useSpellCheckSettings } from './features/editor/spell/useSpellCheckSett
 import { saveActiveScene } from './utils/sceneSaver';
 
 const App: React.FC = () => {
-  const { isOpen, openProject } = useProjectStore();
+  const { isOpen, openProject, activePath, currentProject } = useProjectStore();
+  const { currentSaga, syncSagaWithProject } = useSagaStore();
   const { settings, loadSettings, isLoaded } = useSettingsStore();
   const {
     settings: appSettings,
@@ -105,10 +109,16 @@ const App: React.FC = () => {
     if (!appSettingsLoaded || !appSettings.openLastProjectOnStart || isOpen) return;
 
     let cancelled = false;
-    invoke<{ path: string }[]>('get_recent_projects')
+    invoke<{ path: string; kind: string }[]>('get_recent_projects')
       .then((projects) => {
         if (cancelled || !projects.length) return;
-        openProject(projects[0].path);
+        const ultimo = projects[0];
+        // Lo ultimo puede ser una saga: se abre su vista general.
+        if (ultimo.kind === 'saga') {
+          useSagaStore.getState().openSaga(ultimo.path);
+          return;
+        }
+        openProject(ultimo.path);
       })
       .catch(() => {});
 
@@ -142,13 +152,23 @@ const App: React.FC = () => {
     }
   }, [isOpen, tabs.length]);
 
+  // Si la novela abierta no es de la saga que estaba viendo, la saga se deja
+  // en el aire: la biblioteca manda, no la saga.
+  useEffect(() => {
+    if (!isOpen) return;
+    syncSagaWithProject(activePath);
+  }, [isOpen, activePath, currentProject?.id, syncSagaWithProject]);
+
   if (!isOpen) {
     return (
       <>
-        <ProjectSetup />
+        {/* Una saga abierta muestra su vista general; si no, la biblioteca. */}
+        {currentSaga ? <SagaOverview /> : <ProjectSetup />}
         <CloseGuard />
         {/* Mientras no se acepte la licencia, este dialogo bloquea la aplicacion. */}
         <EulaDialog />
+        {/* Aviso de migracion: aparece en la biblioteca, antes de abrir la novela. */}
+        <ProjectMigrationDialog />
       </>
     );
   }
@@ -187,6 +207,9 @@ const App: React.FC = () => {
 
       {/* Mientras no se acepte la licencia, este dialogo bloquea la aplicacion. */}
       <EulaDialog />
+
+      {/* Puede quedar una migracion pendiente si se pide abrir otra novela. */}
+      <ProjectMigrationDialog />
     </div>
   );
 };

@@ -5,7 +5,8 @@ export interface ManuscriptNode {
   id: string;
   parent_id: string | null;
   title: string;
-  type: 'part' | 'chapter' | 'scene' | 'folder';
+  /** El manuscrito tiene dos niveles: capitulo y escena. */
+  type: 'chapter' | 'scene';
   sort_order: number;
   status: 'draft' | 'review' | 'final';
   color: string | null;
@@ -17,6 +18,16 @@ export interface ManuscriptNode {
   updated_at: string | null;
 }
 
+/** Los estados de trabajo de un nodo, en el orden en que se recorren. */
+export const MANUSCRIPT_STATUSES = ['draft', 'review', 'final'] as const;
+
+/** El color de cada estado. */
+export const MANUSCRIPT_STATUS_COLORS: Record<string, string> = {
+  draft: '#64748b',
+  review: '#f59e0b',
+  final: '#4ade80',
+};
+
 interface ManuscriptState {
   nodes: ManuscriptNode[];
   isLoading: boolean;
@@ -26,8 +37,12 @@ interface ManuscriptState {
   historyIndex: number;
 
   fetchNodes: () => Promise<void>;
-  createNode: (parentId: string | null, title: string, nodeType: 'part' | 'chapter' | 'scene' | 'folder') => Promise<ManuscriptNode>;
+  createNode: (parentId: string | null, title: string, nodeType: 'chapter' | 'scene') => Promise<ManuscriptNode>;
   updateNode: (id: string, updates: Partial<ManuscriptNode>) => Promise<ManuscriptNode>;
+  /** Cambia el estado de un nodo sin tocar el resto de sus campos. */
+  updateStatus: (id: string, status: ManuscriptNode['status']) => Promise<void>;
+  /** Cambia la sinopsis de un nodo sin tocar el resto de sus campos. */
+  updateSynopsis: (id: string, synopsis: string) => Promise<void>;
   deleteNode: (id: string) => Promise<void>;
   mergeScenes: (sourceIds: string[], targetId: string) => Promise<ManuscriptNode>;
   splitSceneAtCursor: (nodeId: string, cursorPosition: number) => Promise<ManuscriptNode[]>;
@@ -72,7 +87,7 @@ export const useManuscriptStore = create<ManuscriptState>((set, get) => ({
     }
   },
 
-  createNode: async (parentId: string | null, title: string, nodeType: 'part' | 'chapter' | 'scene' | 'folder') => {
+  createNode: async (parentId: string | null, title: string, nodeType: 'chapter' | 'scene') => {
     set({ isLoading: true, error: null });
     try {
       const newNode = await invoke<ManuscriptNode>('create_manuscript_node', {
@@ -92,6 +107,10 @@ export const useManuscriptStore = create<ManuscriptState>((set, get) => ({
     }
   },
 
+  // OJO: `update_manuscript_node` reemplaza el nodo entero. Si se llama con
+  // un objeto parcial, los campos que falten se borran: hay que pasar el
+  // nodo completo (`{ ...node, campo: valor }`). Para tocar un solo campo
+  // estan `updateStatus` y `updateSynopsis`.
   updateNode: async (id: string, updates: Partial<ManuscriptNode>) => {
     const node = await invoke<ManuscriptNode>('update_manuscript_node', {
       id,
@@ -107,6 +126,29 @@ export const useManuscriptStore = create<ManuscriptState>((set, get) => ({
       nodes: state.nodes.map((n) => (n.id === id ? node : n)),
     }));
     return node;
+  },
+
+  updateStatus: async (id: string, status: ManuscriptNode['status']) => {
+    try {
+      await invoke('set_node_status', { nodeId: id, status });
+      set((state) => ({
+        nodes: state.nodes.map((n) => (n.id === id ? { ...n, status } : n)),
+      }));
+    } catch (e: any) {
+      set({ error: e.message || 'Error al cambiar el estado' });
+    }
+  },
+
+  updateSynopsis: async (id: string, synopsis: string) => {
+    const value = synopsis.trim() || null;
+    try {
+      await invoke('set_node_synopsis', { nodeId: id, synopsis: value ?? '' });
+      set((state) => ({
+        nodes: state.nodes.map((n) => (n.id === id ? { ...n, synopsis: value } : n)),
+      }));
+    } catch (e: any) {
+      set({ error: e.message || 'Error al guardar la sinopsis' });
+    }
   },
 
   deleteNode: async (id: string) => {

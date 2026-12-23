@@ -7,6 +7,333 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.3] — December 23, 2026
+
+### Added
+
+- **A novel can now be the first of a saga.** The new project form has an "Is a Saga" switch: when it is on, what gets created is a saga instead of a standalone novel. A saga is not a novel with many chapters, it is a container that gathers several complete novels under the same narrative universe. Each one of them keeps its own manuscript, its scenes and its writing tools, and is opened and worked on exactly as a standalone novel.
+
+- **The saga has its own screen.** Opening a saga shows all the novels that belong to it, each one with its cover and how much of it has been written, and every novel opens from there with a single click. From that screen the novels can be created, renamed, reordered and removed: a novel can be taken out of the saga keeping its file, or deleted from disk together with its backups. The saga itself can also be renamed, edited and deleted.
+
+- **Sagas are told apart from novels at a glance.** They carry their own emblem and badge in the library, and the novels that belong to one show the name of their saga in the header, with a button to go back to it. A standalone novel works exactly as before, and the novels of a saga are managed from the saga instead of piling up in the library.
+
+- **The novels of a saga share the world they are set in.** The universe, the timeline and the calendars belong to the saga, not to each novel: a character, a place, an event or a calendar written in one of them is seen from all of them, and the mentions in the text are looked up in that shared world. Each novel keeps what is only hers: the manuscript, the scenes, the revisions, the tags and the writing metrics. The saga screen shows that shared world at a glance, with the entities of its universe, its calendars and the events of its timeline, and the header of a novel says that what it shows comes from the saga.
+
+- **A novel that joins a saga brings its universe with it.** The entries, the relations, the timeline and the calendars of a standalone novel pass to the saga when it becomes part of one, and the novel keeps on being opened and written as it was. A novel that leaves the saga keeping its file takes the shared world with it, so it never ends up empty.
+
+- **The blocks of an entry can have a title.** Every block of a universe entry —text, image, list, table, quote—now has a title of its own that is written above its content, so a long entry can be read by sections. The title is optional: the blocks that already existed stay without one, and the title travels with the entry when it is saved.
+
+- **A quote block can hold several quotes, and a reference block several references.** Both used to be limited to one, which meant adding a second quote meant adding a second block. Now the quotes of a block are written one after another, each with its own attribution and source, and the references of a block are listed one after another, each pointing to an entry of the universe or to a chapter of the manuscript, with its own note. The blocks that already existed keep their quote and their reference.
+
+- **Every appearance of the universe lives in one place.** The characters, the locations and the plotlines
+  that appear in a scene are now stored in a single record, and the same rules decide what counts as an
+  appearance everywhere: the Corkboard, the Lore Master and the manuscript agree on the same number. The
+  lookup ignores case and accents, requires whole words, tries every appearance of the name and accepts
+  the aliases of the entity, so "Cáceres" and "caceres" are the same mention. An entity can also be added
+  to a scene by hand, or taken out of it, and the text does not bring it back. The storylines are not
+  looked up in the text: which line a scene belongs to is decided by the writer.
+
+- **Entities of the universe have aliases.** An entry can carry other ways of writing its name, and they
+  count as mentions of that entity when the scene is saved.
+
+- **The application asks before it migrates a novel.** When a novel was saved with an older version of
+  the database, a dialog explains what is going to change and how much data is at stake: the entities,
+  the scenes and the appearances that are there. The novel is only migrated when the writer accepts it,
+  and a full copy of the novel is saved in its backup folder before anything is touched.
+
+- **The blocks of an entry are a single list.** The page of an entry does not have columns any more:
+  every block takes the width it is given (the whole width, half or a third) and the list is rearranged
+  by dragging a block from its handle. The blocks can also be moved with the keyboard: focus the handle,
+  press the space bar and then the arrow keys. The wizard does not ask how the page should be
+  distributed any more, because the blocks themselves decide it.
+
+- **The Corkboard puts every scene of the novel on a card.** The new section shows each scene with its
+  synopsis, its tags, the entities of the universe that belong to it, the number of words it holds and
+  the share of the manuscript it represents. Cards can be grouped by part, by chapter, by tag or by
+  status, and filtered by entity, tag or status. The
+  synopsis is edited on the card and saved on its own: it is the same field that the manuscript view
+  edits, not a copy of it. The section is reachable from the sidebar and from a button in the tree of
+  the manuscript.
+
+- **The manuscript tree can be read by status.** The tree now has two modes: the structure of parts,
+  chapters and scenes, and a flat list of the scenes grouped by draft, review and final. The coloured
+  dot next to every node changes its status with a click.
+
+- **Tags have a colour of their own.** A tag is no longer a free text field: it has a name and a
+  colour, and that colour is what paints the card in the Corkboard. Tags are created from the board.
+
+- **Plotlines are entries of the universe.** A plotline is a new kind of entry with a category of its
+  own, and the scenes that belong to it are marked from the board.
+
+- **Scenes can be moved from the board.** A card can be dragged by its handle and dropped on another
+  card: the scene then takes the place of the card it was dropped on, in the manuscript itself and not
+  in a copy of it. The move is undone with the button in the header of the board or with `Ctrl+Z`, and
+  the undo puts the tree back exactly as it was, down to the database. Dragging is only offered when
+  the board shows the real order of the manuscript: with a search or a filter on, or when the cards
+  are grouped by tag or by status, the handle is disabled and the board says why.
+
+- **You can go back to the stable version from a beta.** The update settings now show the latest
+  stable release next to the beta you are on, with a button that installs it and brings the
+  application back to the stable channel. The updater is told to accept a version older than the
+  one installed, which it refuses by default, and the button only appears when the manifest of
+  that stable release exists and can really be installed.
+
+- **A section that reads how you write.** The new **Style** section, next to Metrics in the
+  sidebar of the novel, reads the text of every scene and tells you what repeats: the
+  phrases that have been copied from one scene to another, with the scenes where each one
+  appears; the filler words that say nothing without being noticed; and the words that pile
+  up inside the same scene.
+
+- **A summary of the manuscript.** The same section counts the sentences, the average
+  length of a sentence, the share of the text that is dialogue and the number of adverbs.
+
+- **You can see where each repetition falls.** Every repeated phrase and every filler word
+  can be opened to see the scenes where it appears, how many times it appears in each one
+  and the text around the appearance, with a button that takes you straight to that scene
+  in the manuscript.
+
+- **Suggestions to change what repeats.** Every finding comes with alternatives the writer
+  can use: the filler words carry the expressions that could replace them, and the verbs
+  that count the story carry the verbs that usually take their place. The alternatives come
+  from a curated dictionary, not from a model, so they are candidates to choose from and
+  not rewrites of the sentence.
+
+- **The verbs that tell the story are counted on their own.** A manuscript can be free of
+  repeated phrases and still be monotonous because everything is told with *dijo* and
+  *miró*. The section lists those verbs, with how many times each one appears.
+
+- The analysis lives in the backend, over the plain text of the scenes, so it does not slow
+  down the editor and can be run again whenever the manuscript changes.
+
+### Changed
+
+- **The manuscript has two levels: chapter and scene.** The tree no longer has parts or folders: a chapter
+  sits at the root and its scenes hang from it. Novels written with the old hierarchy are migrated when they
+  are opened, and the dialog says what is going to change before anything is touched. A folder that only
+  held scenes becomes a chapter; a folder that held chapters is removed and its chapters take its place,
+  in the same reading order. The parts of the novel are treated the same way: the ones that grouped
+  chapters are removed and their chapters move up. Nothing of the text is touched: the scenes keep their
+  content, their revisions and their tags.
+
+- **The export follows the manuscript.** The files leave out the layer of parts: the chapter title is the
+  top heading of the document, in HTML, Markdown, plain text, Word and PDF. The Corkboard can also no
+  longer group the cards by part, because there are no parts left; the chapters are the first way to
+  group them.
+
+- **The import from Word reads the document with two levels.** The title of level 1 is a chapter, the one
+  of level 2 is a scene, and the titles of level 3 and beyond are part of the text of the scene they are
+  in.
+
+- The project file has a new table for the appearances and two new columns: the tags of the manuscript,
+  the aliases of the entities and the appearances of any entity in a scene. They are created when the
+  project is opened, and a novel with an older version of the database is migrated after the writer
+  accepts it.
+
+- The blocks of an entry are no longer split into columns: they have one order for the whole entry and
+  a width each. The page keeps the order it had, and the width of the page it had becomes the width of
+  its blocks: a page of two columns becomes blocks of half width, a page of three columns blocks of a
+  third.
+
+- **The renderer of Markdown is up to date and its output is cleaned.** `marked` moves to 18.4.2,
+  which closes a published advisory about a document that could freeze the renderer, and the
+  HTML it produces is now cleaned before it is shown, in the end user license and in the change
+  log panel of the application.
+
+- **Dependencies are up to date.** The parser of the XML documents behind the `.docx` importer moves
+  to 0.8.15, `postcss` to 8.5.35, `source-map-js` to 1.3.0, the view layer of the editor
+  (`prosemirror-view`) to 1.44.4 and the bundler (`vite`) to 7.3.8.
+
+- **The database and the libraries behind the exports are up to date.** `rusqlite` moves to 0.44,
+  the ZIP writer behind the Word export to 9.9, the HTTP client of the update check to 0.13 and
+  the directory helper to 7. Six of the advisories on the ZIP library affected only the extraction
+  of archives, which Aetheria never does, and they are closed as well.
+
+- **Tauri is up to date.** The project was three versions behind on the Rust side and two on the
+  JavaScript one. Everything moves to the latest published versions: tauri 2.13.1, tauri-utils
+  2.11.1, tauri-build 2.8.1, wry 0.58.2, the updater plugin 2.14.1 and the CLI 2.13.1, with the
+  whole dependency tree refreshed alongside them. The updater plugin comes with fixes: updates
+  through the NSIS installer no longer fail when the application was started with arguments
+  containing spaces, and a declined UAC prompt is now reported as such instead of an unrelated
+  error.
+
+- **The 0.2.3 is the first stable release of the line.** It carries the metrics of every novel, the update channels, the new style section and the sagas, and the application offers it on the stable channel.
+
+- **On Windows the application always updates through the NSIS installer**, in both channels.
+  The updater manifest points to the `.exe` installer, so moving from the beta channel to a
+  stable one does not leave two copies of the application installed (one from the MSI and one
+  from the NSIS). The MSI is still published in the stable versions, for manual installs and
+  managed deployments.
+
+### Fixed
+
+- **The width of a block is kept.** Giving a block "Half width" or "One third" was undone as soon as the novel was opened again: the migration that turns the old columns into a width ran every time a project was opened and put every block back to "Full width", so the choice only lasted until the novel was closed. The width is now written when it is chosen, and opening the novel no longer touches it.
+
+- **The order of the blocks of an entry is kept.** Moving a block to another position only changed it on screen: the new order was written when the entry was saved with the button, so leaving the entry without pressing it lost the change and the entry went back to the order it had before. The order is now written as soon as the block is dropped, and the entry looks the same when it is opened again.
+
+- **A save that fails is no longer silent.** When a change could not be written to the file, the universe said nothing: the screen went on showing the change as if it had been saved, and the loss was only noticed when the entry was opened again. The panel now says that the change could not be saved, so it can be tried again.
+
+- **Rebuilding the appearances did nothing.** The button that recalculates the appearances of the
+  novel read a column that does not exist, so it always failed quietly. The appearances are now
+  recalculated from the text of the scenes, and the decisions of the writer are kept.
+
+- **Opening a project could empty its scenes.** The table of the nodes of the manuscript was rebuilt to
+  add its metadata columns, and that rebuild also removed the text of the scenes, the history of their
+  revisions and their tags, because those hang from that table. The columns are now added without
+  touching the table, and no novel loses its text.
+
+- **Eight texts of the interface were shown as the key of the translation.** The attribution and the
+  source of a quotation, the name of the parts of the manuscript, the name of a calendar and two
+  buttons of the workspace had no translation and were written as they were stored.
+
+- **Opening a Word document could hang the application.** The XML parser behind the `.docx` importer
+  was updated to 0.8.15, which fixes eight published advisories. Four of them are denial-of-service
+  problems that a crafted document could trigger while it was being parsed: the namespace map of a
+  deeply namespaced document grew quadratically, the deduplication of repeated attributes was
+  quadratic as well, the trimming of the whitespace at the end of a closing tag could backtrack
+  quadratically, and the recovery from a malformed tag name was quadratic. The remaining four stop
+  an XML document from injecting a name of its own into the output.
+
+- **Opening a crafted project file could disclose memory from the application.** Every project is
+  a SQLite database, and opening one also reads the write-ahead log that sits next to it. SQLite
+  versions before 3.54.0 returned uninitialized page-cache memory when the database and its log
+  disagreed on the page size, so a matching pair of files written by someone else could make an
+  ordinary query hand back bytes that belonged to the process. The bundled SQLite is now 3.54.1,
+  which fixes CVE-2026-119375.
+
+- **The editor no longer carries two published advisories.** The editor runs on Tiptap, which
+  moves to 3.35.2. One of them made a Markdown document with deeply nested attributes take
+  quadratic time to parse; the other turned an attribute named `__proto__` into inherited
+  attributes of the document. The editor does not parse Markdown today, so neither was
+  reachable, but both are closed now.
+
+- **The PDF export no longer depends on a library with a published advisory.** The writer of the
+  PDF export moves from `printpdf` 0.7 to 0.13, which brings a PDF parser that is no longer
+  affected by a stack overflow on deeply nested objects. The export was rewritten on the new
+  API; the page size, the margins, the fonts and the line breaking stay the same.
+
+- **The first heading of a page is no longer lost in the PDF export.** A page break used to
+  restart the text at the very edge of the sheet, which put the first heading of the new page
+  outside the printable area. Pages now start at the top margin, like the first page does.
+
+- **The daily goal in the status bar was a fixed number.** The bar at the bottom of the window
+  showed `words / 1000` with a progress bar that never moved: the goal was a literal and the
+  figure was the total word count of the manuscript, not what had been written that day. It now
+  shows the words written today against the goal of the novel, which is the same one that can be
+  changed in the Metrics section, and the bar fills as the day goes. A light command reads only
+  the goal and today's row, so the bar can be refreshed every thirty seconds without recounting
+  the whole manuscript.
+
+- **The stable channel no longer offers a beta that is older than the one installed.** The notice
+  compared the latest published beta with the version of the channel instead of with the version
+  installed, so a machine already running a newer beta was told that an older beta was available.
+  The comparison now happens against the installed version, in the backend, where the versions are
+  already compared.
+
+- **The update check no longer fails with a bare "403 (Forbidden)".** GitHub's API allows only sixty
+  requests per hour and IP without signing in, and answers with a 403 that says nothing when that
+  quota runs out. The check now falls back to the releases feed, which is served without a limit,
+  and works out the channel from the tag the same way the release script does. When even the feed
+  cannot be read, the error says that GitHub has limited the queries and when the quota comes back.
+
+- **The Windows build of a beta no longer breaks.** Windows Installer only accepts a numeric
+  version (`major.minor.patch.build`), so a version with a suffix such as `0.2.3-beta.1` could
+  not be packaged as an MSI and the whole Windows job failed after compiling the program. The
+  betas are now published on Windows with the NSIS installer only, and the stable versions keep
+  both installers. The workflow works it out from the version on its own.
+
+- **The changelog panel understands a version with a suffix.** The heading of a beta
+  (`## [0.2.3-beta.1] — December 15, 2026`) was read as version `0.2.3` with the date
+  `beta.1] — December 15, 2026`, so the panel showed a wrong version and a garbled date.
+
+### Security
+
+- **A project file written by someone else can no longer run code inside Aetheria.** The content
+  of the scenes, of the entries of the universe and of the lore is HTML that the author writes,
+  and it is stored in the project database. Until now that HTML was put into the page exactly as
+  it was, so a project file could carry a script that ran as soon as the project was opened, with
+  the same powers as the application itself. That content is now cleaned with a list of allowed
+  tags and attributes before it is shown, the application runs under a content security policy
+  that forbids any script that does not come with it, and the global object that handed out the
+  bridge to the backend is no longer published to the page. Opening a project that somebody else
+  wrote is now as harmless as reading it.
+
+- **The export can no longer be pointed at any file of the disk.** The save dialog is now opened
+  by the backend, in the native dialog of the operating system, and the path is the one you choose
+  there. Before, the page could ask for any path and the application wrote the manuscript on it,
+  including in the Startup folder of Windows.
+
+- **The settings can no longer read or write files outside the settings folder.** Only the two
+  settings files the application uses are accepted by name now. A key that carries a relative
+  path is refused before any path is built.
+
+- **The window no longer has permission to read your user folders.** The permission that let the
+  application read `%APPDATA%` and `%LOCALAPPDATA%` recursively is gone. The images that you add
+  to the universe are read by the backend now, which only accepts image files and refuses
+  anything over 32 MB.
+
+- **The page can no longer ask whether a file exists.** The button that opens the data folder or
+  the folder of the backups in the file explorer now goes through the backend, which opens only
+  those two folders. Before, the permission that reveals a file in the explorer could be used to
+  ask about any path of the system, and the plugin does not check any scope for that operation.
+
+- **The exported HTML no longer carries executable markup.** The exported file kept the markup
+  of the scenes as it was. The tags that can run code, and the ones that load files from the
+  Internet, are removed before the file is written.
+
+- **Splitting a scene with an accented letter no longer closes the application.** The position of
+  the cut was counted in bytes on one side and in characters on the other, so the first accented
+  letter of the text was enough to bring the application down. Both sides count in characters
+  now, and the two halves of the scene keep their tags balanced.
+
+- **A reversed selection no longer duplicates the manuscript.** The length of the selection was
+  subtracted without checking its order, and in a release build the result wrapped around and
+  copied the whole manuscript into the new scene.
+
+- **The search no longer treats `%` and `_` as wildcards.** Writing a `%` in the search box
+  matched everything; now it looks for the character `%`.
+
+### Internal
+
+- **The database of a novel is now version 9.** The appearances of the universe and the events of the
+  timeline used to point with a foreign key to the entities and to the scenes. Now that the universe
+  of a saga lives in the file of the saga and the scenes live in the file of the novel, that key
+  would have to cross two databases, which SQLite cannot do, so the two keys are dropped and the
+  links are checked by the code instead: a mention that points to an entity that no longer exists is
+  discarded when it is read, and the events of a scene that is deleted stay in the timeline without
+  a scene. The blocks of an entry also get a column of their own for the title, which is added when
+  the novel is opened. The data of the novels is not touched by the change.
+
+- **The saga has its own file for the shared world.** The universe, the timeline, the calendars and
+  the images of a saga live in `saga.aer`, inside the folder of the saga, with its own backup folder
+  like every other project. The novels keep their own file for everything that is only theirs.
+
+- **The blocks of an entry keep their identifier when they are saved.** A saved block used to be
+  given a new identifier every time, and the copies of the universe between a novel and its saga
+  compare by identifier: every trip left an old row behind and the blocks of the entry ended up
+  duplicated. The blocks are also written in a single transaction now, so a save that fails leaves
+  the entry with the blocks it had instead of without any.
+
+- **The migration of the old columns only runs when there is something to migrate.** It used to run
+  every time a project was opened, which meant it also ran on the projects that had been migrated
+  long ago and rewrote the width and the order of their blocks. It now only touches the projects
+  that still have the old columns.
+
+- **Six commands that nobody used are gone.** They stayed registered in the bridge to the backend,
+  reachable from the page, without giving anything back: the greeting left over from the template
+  of Tauri, a second search that the global one already covered, the listing of every attachment
+  of the project with its bytes, the deletion of an attachment, the lore of a scene and the export
+  that returned the manuscript as bytes.
+
+- **The release workflow checks the dependencies before it publishes.** The frontend is installed
+  from the lockfile (`npm ci`) and without the scripts of the packages, the token of GitHub is no
+  longer left written on the runner, and the workflow fails if `cargo audit` or `npm audit` find
+  a vulnerability.
+
+- The version is now **0.2.3** in `package.json`, `package-lock.json`, `Cargo.toml`,
+  `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
+
+---
+
 ## [0.2.2] — December 13, 2026
 
 ### Added

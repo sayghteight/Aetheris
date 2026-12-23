@@ -15,16 +15,17 @@ pub fn seed_entry_types(conn: &Connection) -> Result<()> {
 
     if type_count == 0 {
         conn.execute(
-            "INSERT INTO universe_entry_types (id, name_es, name_en, icon, color) VALUES
-            ('character', 'Personaje', 'Character', 'user', '#e879f9'),
-            ('location', 'Lugar', 'Location', 'map-pin', '#4ade80'),
-            ('faction', 'Faccion', 'Faction', 'users', '#f59e0b'),
-            ('kingdom', 'Reino', 'Kingdom', 'crown', '#a78bfa'),
-            ('creature', 'Criatura', 'Creature', 'paw-print', '#f87171'),
-            ('item', 'Objeto', 'Item', 'gem', '#38bdf8'),
-            ('event', 'Evento', 'Event', 'calendar', '#fbbf24'),
-            ('concept', 'Concepto', 'Concept', 'lightbulb', '#94a3b8'),
-            ('other', 'Otro', 'Other', 'file-text', '#6ee7b7');",
+            "INSERT INTO universe_entry_types (id, name_es, name_en, icon, color, detect_mentions) VALUES
+            ('character', 'Personaje', 'Character', 'user', '#e879f9', 1),
+            ('location', 'Lugar', 'Location', 'map-pin', '#4ade80', 1),
+            ('faction', 'Faccion', 'Faction', 'users', '#f59e0b', 1),
+            ('kingdom', 'Reino', 'Kingdom', 'crown', '#a78bfa', 1),
+            ('creature', 'Criatura', 'Creature', 'paw-print', '#f87171', 1),
+            ('item', 'Objeto', 'Item', 'gem', '#38bdf8', 1),
+            ('event', 'Evento', 'Event', 'calendar', '#fbbf24', 1),
+            ('concept', 'Concepto', 'Concept', 'lightbulb', '#94a3b8', 1),
+            ('plotline', 'Linea narrativa', 'Plotline', 'git-branch', '#22d3ee', 0),
+            ('other', 'Otro', 'Other', 'file-text', '#6ee7b7', 1);",
             [],
         )?;
     }
@@ -50,7 +51,8 @@ pub fn seed_categories(conn: &Connection) -> Result<()> {
             ('cat-kingdoms', 'Reinos', 'Reinos, imperios y entidades politicas', 'crown', '#a78bfa', 4, ?1, ?2),
             ('cat-creatures', 'Criaturas', 'Bestias, monstruos y seres fantasticos', 'paw-print', '#f87171', 5, ?1, ?2),
             ('cat-events', 'Eventos', 'Sucesos historicos y momentos clave', 'calendar', '#fbbf24', 6, ?1, ?2),
-            ('cat-concepts', 'Conceptos', 'Ideas, temas y elementos abstractos', 'lightbulb', '#94a3b8', 7, ?1, ?2);",
+            ('cat-concepts', 'Conceptos', 'Ideas, temas y elementos abstractos', 'lightbulb', '#94a3b8', 7, ?1, ?2),
+            ('cat-plotlines', 'Lineas narrativas', 'Tramas que atraviesan la historia', 'git-branch', '#22d3ee', 8, ?1, ?2);",
             [&now, &now],
         )?;
     }

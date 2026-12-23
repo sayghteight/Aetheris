@@ -25,11 +25,6 @@ export interface ChapterImport {
   scenes: SceneImport[];
 }
 
-export interface PartImport {
-  title: string;
-  chapters: ChapterImport[];
-}
-
 /**
  * Validates that a file is a valid DOCX by checking its magic bytes.
  * DOCX files are ZIP archives starting with PK\x03\x04.
@@ -58,7 +53,7 @@ function validateDocxFile(file: File): void {
   }
 }
 
-export async function parseDocx(file: File): Promise<PartImport[]> {
+export async function parseDocx(file: File): Promise<ChapterImport[]> {
   // Step 1: Validate the file before attempting to parse
   validateDocxFile(file);
 
@@ -144,6 +139,11 @@ export async function parseDocx(file: File): Promise<PartImport[]> {
   }
 
   // Step 6: Parse HTML into structured data
+  //
+  // El manuscrito tiene dos niveles, asi que el documento tambien: el titulo
+  // de nivel 1 (H1) es un capitulo y el de nivel 2 (H2) es una escena. Los
+  // titulos de nivel 3 en adelante son parte del texto de la escena en la que
+  // estan.
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');
 
@@ -156,8 +156,7 @@ export async function parseDocx(file: File): Promise<PartImport[]> {
     );
   }
 
-  const parts: PartImport[] = [];
-  let currentPart: PartImport | null = null;
+  const chapters: ChapterImport[] = [];
   let currentChapter: ChapterImport | null = null;
   let currentScene: SceneImport | null = null;
 
@@ -171,51 +170,47 @@ export async function parseDocx(file: File): Promise<PartImport[]> {
     const isText = node.nodeType === Node.TEXT_NODE;
     const text = node.textContent?.trim() ?? '';
 
-    // Saltar nodos vacíos o solo espacios
+    // Saltar nodos vacios o solo espacios
     if (!isHeading && isText && !text) continue;
 
     if (nodeName === 'H1') {
-      // Guardar escena, capítulo y parte anteriores
+      // Cerrar la escena y el capitulo anteriores.
       if (currentScene && currentChapter) {
         currentChapter.scenes.push(currentScene);
         currentScene = null;
       }
-      if (currentChapter && currentPart) {
-        currentPart.chapters.push(currentChapter);
+      if (currentChapter) {
+        chapters.push(currentChapter);
         currentChapter = null;
       }
-      if (currentPart) {
-        parts.push(currentPart);
-      }
-      // Nueva parte
-      currentPart = { title: text || 'Parte 1', chapters: [] };
-      currentChapter = null;
+      // Nuevo capitulo
+      currentChapter = { title: text || 'Capítulo 1', scenes: [] };
       currentScene = null;
     } else if (nodeName === 'H2') {
-      // Guardar escena y capítulo anterior
+      // Cerrar la escena anterior.
       if (currentScene && currentChapter) {
         currentChapter.scenes.push(currentScene);
         currentScene = null;
       }
-      if (currentChapter && currentPart) {
-        currentPart.chapters.push(currentChapter);
+      if (!currentChapter) {
+        currentChapter = { title: 'Capítulo 1', scenes: [] };
       }
-      // Nuevo capítulo
-      currentChapter = { title: text || 'Capítulo 1', scenes: [] };
-      currentScene = null;
+      // Nueva escena: el titulo del heading es el titulo de la escena.
+      currentScene = { title: text.slice(0, 50) || 'Escena sin título', content: '' };
     } else if (['H3', 'H4', 'H5', 'H6'].includes(nodeName)) {
-      // Guardar escena anterior si existe
-      if (currentScene && currentChapter) {
-        currentChapter.scenes.push(currentScene);
+      // Un subtitulo es parte del contenido de la escena en la que esta.
+      const heading = (node as Element).outerHTML ?? '';
+
+      if (currentScene) {
+        currentScene.content += heading;
+      } else if (currentChapter) {
+        currentScene = { title: text.slice(0, 50) || 'Escena sin título', content: heading };
+      } else {
+        currentChapter = { title: 'Capítulo 1', scenes: [] };
+        currentScene = { title: text.slice(0, 50) || 'Escena sin título', content: heading };
       }
-      // Nueva escena - el título del heading es el título de la escena
-      // El contenido inicial es el propio heading
-      currentScene = {
-        title: text.slice(0, 50) || 'Escena sin título',
-        content: (node as Element).outerHTML ?? '',
-      };
     } else if (isElement && (nodeName === 'P' || nodeName === 'DIV' || text)) {
-      // Párrafos y contenido de texto van al contenido de la escena actual
+      // Parrafos y contenido de texto van al contenido de la escena actual
       if (!text) continue;
 
       // Usar outerHTML si ya es bloque HTML (headings, etc), si no envolver en <p>
@@ -233,32 +228,25 @@ export async function parseDocx(file: File): Promise<PartImport[]> {
         currentScene.content += hasBlockStructure ? content : `<p>${content}</p>`;
       } else if (currentChapter) {
         currentScene = { title: text.slice(0, 50), content: hasBlockStructure ? content : `<p>${content}</p>` };
-      } else if (currentPart) {
-        currentChapter = { title: 'Capítulo 1', scenes: [] };
-        currentScene = { title: text.slice(0, 50), content: hasBlockStructure ? content : `<p>${content}</p>` };
       } else {
-        currentPart = { title: 'Parte 1', chapters: [] };
         currentChapter = { title: 'Capítulo 1', scenes: [] };
         currentScene = { title: text.slice(0, 50), content: hasBlockStructure ? content : `<p>${content}</p>` };
       }
     }
   }
 
-  // Cerrar última escena, capítulo y parte
+  // Cerrar la ultima escena y el ultimo capitulo.
   if (currentScene && currentChapter) {
     currentChapter.scenes.push(currentScene);
   }
-  if (currentChapter && currentPart) {
-    currentPart.chapters.push(currentChapter);
-  }
-  if (currentPart) {
-    parts.push(currentPart);
+  if (currentChapter) {
+    chapters.push(currentChapter);
   }
 
-  // Si no se creó nada, crear estructura mínima
-  if (parts.length === 0) {
-    parts.push({ title: 'Parte 1', chapters: [{ title: 'Capítulo 1', scenes: [] }] });
+  // Si no se creo nada, crear estructura minima
+  if (chapters.length === 0) {
+    chapters.push({ title: 'Capítulo 1', scenes: [] });
   }
 
-  return parts;
+  return chapters;
 }

@@ -1,6 +1,7 @@
 /**
  * Prepara los datos de la publicacion de una release: que version se va a
- * publicar, si es pre-release y que notas lleva.
+ * publicar, si es pre-release, que notas lleva y que instaladores se pueden
+ * empaquetar en Windows.
  *
  * El trabajo vive en Node y no en un script de shell por una razon practica:
  * el runner de Windows usa PowerShell por defecto, y un script de bash ahi se
@@ -8,9 +9,16 @@
  * los cuatro runners, y ademas se puede probar en local sin bash.
  *
  * Variables de entorno:
- *   ETIQUETA        etiqueta que disparo la publicacion (app-v0.2.2)
+ *   ETIQUETA        etiqueta que disparo la publicacion (app-v0.2.3-beta.1)
  *   VERSION_MANUAL  version escrita a mano en la publicacion manual
  *   GITHUB_OUTPUT   fichero donde se escriben las salidas del paso
+ *
+ * Salidas:
+ *   version      la version que se publica
+ *   prerelease   si la release va marcada como pre-release
+ *   bundles      instaladores extra para el comando de Tauri (vacio si no
+ *                hace falta: en Windows, una beta solo se empaqueta con NSIS)
+ *   notes        las notas de la release
  */
 
 import fs from 'node:fs';
@@ -75,6 +83,33 @@ function delimitador(notas) {
   return candidato;
 }
 
+/**
+ * Si el instalador MSI se puede construir con esta version.
+ *
+ * Windows Installer solo admite una version numerica (`major.minor.patch.build`)
+ * y el empaquetador de Tauri falla si el pre-release no lo es: el trabajo de
+ * Windows se cae despues de compilar el programa. Un sufijo numerico si vale
+ * (`0.2.3-1`); uno con letras (`0.2.3-beta.1`) no.
+ */
+function admiteMsi(version) {
+  const [sinBuild, build] = version.split('+');
+  if (build !== undefined && !numeroValido(build)) return false;
+
+  const guion = sinBuild.indexOf('-');
+  if (guion === -1) return true;
+
+  return numeroValido(sinBuild.slice(guion + 1));
+}
+
+/**
+ * Un numero entero dentro del limite que admite Windows Installer (65535).
+ */
+function numeroValido(texto) {
+  if (!/^\d+$/.test(texto)) return false;
+
+  return Number(texto) <= 65535;
+}
+
 function main() {
   const etiqueta = (process.env.ETIQUETA ?? '').trim();
   const manual = (process.env.VERSION_MANUAL ?? '').trim();
@@ -96,6 +131,14 @@ function main() {
   // Una version con sufijo (0.2.3-beta.1) se publica como pre-release, que es
   // lo que la convierte en version del canal beta de la aplicacion.
   const prerelease = version.includes('-') ? 'true' : 'false';
+
+  // El MSI de Windows necesita una version numerica, asi que una beta no se
+  // puede empaquetar como MSI: el trabajo de Windows se caeria entero. En ese
+  // caso la beta se publica solo con el instalador de NSIS, que si admite
+  // cualquier version. Las estables, sin sufijo, siguen llevando los dos.
+  const msi = admiteMsi(version);
+  const soloNsis = process.platform === 'win32' && !msi;
+  const bundles = soloNsis ? '--bundles nsis' : '';
 
   // La version que anuncia el manifiesto tiene que ser la que lleva la
   // aplicacion dentro: si no, se instalaria una version distinta de la que
@@ -124,13 +167,26 @@ function main() {
   if (!notas) notas = 'See the assets to download this version and install.';
 
   const fin = delimitador(notas);
-  const salidas = [`version=${version}`, `prerelease=${prerelease}`, `notes<<${fin}`, notas, fin];
+  const salidas = [
+    `version=${version}`,
+    `prerelease=${prerelease}`,
+    `bundles=${bundles}`,
+    `notes<<${fin}`,
+    notas,
+    fin,
+  ];
 
   const ficheroSalida = process.env.GITHUB_OUTPUT;
   if (ficheroSalida) fs.appendFileSync(ficheroSalida, `${salidas.join('\n')}\n`, 'utf8');
 
   console.log(`version=${version}`);
   console.log(`prerelease=${prerelease}`);
+  console.log(`bundles=${bundles || '(los de la configuracion)'}`);
+  console.log(
+    msi
+      ? 'El MSI se puede construir con esta version.'
+      : 'El MSI no se puede construir con esta version: en Windows se publica solo con NSIS.',
+  );
   console.log('notas:');
   console.log(notas);
 }
