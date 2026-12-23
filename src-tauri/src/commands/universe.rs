@@ -260,7 +260,12 @@ pub fn create_universe_entry(
 
     let mut created_blocks = Vec::new();
     for mut block in blocks {
-        block.id = Uuid::new_v4().to_string();
+        // El bloque conserva su identificador: es el que tiene el frontend y
+        // el que lo distingue de los demas cuando el universo viaja entre la
+        // novela y la saga. Si no llega ninguno, se inventa uno.
+        if block.id.is_empty() {
+            block.id = Uuid::new_v4().to_string();
+        }
         let content_json = serde_json::to_string(&block.content).unwrap_or_else(|_| "{}".to_string());
 
         conn.execute(
@@ -294,6 +299,66 @@ pub fn create_universe_entry(
         blocks: created_blocks,
         relations: vec![],
     })
+}
+
+/// Guarda los bloques de una entrada con el orden en que llegan.
+///
+/// Los bloques se borran y se vuelven a crear, pero dentro de una transaccion:
+/// si algo falla a mitad, la entrada se queda con los bloques que tenia en vez
+/// de quedarse sin ninguno.
+///
+/// Los identificadores se respetan: un bloque guardado sigue siendo el mismo
+/// bloque. Es lo que permite que el universo viaje entre la novela y la saga
+/// sin que se duplique nada por el camino, porque las copias comparan por
+/// identificador.
+pub(crate) fn guardar_bloques(
+    conn: &Connection,
+    entry_id: &str,
+    blocks: Vec<WikiBlock>,
+    now: &str,
+) -> Result<Vec<WikiBlock>, String> {
+    let tx = conn
+        .unchecked_transaction()
+        .map_err(|e| format!("Error guardando los bloques: {}", e))?;
+
+    tx.execute("DELETE FROM universe_blocks WHERE entry_id = ?1;", [entry_id])
+        .map_err(|e| format!("Error eliminando bloques: {}", e))?;
+
+    let mut created_blocks = Vec::new();
+    for mut block in blocks {
+        if block.id.is_empty() {
+            block.id = Uuid::new_v4().to_string();
+        }
+        if block.created_at.is_empty() {
+            block.created_at = now.to_string();
+        }
+        let content_json = serde_json::to_string(&block.content).unwrap_or_else(|_| "{}".to_string());
+
+        tx.execute(
+            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width, title, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9);",
+            (
+                &block.id,
+                entry_id,
+                block.block_order,
+                &block.block_type,
+                &content_json,
+                &block.width,
+                &block.title,
+                &block.created_at,
+                now,
+            ),
+        )
+        .map_err(|e| format!("Error creando bloque: {}", e))?;
+
+        block.updated_at = now.to_string();
+        created_blocks.push(block);
+    }
+
+    tx.commit()
+        .map_err(|e| format!("Error guardando los bloques: {}", e))?;
+
+    Ok(created_blocks)
 }
 
 #[tauri::command]
@@ -335,36 +400,9 @@ pub fn update_universe_entry(
     )
     .map_err(|e| format!("Error actualizando entrada: {}", e))?;
 
-    // Delete existing blocks and recreate
-    conn.execute("DELETE FROM universe_blocks WHERE entry_id = ?1;", [&entry.id])
-        .map_err(|e| format!("Error eliminando bloques: {}", e))?;
-
-    let mut created_blocks = Vec::new();
-    for mut block in blocks {
-        block.id = Uuid::new_v4().to_string();
-        let content_json = serde_json::to_string(&block.content).unwrap_or_else(|_| "{}".to_string());
-
-        conn.execute(
-            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width, title, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9);",
-            (
-                &block.id,
-                &entry.id,
-                block.block_order,
-                &block.block_type,
-                &content_json,
-                &block.width,
-                &block.title,
-                &now,
-                &now,
-            ),
-        )
-        .map_err(|e| format!("Error creando bloque: {}", e))?;
-
-        block.created_at = now.clone();
-        block.updated_at = now.clone();
-        created_blocks.push(block);
-    }
+    // Los bloques se guardan con el orden que llega: es lo que decide como se
+    // ven en la ficha.
+    let created_blocks = guardar_bloques(conn, &entry.id, blocks, &now)?;
 
     // Get relations for this entry
     let mut rel_stmt = conn
@@ -579,6 +617,130 @@ pub fn delete_universe_relation(state: State<'_, AppState>, id: String) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Un bloque de prueba.
+    fn bloque(id: &str, orden: i32, tipo: &str) -> WikiBlock {
+        WikiBlock {
+            id: id.into(),
+            entry_id: "e1".into(),
+            block_order: orden,
+            block_type: tipo.into(),
+            content: serde_json::json!({ "type": tipo }),
+            width: "full".into(),
+            title: None,
+            created_at: "2026-01-01".into(),
+            updated_at: "2026-01-01".into(),
+        }
+    }
+
+    /// Una base de datos con el esquema del universo y una entrada con tres
+    /// bloques: un texto, una tabla de datos y un separador.
+    fn universo_de_prueba() -> (Connection, Vec<WikiBlock>) {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::database::initialize_database_with_universe(&conn, &conn).unwrap();
+
+        conn.execute(
+            "INSERT INTO universe_categories (id, name, sort_order) VALUES ('cat-1', 'Lugares', 0);",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_entries (id, category_id, entry_type, name)
+             VALUES ('e1', 'cat-1', 'location', 'Oakhaven');",
+            [],
+        )
+        .unwrap();
+
+        let bloques = vec![
+            bloque("b0", 0, "rich-text"),
+            bloque("b1", 1, "key-info"),
+            bloque("b2", 2, "divider"),
+        ];
+        guardar_bloques(&conn, "e1", bloques.clone(), "2026-01-01").unwrap();
+
+        (conn, bloques)
+    }
+
+    /// Los ids de los bloques, en el orden en que los devuelve la base.
+    fn orden_en_la_base(conn: &Connection) -> Vec<String> {
+        let mut stmt = conn
+            .prepare(
+                "SELECT id FROM universe_blocks WHERE entry_id = 'e1' ORDER BY block_order ASC;",
+            )
+            .unwrap();
+        let ids = stmt
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect();
+        stmt.finalize().unwrap();
+        ids
+    }
+
+    /// El orden que el usuario da arrastrando los bloques es el que queda
+    /// guardado: es lo que se ve al reabrir la ficha.
+    #[test]
+    fn el_orden_de_los_bloques_se_guarda_al_actualizar_la_entrada() {
+        let (conn, _) = universo_de_prueba();
+        assert_eq!(orden_en_la_base(&conn), vec!["b0", "b1", "b2"]);
+
+        // El usuario arrastra el ultimo bloque al principio.
+        let reordenados = vec![
+            bloque("b2", 0, "divider"),
+            bloque("b0", 1, "rich-text"),
+            bloque("b1", 2, "key-info"),
+        ];
+        guardar_bloques(&conn, "e1", reordenados, "2026-01-02").unwrap();
+
+        assert_eq!(
+            orden_en_la_base(&conn),
+            vec!["b2", "b0", "b1"],
+            "el orden nuevo es el que queda"
+        );
+    }
+
+    /// Un bloque guardado sigue siendo el mismo bloque.
+    ///
+    /// Su identificador no cambia porque es lo que comparan las copias del
+    /// universo entre la novela y la saga: si cambiara, cada copia dejaria una
+    /// fila vieja por ahi y los bloques se duplicarian.
+    #[test]
+    fn los_bloques_conservan_su_identificador() {
+        let (conn, bloques) = universo_de_prueba();
+
+        guardar_bloques(&conn, "e1", bloques, "2026-01-02").unwrap();
+
+        let ids = orden_en_la_base(&conn);
+        assert_eq!(ids.len(), 3, "siguen siendo tres bloques");
+        for esperado in ["b0", "b1", "b2"] {
+            assert!(
+                ids.iter().any(|id| id == esperado),
+                "el bloque {} sigue siendo el mismo",
+                esperado
+            );
+        }
+    }
+
+    /// Si el guardado falla a mitad, la entrada se queda con los bloques que
+    /// tenia: nunca se queda sin ellos.
+    #[test]
+    fn un_guardado_que_falla_deja_los_bloques_como_estaban() {
+        let (conn, _) = universo_de_prueba();
+
+        // El segundo bloque repite el identificador del primero: al insertarlo
+        // choca con la clave primaria y el guardado falla.
+        let con_choque = vec![
+            bloque("b0", 0, "rich-text"),
+            bloque("b0", 1, "key-info"),
+        ];
+        assert!(guardar_bloques(&conn, "e1", con_choque, "2026-01-02").is_err());
+
+        assert_eq!(
+            orden_en_la_base(&conn),
+            vec!["b0", "b1", "b2"],
+            "la entrada se queda con los bloques que tenia"
+        );
+    }
 
     /// El patron de `LIKE` escapa los comodines del usuario.
     #[test]

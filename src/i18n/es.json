@@ -700,6 +700,9 @@
       "addReference": "Añadir referencia",
       "removeReference": "Quitar referencia",
       "referenceNote": "Nota (opcional)"
+    },
+    "error": {
+      "saveFailed": "No se ha podido guardar el cambio"
     }
   },
   "loreMaster": {

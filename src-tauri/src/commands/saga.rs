@@ -1704,9 +1704,118 @@ mod tests {
         let _ = fs::remove_dir_all(&raiz);
     }
 
+    /// Un bloque de prueba para la entrada de una novela.
+    fn bloque_de_prueba(id: &str, orden: i32) -> WikiBlock {
+        WikiBlock {
+            id: id.into(),
+            entry_id: "e-serena".into(),
+            block_order: orden,
+            block_type: "rich-text".into(),
+            content: serde_json::json!({ "type": "rich-text", "html": "" }),
+            width: "full".into(),
+            title: None,
+            created_at: "2026-01-01".into(),
+            updated_at: "2026-01-01".into(),
+        }
+    }
+
+    /// El universo puede ir y venir entre la novela y la saga sin duplicar sus
+    /// bloques.
+    ///
+    /// Las copias comparan por identificador, asi que un bloque guardado tiene
+    /// que conservar el suyo: si lo cambiara, cada viaje dejaria una fila vieja
+    /// por ahi y la ficha se veria con los bloques repetidos.
     #[test]
-    fn las_novelas_de_una_saga_ven_el_mismo_universo() {
-        let (raiz, saga) = saga_de_prueba("compartida");
+    fn el_universo_no_se_duplica_al_viajar_entre_la_novela_y_la_saga() {
+        let (raiz, saga) = saga_de_prueba("duplicar");
+
+        // Una novela con una entrada y sus tres bloques.
+        let novela = raiz.join("la-novela.aer");
+        {
+            let conn = Connection::open(&novela).unwrap();
+            inicializar_novela(&conn, "La novela", "Autora", None, None).unwrap();
+            conn.execute(
+                "INSERT INTO universe_entries (id, category_id, entry_type, name) VALUES
+                    ('e-serena', 'cat-characters', 'character', 'Serena');",
+                [],
+            )
+            .unwrap();
+            for (id, orden) in [("b0", 0), ("b1", 1), ("b2", 2)] {
+                conn.execute(
+                    "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content)
+                     VALUES (?1, 'e-serena', ?2, 'rich-text', '{}');",
+                    rusqlite::params![id, orden],
+                )
+                .unwrap();
+            }
+        }
+
+        // El universo pasa a la saga.
+        pasar_universo_a_la_saga(&novela, Path::new(&saga.path)).unwrap();
+
+        // Desde la saga se reordena la entrada: el bloque del final pasa al
+        // principio.
+        {
+            let saga_conn =
+                Connection::open(ruta_de_base_compartida(Path::new(&saga.path))).unwrap();
+            let bloques = vec![
+                bloque_de_prueba("b2", 0),
+                bloque_de_prueba("b0", 1),
+                bloque_de_prueba("b1", 2),
+            ];
+            crate::commands::universe::guardar_bloques(
+                &saga_conn,
+                "e-serena",
+                bloques,
+                "2026-01-02",
+            )
+            .unwrap();
+        }
+
+        // El universo vuelve a la novela y de la novela a la saga.
+        devolver_universo_a_la_novela(&novela, Path::new(&saga.path)).unwrap();
+        pasar_universo_a_la_saga(&novela, Path::new(&saga.path)).unwrap();
+
+        // Ni la saga ni la novela han acumulado bloques de mas.
+        let saga_conn = Connection::open(ruta_de_base_compartida(Path::new(&saga.path))).unwrap();
+        let en_la_saga: i32 = saga_conn
+            .query_row(
+                "SELECT COUNT(*) FROM universe_blocks WHERE entry_id = 'e-serena';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(en_la_saga, 3, "la saga no duplica los bloques");
+
+        let conn = Connection::open(&novela).unwrap();
+        let en_la_novela: i32 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM universe_blocks WHERE entry_id = 'e-serena';",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(en_la_novela, 0, "la novela se queda con su manuscrito");
+
+        // Y el orden es el que se puso en la saga.
+        let mut stmt = saga_conn
+            .prepare(
+                "SELECT id FROM universe_blocks WHERE entry_id = 'e-serena' ORDER BY block_order ASC;",
+            )
+            .unwrap();
+        let orden: Vec<String> = stmt
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect();
+        stmt.finalize().unwrap();
+        assert_eq!(orden, vec!["b2", "b0", "b1"], "el orden sigue siendo el que se puso");
+
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn las_novelas_de_una_saga_ven_el_mismo_universo() {        let (raiz, saga) = saga_de_prueba("compartida");
 
         let saga = create_saga_novel(saga.path.clone(), "Primera".to_string(), None, None, None)
             .unwrap();

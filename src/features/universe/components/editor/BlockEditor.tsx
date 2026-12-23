@@ -313,7 +313,7 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({ entryId, isEditing }) 
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
@@ -322,7 +322,33 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({ entryId, isEditing }) 
     const hasta = ids.indexOf(String(over.id));
     if (desde === -1 || hasta === -1) return;
 
-    void reorderBlocks(entryId, arrayMove(ids, desde, hasta));
+    await reorderBlocks(entryId, arrayMove(ids, desde, hasta));
+
+    // El orden se guarda al soltar el bloque. Antes esperaba al boton de
+    // guardar, y lo que se ordenaba se perdia al salir de la ficha sin
+    // acordarse de pulsarlo.
+    await guardarBloques();
+  };
+
+  /**
+   * Guarda los bloques de la entrada tal como están ahora.
+   *
+   * El estado se lee del store y no de aqui: el cambio acaba de tocarlo y el
+   * array que tiene este componente todavia es el anterior.
+   */
+  const guardarBloques = async () => {
+    const estado = useUniverseStore.getState();
+    const entrada = estado.entries.find((e) => e.id === entryId);
+    const bloques = estado.blocks.get(entryId) || [];
+    if (!entrada) return;
+
+    try {
+      await estado.updateEntry(entrada, bloques);
+    } catch (error) {
+      // El fallo queda en el store y el panel lo avisa: el cambio se ve en
+      // pantalla, pero no ha llegado a la base de datos.
+      console.error('No se pudieron guardar los bloques:', error);
+    }
   };
 
   const handleAddBlock = async (blockType: BlockType) => {
@@ -346,6 +372,9 @@ export const BlockEditor: React.FC<BlockEditorProps> = ({ entryId, isEditing }) 
 
   const handleWidth = async (blockId: string, width: BlockWidth) => {
     await updateBlock(blockId, { width });
+    // El ancho se guarda al momento, igual que el orden: si espera al boton
+    // de guardar, se pierde al salir de la ficha.
+    await guardarBloques();
   };
 
   const handleSave = async () => {

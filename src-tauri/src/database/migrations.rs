@@ -546,6 +546,17 @@ pub fn migrate_block_widths(conn: &Connection) -> Result<()> {
     let con_columnas = has_column(conn, "universe_blocks", "column_index");
     let con_diseno = has_column(conn, "universe_entries", "layout");
 
+    // La base ya esta al dia: no hay nada que convertir y los bloques se
+    // dejan como estan.
+    //
+    // Sin esta vuelta, cada vez que se abria la novela se volvia a imponer el
+    // ancho del diseno viejo a todos sus bloques y el que habia elegido el
+    // usuario se perdia. Y al reescribir tambien el orden, se perdia lo que
+    // se hubiera movido.
+    if !con_columnas && !con_diseno {
+        return Ok(());
+    }
+
     // El diseno de cada entrada: decide el ancho de sus bloques.
     let disenos: std::collections::HashMap<String, String> = if con_diseno {
         let mut stmt = conn
@@ -1169,6 +1180,97 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM universe_blocks;", [], |row| row.get(0))
             .unwrap();
         assert_eq!(total, 2);
+    }
+
+    /// La migracion no puede tocar una base que ya esta al dia.
+    ///
+    /// Se ejecutaba cada vez que se abria la novela y le imponia a todos sus
+    /// bloques el ancho del diseno viejo: el ancho que la autora habia
+    /// elegido se perdia al volver a abrir el proyecto.
+    #[test]
+    fn una_base_ya_migrada_no_toca_sus_anchos_ni_su_orden() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::database::initialize_database_with_universe(&conn, &conn).unwrap();
+
+        conn.execute(
+            "INSERT INTO universe_categories (id, name, sort_order) VALUES ('cat-1', 'Lugares', 0);",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_entries (id, category_id, entry_type, name)
+             VALUES ('e1', 'cat-1', 'location', 'Oakhaven');",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width) VALUES
+                ('b0', 'e1', 0, 'rich-text', '{}', 'half'),
+                ('b1', 'e1', 1, 'divider', '{}', 'third');",
+            [],
+        )
+        .unwrap();
+
+        migrate_block_widths(&conn).unwrap();
+
+        let mut stmt = conn
+            .prepare("SELECT id, width FROM universe_blocks WHERE entry_id = 'e1' ORDER BY block_order;")
+            .unwrap();
+        let bloques: Vec<(String, String)> = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect();
+        stmt.finalize().unwrap();
+
+        assert_eq!(
+            bloques,
+            vec![("b0".to_string(), "half".to_string()), ("b1".to_string(), "third".to_string())],
+            "los anchos que se eligieron se quedan"
+        );
+    }
+
+    /// Abrir el proyecto no puede cambiar el ancho de sus bloques.
+    ///
+    /// Esto es lo que pasaba: la migracion de anchos corria en cada apertura y
+    /// dejaba todos los bloques en ancho completo, asi que el ancho elegido se
+    /// perdia al salir y volver a entrar en la novela.
+    #[test]
+    fn abrir_el_proyecto_no_cambia_el_ancho_de_los_bloques() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::database::initialize_database_with_universe(&conn, &conn).unwrap();
+
+        conn.execute(
+            "INSERT INTO universe_categories (id, name, sort_order) VALUES ('cat-1', 'Lugares', 0);",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_entries (id, category_id, entry_type, name)
+             VALUES ('e1', 'cat-1', 'location', 'Oakhaven');",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO universe_blocks (id, entry_id, block_order, block_type, content, width) VALUES
+                ('b0', 'e1', 0, 'rich-text', '{}', 'half'),
+                ('b1', 'e1', 1, 'divider', '{}', 'third');",
+            [],
+        )
+        .unwrap();
+
+        // El proyecto se vuelve a abrir.
+        crate::database::initialize_database_with_universe(&conn, &conn).unwrap();
+
+        let anchos: Vec<String> = conn
+            .prepare("SELECT width FROM universe_blocks WHERE entry_id = 'e1' ORDER BY block_order;")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect();
+
+        assert_eq!(anchos, vec!["half".to_string(), "third".to_string()]);
     }
 
     // ─── El manuscrito en dos niveles ─────────────────────────────────────────

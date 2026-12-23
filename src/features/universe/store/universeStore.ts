@@ -82,6 +82,9 @@ interface UniverseState {
   setSearchQuery: (query: string) => void;
   setFilterType: (type: UniverseEntryType['id'] | 'all') => void;
 
+  /** Quita el aviso de error que se esta mostrando. */
+  clearError: () => void;
+
   // Actions - Helpers
   getEntryBlocks: (entryId: string) => UniverseBlock[];
   getEntryRelations: (entryId: string) => UniverseRelation[];
@@ -307,7 +310,9 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
   },
 
   updateEntry: async (entry: UniverseEntry, entryBlocks: UniverseBlock[]) => {
-    set({ isSaving: true });
+    // El error anterior se limpia: si este guardado funciona, ya no hay nada
+    // que avisar.
+    set({ isSaving: true, error: null });
     try {
       const now = new Date().toISOString();
       const entryCreatedAt = entry.createdAt ?? now;
@@ -616,6 +621,8 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
   setEditMode: (editMode) => set({ viewState: { ...get().viewState, editMode } }),
   setSearchQuery: (searchQuery) => set({ viewState: { ...get().viewState, searchQuery } }),
   setFilterType: (filterType) => set({ viewState: { ...get().viewState, filterType } }),
+
+  clearError: () => set({ error: null }),
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
 

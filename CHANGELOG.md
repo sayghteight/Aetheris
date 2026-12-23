@@ -44,6 +44,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of level 2 is a scene, and the titles of level 3 and beyond are part of the text of the scene they are
   in.
 
+### Fixed
+
+- **The width of a block is kept.** Giving a block "Half width" or "One third" was undone as soon as the novel was opened again: the migration that turns the old columns into a width ran every time a project was opened and put every block back to "Full width", so the choice only lasted until the novel was closed. The width is now written when it is chosen, and opening the novel no longer touches it.
+
+- **The order of the blocks of an entry is kept.** Moving a block to another position only changed it on screen: the new order was written when the entry was saved with the button, so leaving the entry without pressing it lost the change and the entry went back to the order it had before. The order is now written as soon as the block is dropped, and the entry looks the same when it is opened again.
+
+- **A save that fails is no longer silent.** When a change could not be written to the file, the universe said nothing: the screen went on showing the change as if it had been saved, and the loss was only noticed when the entry was opened again. The panel now says that the change could not be saved, so it can be tried again.
+
 ### Internal
 
 - **The database of a novel is now version 9.** The appearances of the universe and the events of the
@@ -58,6 +66,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The saga has its own file for the shared world.** The universe, the timeline, the calendars and
   the images of a saga live in `saga.aer`, inside the folder of the saga, with its own backup folder
   like every other project. The novels keep their own file for everything that is only theirs.
+
+- **The blocks of an entry keep their identifier when they are saved.** A saved block used to be
+  given a new identifier every time, and the copies of the universe between a novel and its saga
+  compare by identifier: every trip left an old row behind and the blocks of the entry ended up
+  duplicated. The blocks are also written in a single transaction now, so a save that fails leaves
+  the entry with the blocks it had instead of without any.
+
+- **The migration of the old columns only runs when there is something to migrate.** It used to run
+  every time a project was opened, which meant it also ran on the projects that had been migrated
+  long ago and rewrote the width and the order of their blocks. It now only touches the projects
+  that still have the old columns.
 
 ---
 
