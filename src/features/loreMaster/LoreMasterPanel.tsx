@@ -45,11 +45,11 @@ export const LoreMasterPanel: React.FC<LoreMasterPanelProps> = ({ onOpenInWorldb
     loadUniverse,
     isLoading: isUniverseLoading,
   } = useUniverseStore();
-  const { appearances, load: loadAppearances } = useLoreStore();
+  const { appearances, load: loadAppearances, selectedEntityId, openEntity, closeEntity } =
+    useLoreStore();
 
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sceneOnly, setSceneOnly] = useState(false);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
 
@@ -123,8 +123,8 @@ export const LoreMasterPanel: React.FC<LoreMasterPanelProps> = ({ onOpenInWorldb
   }, [entries, typeFilter, sceneOnly, sceneEntityIds, query]);
 
   const selectedEntry = useMemo(
-    () => entries.find((entry) => entry.id === selectedId) || null,
-    [entries, selectedId]
+    () => entries.find((entry) => entry.id === selectedEntityId) || null,
+    [entries, selectedEntityId]
   );
 
   const entityEvents = useMemo(() => {
@@ -274,7 +274,7 @@ export const LoreMasterPanel: React.FC<LoreMasterPanelProps> = ({ onOpenInWorldb
             relations={entityRelations}
             appearances={entityAppearances}
             events={entityEvents}
-            onBack={() => setSelectedId(null)}
+            onBack={closeEntity}
             onOpenInWorldbuilding={onOpenInWorldbuilding}
             onGoToScene={goToScene}
           />
@@ -300,7 +300,7 @@ export const LoreMasterPanel: React.FC<LoreMasterPanelProps> = ({ onOpenInWorldb
               return (
                 <button
                   key={entry.id}
-                  onClick={() => setSelectedId(entry.id)}
+                  onClick={() => openEntity(entry.id)}
                   className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[var(--color-bg-hover)] transition-colors"
                 >
                   <div

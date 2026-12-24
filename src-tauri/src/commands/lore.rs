@@ -1,65 +1,134 @@
 //! Menciones en el texto y el lore disponible para una escena.
 
 use super::*;
+use std::collections::HashMap;
 
-/// Convert plain text entity names in HTML content to mention nodes
-/// Only replaces text that is NOT inside existing HTML tags or attributes
-fn convert_text_to_mentions(html: &str, entities: &[(String, String, String, Option<String>)]) -> String {
-    // Sort entities by name length (longest first) to avoid partial replacements
-    let mut sorted_entities = entities.to_vec();
-    sorted_entities.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+/// Una entidad del universo, tal y como se busca en el texto.
+type EntidadMencion = (String, String, String, Vec<String>);
 
-    let mut result = html.to_string();
+/// Convierte los nombres de las entidades en enlaces a su ficha.
+///
+/// Solo se toca el texto que hay entre etiquetas, y el texto se conserva tal
+/// y como lo ha escrito la autora: el enlace no lo cambia. Los enlaces que ya
+/// existen se dejan como estan.
+///
+/// Los nombres van del mas largo al mas corto, asi que "Ciudad de Bronce" gana
+/// a "Bronce", y todos se buscan en una sola pasada, de modo que un enlace no
+/// puede quedar dentro de otro.
+fn convert_text_to_mentions(html: &str, entities: &[EntidadMencion]) -> String {
+    // Todas las formas de escribir el nombre de cada entidad.
+    let mut formas: Vec<(String, String, String, String)> = Vec::new();
 
-    for entity in &sorted_entities {
-        let (id, name, entry_type, _) = entity;
-        // Build the mention HTML span
-        let mention_html = format!(
-            r#"<span data-character-mention data-id="{}" data-name="{}" data-type="{}">@{}</span>"#,
-            id, name, entry_type, name
-        );
+    for (id, name, entry_type, aliases) in entities {
+        let mut propias = vec![name.clone()];
+        propias.extend(aliases.iter().cloned());
 
-        // Split HTML by tags to process only text nodes
-        let parts: Vec<&str> = result.split(|c| c == '<').collect();
-        let mut new_parts: Vec<String> = Vec::with_capacity(parts.len());
-
-        for (i, part) in parts.iter().enumerate() {
-            if i == 0 {
-                // First part is before any tag, process it
-                let processed = replace_text_with_mention(part, name, mention_html.as_str());
-                new_parts.push(processed);
-            } else if part.starts_with('/') || part.starts_with("span") || part.starts_with("data-character-mention") {
-                // This is a closing tag or our mention tag, keep as-is
-                new_parts.push(format!("<{}", part));
-            } else if part.find('>').is_some() {
-                // This is an opening tag, keep as-is
-                new_parts.push(format!("<{}", part));
-            } else {
-                // This might be a text node fragment
-                let processed = replace_text_with_mention(part, name, mention_html.as_str());
-                new_parts.push(processed);
+        for forma in propias {
+            let forma = forma.trim().to_string();
+            if forma.chars().count() < 3 {
+                continue;
             }
+            formas.push((forma, id.clone(), name.clone(), entry_type.clone()));
         }
-
-        result = new_parts.join("");
     }
 
-    result
-}
+    if formas.is_empty() {
+        return html.to_string();
+    }
 
-/// Replace plain text name with mention HTML, respecting word boundaries
-fn replace_text_with_mention(text: &str, name: &str, mention_html: &str) -> String {
-    let regex_pattern = format!(
-        r"(?i)(?<![\w@])({})(?![@>\w])",
-        regex::escape(name)
-    );
+    formas.sort_by(|a, b| b.0.chars().count().cmp(&a.0.chars().count()));
 
-    let re = match regex::Regex::new(&regex_pattern) {
+    // De cada forma normalizada sacamos la entidad a la que apunta: asi el
+    // mismo nombre escrito de otra manera ("Rurik" o "Rúrik") lleva al mismo
+    // sitio.
+    let mut destino: HashMap<String, (String, String, String)> = HashMap::new();
+    for (forma, id, name, entry_type) in &formas {
+        let clave = crate::mentions::normalizar(forma);
+        destino
+            .entry(clave)
+            .or_insert_with(|| (id.clone(), name.clone(), entry_type.clone()));
+    }
+
+    let alternativas = formas
+        .iter()
+        .map(|(forma, _, _, _)| regex::escape(forma))
+        .collect::<Vec<_>>()
+        .join("|");
+    // El crate de regex de Rust no admite mirar hacia delante ni hacia atras,
+    // asi que los limites de palabra se comprueban despues, sobre el texto.
+    let patron = format!(r"(?i)({})", alternativas);
+    let re = match regex::Regex::new(&patron) {
         Ok(r) => r,
-        Err(_) => return text.to_string(),
+        Err(_) => return html.to_string(),
     };
 
-    re.replace_all(text, mention_html).to_string()
+    // Los enlaces que ya hay se dejan intactos: su contenido no se busca.
+    let re_enlace = regex::Regex::new(
+        r"(?s)<span[^>]*data-(?:entity-link|character-mention)[^>]*>.*?</span>",
+    )
+    .unwrap();
+    let enlaces: Vec<(usize, usize)> = re_enlace
+        .find_iter(html)
+        .map(|m| (m.start(), m.end()))
+        .collect();
+
+    // El texto es lo que hay entre etiquetas. Se envuelve el HTML entre dos
+    // signos para que tambien se busquen el texto del principio y el del
+    // final, que si no quedarian fuera.
+    let envuelto = format!(">{}<", html);
+    let re_texto = regex::Regex::new(r">([^<]+)<").unwrap();
+
+    let mut salida = String::with_capacity(html.len());
+    let mut ultima = 0usize;
+
+    for captura in re_texto.captures_iter(&envuelto) {
+        let texto = captura.get(1).unwrap();
+        // Las posiciones del texto envuelto se mueven una posicion.
+        let inicio = texto.start().saturating_sub(1);
+        let fin = texto.end().saturating_sub(1);
+
+        // ¿El texto esta dentro de un enlace que ya existe?
+        if enlaces.iter().any(|(a, b)| *a <= inicio && fin <= *b) {
+            continue;
+        }
+
+        let convertido = re.replace_all(texto.as_str(), |coincidencia: &regex::Captures| {
+            let encontrada = match coincidencia.get(1) {
+                Some(m) => m,
+                None => return String::new(),
+            };
+            let original = encontrada.as_str();
+
+            // El nombre tiene que ser una palabra suelta: si va pegado a otra
+            // ("Anastasio" no es "Ana") no se enlaza.
+            let antes = texto.as_str()[..encontrada.start()].chars().last();
+            let despues = texto.as_str()[encontrada.end()..].chars().next();
+            let pegado = antes.map(|c| c.is_alphanumeric() || c == '_').unwrap_or(false)
+                || despues.map(|c| c.is_alphanumeric() || c == '_').unwrap_or(false);
+            if pegado {
+                return original.to_string();
+            }
+
+            match destino.get(&crate::mentions::normalizar(original)) {
+                Some((id, name, entry_type)) => format!(
+                    r#"<span data-entity-link data-id="{}" data-name="{}" data-type="{}" data-source="name">{}</span>"#,
+                    id, name, entry_type, original
+                ),
+                None => original.to_string(),
+            }
+        });
+
+        if convertido == texto.as_str() {
+            continue;
+        }
+
+        salida.push_str(&html[ultima..inicio]);
+        salida.push_str(&convertido);
+        ultima = fin;
+    }
+
+    salida.push_str(&html[ultima..]);
+    salida
 }
 
 #[tauri::command]
@@ -76,16 +145,24 @@ pub fn auto_convert_mentions(state: State<'_, AppState>, content: String) -> Res
     // Get all universe entries
     let mut entry_stmt = conn
         .prepare(
-            "SELECT e.id, e.name, e.entry_type, e.brief_description, COALESCE(c.name, 'Other') as category_name
+            "SELECT e.id, e.name, e.entry_type, COALESCE(e.aliases, '[]')
              FROM universe_entries e
-             LEFT JOIN universe_categories c ON e.category_id = c.id
+             JOIN universe_entry_types t ON t.id = e.entry_type
+             WHERE t.detect_mentions = 1
              ORDER BY LENGTH(e.name) DESC;",
         )
         .map_err(|e| e.to_string())?;
 
-    let entries: Vec<(String, String, String, Option<String>)> = entry_stmt
+    let entries: Vec<EntidadMencion> = entry_stmt
         .query_map([], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            let aliases_json: String = row.get(3)?;
+            let aliases = serde_json::from_str::<Vec<String>>(&aliases_json).unwrap_or_default();
+            Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                aliases,
+            ))
         })
         .map_err(|e| e.to_string())?
         .filter_map(|r| r.ok())
@@ -219,6 +296,104 @@ pub fn lore_appearances_impl(conn: &Connection, universo: &Connection) -> Result
     }
 
     Ok(LoreAppearances { by_entity, by_scene })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entidades() -> Vec<EntidadMencion> {
+        vec![
+            (
+                "e-ana".to_string(),
+                "Ana".to_string(),
+                "character".to_string(),
+                vec!["la Nina".to_string()],
+            ),
+            (
+                "e-ciudad".to_string(),
+                "Ciudad de Bronce".to_string(),
+                "location".to_string(),
+                vec![],
+            ),
+        ]
+    }
+
+    #[test]
+    fn el_nombre_de_un_parrafo_se_convierte_en_enlace() {
+        let html = "<p>Ana entro en la ciudad.</p>";
+        let resultado = convert_text_to_mentions(html, &entidades());
+
+        assert!(
+            resultado.contains(
+                r#"<span data-entity-link data-id="e-ana" data-name="Ana" data-type="character""#
+            ),
+            "el nombre deberia quedar enlazado: {}",
+            resultado
+        );
+    }
+
+    #[test]
+    fn el_enlace_no_cambia_el_texto() {
+        let html = "<p>Ana entro en la ciudad.</p>";
+        let resultado = convert_text_to_mentions(html, &entidades());
+
+        assert!(
+            resultado.contains(">Ana</span>"),
+            "el texto deberia quedar tal cual: {}",
+            resultado
+        );
+        assert!(!resultado.contains("@Ana"), "no debe quedar la arroba");
+    }
+
+    #[test]
+    fn los_alias_tambien_se_convierten() {
+        let html = "<p>la Nina corrio.</p>";
+        let resultado = convert_text_to_mentions(html, &entidades());
+
+        assert!(
+            resultado.contains(r#"data-id="e-ana""#),
+            "el alias deberia quedar enlazado: {}",
+            resultado
+        );
+    }
+
+    #[test]
+    fn una_palabra_mas_larga_no_se_enlaza() {
+        let html = "<p>Anastasiollego.</p>";
+        let resultado = convert_text_to_mentions(html, &entidades());
+
+        assert!(
+            !resultado.contains("data-entity-link"),
+            "no debe enlazar: {}",
+            resultado
+        );
+    }
+
+    #[test]
+    fn los_enlaces_que_ya_existen_no_se_tocan() {
+        let html = r#"<p><span data-entity-link data-id="e-ana" data-name="Ana" data-type="character">Ana</span></p>"#;
+        let resultado = convert_text_to_mentions(html, &entidades());
+
+        assert_eq!(
+            resultado.matches("data-entity-link").count(),
+            1,
+            "no debe duplicar el enlace: {}",
+            resultado
+        );
+    }
+
+    #[test]
+    fn el_nombre_mas_largo_gana() {
+        let html = "<p>Ciudad de Bronce ardia.</p>";
+        let resultado = convert_text_to_mentions(html, &entidades());
+
+        assert!(
+            resultado.contains(">Ciudad de Bronce</span>"),
+            "{}",
+            resultado
+        );
+    }
 }
 
 // ─── App Settings (local, outside project file) ──────────────────────────────

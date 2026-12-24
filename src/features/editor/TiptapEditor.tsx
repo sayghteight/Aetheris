@@ -25,10 +25,18 @@ import {
   AlignRight,
   AlignJustify,
 } from 'lucide-react';
-import { invoke } from '@tauri-apps/api/core';
 import { useAppSettingsStore, type EditorTextAlign } from '../../store/appSettingsStore';
 import { useCenteredWriting } from '../../hooks/useCenteredWriting';
 import { CharacterMention } from './extensions/CharacterMention';
+import { EntityLink } from './extensions/EntityLink';
+import { AutoMention } from './mentions/AutoMentionExtension';
+import {
+  buildMentionIndex,
+  searchMentionGroups,
+  type MentionIndex,
+  type MentionTarget,
+} from './mentions/mentionIndex';
+import { useUniverseStore } from '../universe/store/universeStore';
 import { MentionTooltip } from './extensions/MentionTooltip';
 import {
   MentionSuggestionExtension,
@@ -37,6 +45,8 @@ import {
 import {
   MentionSuggestionList,
   type MentionSuggestionListRef,
+  type MentionSuggestionItem,
+  type MentionSuggestionGroup,
 } from './extensions/MentionSuggestion';
 import { SpellCheck } from './spell/SpellCheckExtension';
 import { useContextMenuScope } from '../../components/context-menu/ContextMenuProvider';
@@ -46,30 +56,8 @@ import {
   runEditorContextMenuAction,
 } from './editorContextMenu';
 
-interface UniverseCategory {
-  id: string;
-  name: string;
-  entries: UniverseEntry[];
-}
-
 /** Alineaciones que ofrece la barra de formato. */
 const TEXT_ALIGNMENTS: EditorTextAlign[] = ['left', 'center', 'right', 'justify'];
-
-interface UniverseEntry {
-  id: string;
-  name: string;
-  type: 'folder' | 'entry';
-  entryType?: string;
-  briefDescription?: string | null;
-}
-
-interface MentionEntity {
-  id: string;
-  name: string;
-  characterType: string;
-  briefDescription?: string | null;
-  categoryName?: string;
-}
 
 interface TiptapEditorProps {
   content: string;
@@ -78,6 +66,12 @@ interface TiptapEditorProps {
   onStatsUpdate?: (words: number, readTime: number) => void;
   onSelectionChange?: (selection: { from: number; to: number } | null) => void;
   onOpenInWorldbuilding?: (entityId: string) => void;
+  /**
+   * Se ha pulsado un enlace a una entidad del universo.
+   *
+   * El editor lo usa para abrir la ficha de esa entidad en el Lore Master.
+   */
+  onOpenLoreEntity?: (entityId: string) => void;
   /** Cuando es false el editor es de solo lectura y no muestra la barra de herramientas. */
   editable?: boolean;
   /**
@@ -132,6 +126,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   onStatsUpdate,
   onSelectionChange,
   onOpenInWorldbuilding,
+  onOpenLoreEntity,
   editable = true,
   variant = 'full',
 }) => {
@@ -144,16 +139,56 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inline = variant === 'inline';
 
-  // Tooltip state for character mentions
-  const [hoveredMention, setHoveredMention] = useState<MentionEntity | null>(null);
+  // ─── La ficha de la entidad enlazada ────────────────────────────────────
+  //
+  // Se mantiene abierta mientras el raton siga encima del texto enlazado o
+  // de la propia ficha. Si no, al ir del texto al boton se esconderia por el
+  // camino, que es justo cuando se quiere pulsar.
+  const [hoveredMention, setHoveredMention] = useState<MentionTarget | null>(null);
   const [mentionRect, setMentionRect] = useState<DOMRect | null>(null);
   const tooltipTimeoutRef = useRef<number | null>(null);
+  /** El raton esta encima del texto enlazado. */
+  const sobreEnlaceRef = useRef(false);
+  /** El raton esta encima de la ficha. */
+  const sobreFichaRef = useRef(false);
+
+  const mostrarFicha = useCallback((target: MentionTarget, rect: DOMRect) => {
+    if (tooltipTimeoutRef.current) {
+      clearTimeout(tooltipTimeoutRef.current);
+      tooltipTimeoutRef.current = null;
+    }
+    setHoveredMention(target);
+    setMentionRect(rect);
+  }, []);
+
+  const ocultarFicha = useCallback(() => {
+    if (tooltipTimeoutRef.current) clearTimeout(tooltipTimeoutRef.current);
+    tooltipTimeoutRef.current = window.setTimeout(() => {
+      tooltipTimeoutRef.current = null;
+      // Mientras el raton siga sobre el texto enlazado o sobre la ficha, esta
+      // se mantiene: el cierre solo cuenta si el raton se ha ido de verdad.
+      if (sobreEnlaceRef.current || sobreFichaRef.current) return;
+      setHoveredMention(null);
+      setMentionRect(null);
+    }, 300);
+  }, []);
+
+  const entrarEnFicha = useCallback(() => {
+    sobreFichaRef.current = true;
+    if (tooltipTimeoutRef.current) {
+      clearTimeout(tooltipTimeoutRef.current);
+      tooltipTimeoutRef.current = null;
+    }
+  }, []);
+
+  const salirDeFicha = useCallback(() => {
+    sobreFichaRef.current = false;
+    ocultarFicha();
+  }, []);
 
   // Mention insertion panel state
   const [showMentionPanel, setShowMentionPanel] = useState(false);
-  const [mentionEntities, setMentionEntities] = useState<MentionEntity[]>([]);
   const [mentionSearch, setMentionSearch] = useState('');
-  const [mentionLoading, setMentionLoading] = useState(false);
   const mentionPanelRef = useRef<HTMLDivElement>(null);
   const mentionInputRef = useRef<HTMLInputElement>(null);
 
@@ -162,68 +197,98 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   const mentionListRef = useRef<MentionSuggestionListRef>(null);
   const mentionSuggestionRef = useRef<MentionSuggestionState | null>(null);
 
-  // Load universe entities for mention panel
-  const loadMentionEntities = useCallback(async () => {
-    setMentionLoading(true);
-    try {
-      const data = await invoke<UniverseCategory[]>('get_universe_data');
-      const entities: MentionEntity[] = [];
-      data.forEach((cat: UniverseCategory) => {
-        cat.entries.forEach((entry: UniverseEntry) => {
-          if (entry.type === 'entry') {
-            entities.push({
-              id: entry.id,
-              name: entry.name,
-              characterType: entry.entryType || 'character',
-              briefDescription: entry.briefDescription,
-              categoryName: cat.name,
-            });
-          }
-        });
-      });
-      setMentionEntities(entities);
-    } catch (err) {
-      console.error('Error loading entities for mentions:', err);
-    } finally {
-      setMentionLoading(false);
+  // ─── El universo, fuente de las menciones ─────────────────────────────────
+  //
+  // De el salen los nombres de todas las entradas —no solo de los
+  // personajes—, sus alias y los textos concretos de sus bloques: los
+  // valores de los datos de informacion clave, los elementos de las listas y
+  // los titulos de los hitos de los arcos.
+  const {
+    entries: universeEntries,
+    blocks: universeBlocks,
+    categories: universeCategories,
+    entryTypes: universeEntryTypes,
+    loadUniverse,
+    isLoading: isUniverseLoading,
+  } = useUniverseStore();
+
+  const mentionIndex = useMemo<MentionIndex | null>(
+    () =>
+      universeEntries.length > 0
+        ? buildMentionIndex({
+            entries: universeEntries,
+            blocks: universeBlocks,
+            categories: universeCategories,
+            entryTypes: universeEntryTypes,
+          })
+        : null,
+    [universeEntries, universeBlocks, universeCategories, universeEntryTypes]
+  );
+
+  // La extension de deteccion lee el indice desde una ref: asi siempre tiene
+  // el ultimo, y no el que habia cuando se creo el editor.
+  const mentionIndexRef = useRef<MentionIndex | null>(null);
+  useEffect(() => {
+    mentionIndexRef.current = mentionIndex;
+  }, [mentionIndex]);
+
+  // El editor se crea una sola vez, asi que la accion de abrir el Lore
+  // Master se lee desde una ref para tener siempre la prop vigente.
+  const openLoreEntityRef = useRef(onOpenLoreEntity);
+  useEffect(() => {
+    openLoreEntityRef.current = onOpenLoreEntity;
+  }, [onOpenLoreEntity]);
+
+  // Sin universo no hay nombres que reconocer, asi que se carga si hace falta.
+  useEffect(() => {
+    if (universeEntries.length === 0 && !isUniverseLoading) {
+      void loadUniverse();
     }
-  }, []);
+  }, [universeEntries.length, isUniverseLoading, loadUniverse]);
 
   const handleShowMentionPanel = useCallback(() => {
-    loadMentionEntities();
     setShowMentionPanel(true);
     setMentionSearch('');
     setTimeout(() => mentionInputRef.current?.focus(), 50);
-  }, [loadMentionEntities]);
+  }, []);
 
-  // Las entidades se cargan al montar para que el desplegable de "@" tenga
-  // datos sin necesidad de abrir antes el panel de insercion.
-  useEffect(() => {
-    if (!inline) {
-      loadMentionEntities();
-    }
-  }, [inline, loadMentionEntities]);
-
-  const handleInsertMention = useCallback((entity: MentionEntity) => {
-    editor?.chain().focus().insertContent([
-      {
-        type: 'characterMention',
-        attrs: {
-          id: entity.id,
-          name: entity.name,
-          characterType: entity.characterType,
-          briefDescription: entity.briefDescription,
-          categoryName: entity.categoryName,
+  /**
+   * Inserta un enlace a una entidad del universo.
+   *
+   * El texto es el que el autor ha elegido —el nombre, el alias o el valor
+   * del dato— y queda enlazado, sin cambiar: el enlace se puede quitar
+   * seleccionando las palabras.
+   */
+  const insertMentionLink = useCallback((target: MentionTarget) => {
+    editor
+      ?.chain()
+      .focus()
+      .insertContent([
+        {
+          type: 'text',
+          text: target.text,
+          marks: [
+            {
+              type: 'entityLink',
+              attrs: {
+                id: target.entryId,
+                name: target.entryName,
+                type: target.entryType,
+                label: target.label ?? null,
+                source: target.source,
+              },
+            },
+          ],
         },
-      },
-      { type: 'text', text: ' ' },
-    ]).run();
-    setShowMentionPanel(false);
+        { type: 'text', text: ' ' },
+      ])
+      .run();
   }, []);
 
   // Filter entities based on search
-  const filteredEntities = mentionEntities.filter(e =>
-    e.name.toLowerCase().includes(mentionSearch.toLowerCase())
+  const filteredGroups = useMemo(
+    () => (mentionIndex ? searchMentionGroups(mentionIndex, mentionSearch, 30) : []),
+    [mentionIndex, mentionSearch]
   );
 
   // ─── Desplegable de menciones con "@" ───────────────────────────────────────
@@ -241,20 +306,72 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
     return list.onKeyDown({ event });
   }, []);
 
-  const suggestionItems = useMemo(() => {
-    if (!mentionSuggestion) return [];
-    const needle = mentionSuggestion.query.trim().toLowerCase();
+  /**
+   * Lo que se ofrece en el desplegable de "@".
+   *
+   * Cada entidad viene con todo lo que el proyecto sabe de ella: su
+   * descripcion, sus alias y sus datos —los valores de sus bloques de
+   * informacion clave, los elementos de sus listas y los hitos de sus
+   * arcos—. Al elegir uno de ellos se inserta su valor, enlazado a la
+   * entidad.
+   */
+  const suggestionGroups = useMemo<MentionSuggestionGroup[]>(() => {
+    if (!mentionSuggestion || !mentionIndex) return [];
 
-    return mentionEntities
-      .filter((entity) => {
-        if (!needle) return true;
-        return (
-          entity.name.toLowerCase().includes(needle) ||
-          (entity.categoryName || '').toLowerCase().includes(needle)
-        );
-      })
-      .slice(0, 12);
-  }, [mentionEntities, mentionSuggestion]);
+    return searchMentionGroups(mentionIndex, mentionSuggestion.query, 10).map((grupo) => {
+      const items: MentionSuggestionItem[] = [
+        {
+          id: `${grupo.entryId}|name`,
+          name: grupo.entryName,
+          characterType: grupo.entryType,
+          briefDescription: grupo.briefDescription,
+          categoryName: grupo.categoryName,
+          entryId: grupo.entryId,
+          entryName: grupo.entryName,
+          source: 'name',
+          kind: 'name',
+        },
+      ];
+
+      for (const alias of grupo.aliases) {
+        items.push({
+          id: `${grupo.entryId}|alias|${alias.text}`,
+          name: alias.text,
+          characterType: grupo.entryType,
+          briefDescription: grupo.briefDescription,
+          categoryName: grupo.categoryName,
+          entryId: grupo.entryId,
+          entryName: grupo.entryName,
+          source: 'alias',
+          kind: 'alias',
+        });
+      }
+
+      for (const dato of grupo.dataTargets) {
+        items.push({
+          id: `${grupo.entryId}|${dato.source}|${dato.text}`,
+          name: dato.text,
+          characterType: grupo.entryType,
+          briefDescription: grupo.briefDescription,
+          categoryName: grupo.categoryName,
+          label: dato.label,
+          entryId: grupo.entryId,
+          entryName: grupo.entryName,
+          source: dato.source,
+          kind: 'data',
+        });
+      }
+
+      return {
+        entryId: grupo.entryId,
+        entryName: grupo.entryName,
+        characterType: grupo.entryType,
+        categoryName: grupo.categoryName,
+        briefDescription: grupo.briefDescription,
+        items,
+      };
+    });
+  }, [mentionIndex, mentionSuggestion]);
 
   // Calculate stats
   const calculateStats = useCallback((text: string) => {
@@ -296,9 +413,29 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       }),
       CharacterCount,
       CharacterMention,
+      EntityLink,
+      AutoMention.configure({
+        getIndex: () => mentionIndexRef.current,
+        enabled: () => editable,
+        onOpenEntity: (entryId) => openLoreEntityRef.current?.(entryId),
+        onHoverEntity: (target, rect) => {
+          sobreEnlaceRef.current = target !== null;
+          if (target && rect) {
+            mostrarFicha(target, rect);
+            return;
+          }
+          ocultarFicha();
+        },
+      }),
       MentionSuggestionExtension.configure({
         onStateChange: handleMentionStateChange,
         onKeyDown: handleMentionKeyDown,
+        // La consulta puede llevar espacios ("La Sombra"): el desplegable se
+        // cierra cuando ya no encaja con nada, no por un espacio.
+        hasMatches: (query) => {
+          const index = mentionIndexRef.current;
+          return index ? searchMentionGroups(index, query, 1).length > 0 : false;
+        },
       }),
       SpellCheck,
     ],
@@ -363,9 +500,9 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   }, [content, editor]);
 
   // Inserta la entidad elegida en el desplegable de "@": sustituye lo escrito
-  // (la "@" y la consulta) por la mencion.
+  // (la "@" y la consulta) por el enlace.
   const insertSuggestedMention = useCallback(
-    (entity: MentionEntity) => {
+    (item: MentionSuggestionItem) => {
       const state = mentionSuggestionRef.current;
       if (!editor || !state) return;
 
@@ -375,14 +512,20 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
         .deleteRange({ from: state.from, to: state.to })
         .insertContent([
           {
-            type: 'characterMention',
-            attrs: {
-              id: entity.id,
-              name: entity.name,
-              characterType: entity.characterType,
-              briefDescription: entity.briefDescription,
-              categoryName: entity.categoryName,
-            },
+            type: 'text',
+            text: item.name,
+            marks: [
+              {
+                type: 'entityLink',
+                attrs: {
+                  id: item.entryId,
+                  name: item.entryName,
+                  type: item.characterType,
+                  label: item.label ?? null,
+                  source: item.source,
+                },
+              },
+            ],
           },
           { type: 'text', text: ' ' },
         ])
@@ -430,32 +573,44 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
 
   // Handle mention hover/leave events for tooltip
   useEffect(() => {
-    let isTooltipHovered = false;
-
     const handleMentionHover = (e: Event) => {
-      const customEvent = e as CustomEvent<{ entity: MentionEntity; rect: DOMRect }>;
-      if (tooltipTimeoutRef.current) {
-        clearTimeout(tooltipTimeoutRef.current);
-      }
-      isTooltipHovered = false;
-      setHoveredMention(customEvent.detail.entity);
-      setMentionRect(customEvent.detail.rect);
+      const customEvent = e as CustomEvent<{
+        entity: {
+          id: string;
+          name: string;
+          characterType?: string;
+          briefDescription?: string | null;
+          categoryName?: string;
+        };
+        rect: DOMRect;
+      }>;
+      const entidad = customEvent.detail.entity;
+      sobreEnlaceRef.current = true;
+      mostrarFicha(
+        {
+          entryId: entidad.id,
+          entryName: entidad.name,
+          entryType: entidad.characterType || 'character',
+          text: entidad.name,
+          source: 'name',
+          briefDescription: entidad.briefDescription,
+          categoryName: entidad.categoryName,
+        },
+        customEvent.detail.rect
+      );
     };
 
     const handleMentionLeave = () => {
-      // Delay to allow moving to tooltip
-      tooltipTimeoutRef.current = window.setTimeout(() => {
-        if (!isTooltipHovered) {
-          setHoveredMention(null);
-          setMentionRect(null);
-        }
-      }, 300);
+      sobreEnlaceRef.current = false;
+      ocultarFicha();
     };
 
+    // Las menciones antiguas (las que ya estaban en el texto) abren su ficha
+    // en el Lore Master, igual que los enlaces nuevos.
     const handleMentionClick = (e: Event) => {
-      const customEvent = e as CustomEvent<{ entity: MentionEntity }>;
-      console.log('[TiptapEditor] Mention clicked:', customEvent.detail.entity);
-      // Could trigger navigation or other actions here
+      const customEvent = e as CustomEvent<{ entity: { id?: string } }>;
+      const id = customEvent.detail?.entity?.id;
+      if (id) onOpenLoreEntity?.(id);
     };
 
     window.addEventListener('mention-hover', handleMentionHover);
@@ -585,7 +740,18 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
         </ToolbarButton>
 
         <ToolbarButton
-          onClick={() => editor.chain().focus().insertContent('\n\n⁂\n\n').run()}
+          onClick={() => {
+            // El corte de escena va en su propio parrafo. Insertar "\n" como
+            // texto no crea saltos de linea: en HTML un salto de linea es solo
+            // un espacio en blanco, asi que el separador se perdia.
+            editor
+              .chain()
+              .focus()
+              .splitBlock()
+              .insertContent('⁂')
+              .splitBlock()
+              .run();
+          }}
           title={t('ui.sceneBreak')}
         >
           <span className="text-sm font-semibold">⁂</span>
@@ -679,21 +845,25 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       )}
 
       {/* Mention Tooltip */}
-      {hoveredMention && mentionRect && (        <div
-          onMouseEnter={() => {
-            if (tooltipTimeoutRef.current) clearTimeout(tooltipTimeoutRef.current);
+      {hoveredMention && mentionRect && (
+        <MentionTooltip
+          entity={{
+            id: hoveredMention.entryId,
+            name: hoveredMention.entryName,
+            characterType: hoveredMention.entryType,
+            briefDescription: hoveredMention.briefDescription,
+            categoryName: hoveredMention.categoryName,
+            detail: hoveredMention.source === 'name' ? undefined : hoveredMention.text,
           }}
-          onMouseLeave={() => {
-            setHoveredMention(null);
-            setMentionRect(null);
-          }}
-        >
-          <MentionTooltip
-            entity={hoveredMention}
-            anchorRect={mentionRect}
-            onOpenInWorldbuilding={onOpenInWorldbuilding || (() => {})}
-          />
-        </div>
+          anchorRect={mentionRect}
+          onOpenInWorldbuilding={onOpenInWorldbuilding || (() => {})}
+          onOpenLoreMaster={
+            onOpenLoreEntity ? (entityId: string) => onOpenLoreEntity(entityId) : undefined
+          }
+          // El raton esta dentro de la ficha: no se cierra.
+          onHoverEnter={entrarEnFicha}
+          onHoverLeave={salirDeFicha}
+        />
       )}
 
       {/* Mention Insertion Panel */}
@@ -735,40 +905,93 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
 
             {/* Entity List */}
             <div className="flex-1 overflow-y-auto p-2">
-              {mentionLoading ? (
-                <div className="flex items-center justify-center py-8 text-[var(--color-text-muted)]">
-                  <div className="animate-spin w-5 h-5 border-2 border-violet-500 border-t-transparent rounded-full mr-2" />
-                  {t('common.loading')}
-                </div>
-              ) : filteredEntities.length === 0 ? (
+              {filteredGroups.length === 0 ? (
                 <div className="text-center py-8 text-[var(--color-text-muted)] text-sm">
                   {t('editor.noEntitiesFound')}
                 </div>
               ) : (
-                <div className="space-y-1">
-                  {filteredEntities.map(entity => (
-                    <button
-                      key={entity.id}
-                      onClick={() => handleInsertMention(entity)}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[var(--color-bg-hover)] text-left transition-colors"
+                <div className="space-y-2">
+                  {filteredGroups.map(grupo => (
+                    <div
+                      key={grupo.entryId}
+                      className="rounded-xl border border-[var(--color-border)] overflow-hidden"
                     >
-                      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm">
-                        {entity.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-[var(--color-text-primary)] truncate">{entity.name}</span>
-                          <span className="text-xs text-[var(--color-text-muted)] capitalize">
-                            {entity.categoryName || entity.characterType}
-                          </span>
+                      {/* La entidad: su nombre y su descripcion */}
+                      <button
+                        onClick={() => {
+                          insertMentionLink({
+                            entryId: grupo.entryId,
+                            entryName: grupo.entryName,
+                            entryType: grupo.entryType,
+                            categoryName: grupo.categoryName,
+                            briefDescription: grupo.briefDescription,
+                            text: grupo.entryName,
+                            source: 'name',
+                          });
+                          setShowMentionPanel(false);
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--color-bg-hover)] text-left transition-colors"
+                      >
+                        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm">
+                          {grupo.entryName.charAt(0).toUpperCase()}
                         </div>
-                        {entity.briefDescription && (
-                          <p className="text-xs text-[var(--color-text-muted)] truncate mt-0.5">
-                            {entity.briefDescription}
-                          </p>
-                        )}
-                      </div>
-                    </button>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-[var(--color-text-primary)] truncate">
+                              {grupo.entryName}
+                            </span>
+                            <span className="text-xs text-[var(--color-text-muted)] capitalize">
+                              {grupo.categoryName || grupo.entryType}
+                            </span>
+                          </div>
+                          {grupo.briefDescription && (
+                            <p className="text-xs text-[var(--color-text-secondary)] truncate mt-0.5">
+                              {grupo.briefDescription}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+
+                      {/* Sus datos: al elegir uno se inserta su valor */}
+                      {grupo.aliases.length > 0 || grupo.dataTargets.length > 0 ? (
+                        <div className="border-t border-[var(--color-border)] bg-[var(--color-bg-primary)]/40 py-1">
+                          {grupo.aliases.map(alias => (
+                            <button
+                              key={`alias|${alias.text}`}
+                              onClick={() => {
+                                insertMentionLink(alias);
+                                setShowMentionPanel(false);
+                              }}
+                              className="w-full flex items-center gap-2 px-3 py-1.5 pl-11 hover:bg-[var(--color-bg-hover)] text-left transition-colors"
+                            >
+                              <span className="text-xs text-[var(--color-text-secondary)] truncate">
+                                {alias.text}
+                              </span>
+                              <span className="text-[10px] text-[var(--color-text-muted)] shrink-0">
+                                {t('editor.mentionSourceAlias')}
+                              </span>
+                            </button>
+                          ))}
+                          {grupo.dataTargets.map(dato => (
+                            <button
+                              key={`${dato.source}|${dato.text}`}
+                              onClick={() => {
+                                insertMentionLink(dato);
+                                setShowMentionPanel(false);
+                              }}
+                              className="w-full flex items-center gap-2 px-3 py-1.5 pl-11 hover:bg-[var(--color-bg-hover)] text-left transition-colors"
+                            >
+                              <span className="text-xs text-[var(--color-text-secondary)] truncate">
+                                {dato.label ? `${dato.label}: ${dato.text}` : dato.text}
+                              </span>
+                              <span className="text-[10px] text-[var(--color-text-muted)] shrink-0">
+                                {t(`editor.mentionSource.${dato.source}`)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
                   ))}
                 </div>
               )}
@@ -785,21 +1008,21 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       {/* Desplegable de menciones con "@": va al body para que el editor no
           lo recorte con su propio overflow. */}
       {mentionSuggestion &&
-        suggestionItems.length > 0 &&
+        suggestionGroups.length > 0 &&
         createPortal(
           <div
-            className="fixed z-[1000] w-72"
+            className="fixed z-[1000] w-96"
             style={{
-              left: Math.max(8, Math.min(mentionSuggestion.coords.left, window.innerWidth - 296)),
+              left: Math.max(8, Math.min(mentionSuggestion.coords.left, window.innerWidth - 400)),
               top: Math.max(
                 8,
-                Math.min(mentionSuggestion.coords.bottom + 4, window.innerHeight - 320)
+                Math.min(mentionSuggestion.coords.bottom + 4, window.innerHeight - 380)
               ),
             }}
           >
             <MentionSuggestionList
               ref={mentionListRef}
-              items={suggestionItems}
+              groups={suggestionGroups}
               command={(entity) => insertSuggestedMention(entity)}
               onClose={() => {
                 mentionSuggestionRef.current = null;

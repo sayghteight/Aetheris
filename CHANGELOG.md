@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.4] — December 24, 2026
+
+### Added
+
+- **The names of the universe are linked while they are written.** Every name of the universe that
+  appears in the text —a character, a place, an object, a plotline— is now marked as it is typed,
+  the way a word processor marks a spelling mistake. The text is not changed: the name keeps the
+  letters it had and can still be edited, selected and deleted like any other word. Clicking a
+  linked name opens the card of that entity in the Lore Master, so the world of the novel is one
+  click away from the sentence that is being written.
+
+- **Any entry of the universe can be mentioned, not only the characters.** A location, an object,
+  a faction or a plotline is now looked up in the text the same way a character is, and the
+  decision of what counts as a mention is the same everywhere: the name and its aliases are
+  looked up without case and without accents, and only whole words count. Each entry can also say
+  whether it wants to be mentioned in the narrative lines, and the ones that turn it off are left
+  out of the text.
+
+- **The "@" menu tells everything that is known about an entity.** Writing "@" and the name of
+  something now opens a list with the entity and all its data under it: its description, the
+  aliases it answers to, the values of its key information blocks, the items of its lists and the
+  milestones of its arcs. Choosing one of them puts its value in the text, linked to the entity,
+  so "La Espada Rota" can be written without having to remember which entity it belongs to. The
+  menu also finds the entity when what is written is the value of one of its data and not only
+  when it is its name, and the name can have spaces in it: "@La Sombra" works.
+
+- **The scenes that were written before are linked too.** When a scene is saved, the names of the
+  universe that are written in plain text are turned into links, so the old text gets the same
+  treatment as the new one without having to be written again. Only the markup changes: the
+  words are exactly the ones that were there.
+
+### Fixed
+
+- **The editor keeps the line breaks between paragraphs.** The paragraphs of a scene used to be
+  drawn one after the other, without the space that separates them, and the text looked like one
+  long block. The spacing and the typography of the manuscript were missing, and with them the
+  blank lines, the lists and the quotes. They are back, in the four themes of the application.
+
+- **The scene break no longer runs the lines together.** The button that cuts a scene in two
+  wrote the divider with a line break that the editor hid, so the two halves of the scene ended
+  up glued to each other. The divider is now a block of its own.
+
+- **The card of a linked entity no longer hides when the mouse goes for the button.** The card
+  that appears when the mouse is over a linked name closed as soon as the mouse left the text, so
+  it was impossible to reach the buttons that open the entity in the Lore Master or in
+  Worldbuilding. The card now stays open while the mouse is on it, and the space between the
+  text and the card is part of it.
+
+### Internal
+
+- The version is now **0.2.4** in `package.json`, `package-lock.json`, `Cargo.toml`,
+  `Cargo.lock`, `tauri.conf.json` and `src/utils/version.ts`.
+
+---
+
 ## [0.2.3] — December 23, 2026
 
 ### Added

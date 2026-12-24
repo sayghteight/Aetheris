@@ -690,9 +690,11 @@ interface SceneEditorProps {
   onStatsUpdate: (words: number, readTime: number) => void;
   onSelectionChange?: (selection: { from: number; to: number } | null) => void;
   onOpenInWorldbuilding?: (entityId: string) => void;
+  /** Se ha pulsado un enlace a una entidad del universo. */
+  onOpenLoreEntity?: (entityId: string) => void;
 }
 
-export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId, onStatsUpdate, onSelectionChange, onOpenInWorldbuilding }) => {
+export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId, onStatsUpdate, onSelectionChange, onOpenInWorldbuilding, onOpenLoreEntity }) => {
   const { settings: appSettings } = useAppSettingsStore();
   const { t } = useI18n();
   const [content, setContent] = useState('');
@@ -793,6 +795,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId, onStatsUpdate
           onStatsUpdate={onStatsUpdate}
           onSelectionChange={onSelectionChange}
           onOpenInWorldbuilding={onOpenInWorldbuilding}
+          onOpenLoreEntity={onOpenLoreEntity}
         />
       </div>
     </>

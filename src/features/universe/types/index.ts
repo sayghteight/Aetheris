@@ -66,6 +66,13 @@ export interface UniverseEntryType {
   nameEn: string;
   icon: string;
   color: string;
+  /**
+   * Si este tipo de entidad se busca en el texto.
+   *
+   * Las lineas narrativas no: a que trama pertenece una escena lo decide la
+   * autora, no lo que se nombra en ella.
+   */
+  detectMentions?: boolean;
 }
 
 // ─── Entry ─────────────────────────────────────────────────────────────────────

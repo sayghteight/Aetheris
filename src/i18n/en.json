@@ -359,10 +359,16 @@
     "undo": "Undo",
     "redo": "Redo",
     "mention": "Insert character mention",
-    "insertMention": "Insert mention",
-    "searchCharacters": "Search characters...",
+    "insertMention": "Insert link",
+    "searchCharacters": "Search entities...",
     "noEntitiesFound": "No entities found",
-    "clickToInsertMention": "Click on a character to insert the mention",
+    "clickToInsertMention": "Click on an entity to link it in the text",
+    "mentionSourceAlias": "Alias",
+    "mentionSource": {
+      "key-info": "Profile fact",
+      "list": "List item",
+      "arc": "Arc beat"
+    },
     "mentionNavigate": "navigate",
     "mentionSelect": "insert",
     "mentionClose": "close",
@@ -723,7 +729,7 @@
     "details": "Details",
     "relationships": "Relationships",
     "appearances": "Appearances",
-    "footer": "Type @ and your characters are right there"
+    "footer": "The names of your universe link themselves"
   },
   "characterTracking": {
     "title": "Character Tracking",
