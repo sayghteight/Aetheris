@@ -24,7 +24,18 @@ interface LoreState {
   appearances: LoreAppearances | null;
   isLoading: boolean;
   error: string | null;
+  /**
+   * La entidad cuya ficha esta abierta en el Lore Master.
+   *
+   * Vive en el almacen y no en el panel para que se pueda abrir desde
+   * cualquier sitio: al pulsar un enlace del texto, por ejemplo.
+   */
+  selectedEntityId: string | null;
   load: () => Promise<void>;
+  /** Abre la ficha de una entidad en el Lore Master. */
+  openEntity: (entityId: string) => void;
+  /** Cierra la ficha y vuelve a la lista de entidades. */
+  closeEntity: () => void;
 }
 
 /**
@@ -37,6 +48,7 @@ export const useLoreStore = create<LoreState>((set) => ({
   appearances: null,
   isLoading: false,
   error: null,
+  selectedEntityId: null,
 
   load: async () => {
     set({ isLoading: true, error: null });
@@ -48,4 +60,8 @@ export const useLoreStore = create<LoreState>((set) => ({
       set({ isLoading: false, error: String(error) });
     }
   },
+
+  openEntity: (entityId) => set({ selectedEntityId: entityId }),
+
+  closeEntity: () => set({ selectedEntityId: null }),
 }));

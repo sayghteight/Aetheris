@@ -179,6 +179,8 @@ export const useUniverseStore = create<UniverseState>((set, get) => ({
         nameEn: t.nameEn,
         icon: t.icon,
         color: t.color,
+        // Si el backend no lo dice, se busca: es el comportamiento de siempre.
+        detectMentions: t.detectMentions ?? true,
       }));
 
       const entries: UniverseEntry[] = data.entries.map((e) => ({

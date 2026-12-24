@@ -359,10 +359,16 @@
     "undo": "Deshacer",
     "redo": "Rehacer",
     "mention": "Insertar mención",
-    "insertMention": "Insertar mención",
-    "searchCharacters": "Buscar personajes...",
+    "insertMention": "Insertar enlace",
+    "searchCharacters": "Buscar entidades...",
     "noEntitiesFound": "No se encontraron entidades",
-    "clickToInsertMention": "Haz clic en un personaje para insertar la mención",
+    "clickToInsertMention": "Haz clic en una entidad para enlazarla en el texto",
+    "mentionSourceAlias": "Alias",
+    "mentionSource": {
+      "key-info": "Dato de ficha",
+      "list": "Elemento de lista",
+      "arc": "Hito de arco"
+    },
     "mentionNavigate": "moverse",
     "mentionSelect": "insertar",
     "mentionClose": "cerrar",
@@ -723,7 +729,7 @@
     "details": "Detalles",
     "relationships": "Relaciones",
     "appearances": "Apariciones",
-    "footer": "Escribe @ y tus personajes están ahí"
+    "footer": "Los nombres del universo se enlazan solos"
   },
   "characterTracking": {
     "title": "Seguimiento de Personajes",

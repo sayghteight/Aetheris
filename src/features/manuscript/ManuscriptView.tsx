@@ -64,6 +64,17 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
     setRightPanelExpanded,
   } = useWorkspaceStore();
 
+  /**
+   * Abre la ficha de una entidad en el Lore Master.
+   *
+   * Es lo que pasa al pulsar un enlace del texto: el panel de la derecha se
+   * despliega y muestra la ficha de esa entidad.
+   */
+  const handleOpenLoreEntity = useCallback((entityId: string) => {
+    useLoreStore.getState().openEntity(entityId);
+    setRightPanelExpanded(true);
+  }, [setRightPanelExpanded]);
+
   const treeRef = useRef<HTMLDivElement>(null);
   const [isAddingRoot, setIsAddingRoot] = useState(false);
   const [newRootTitle, setNewRootTitle] = useState('');
@@ -538,6 +549,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
           sceneId={selectedNode.id}
           onStatsUpdate={onStatsUpdate || (() => {})}
           onOpenInWorldbuilding={handleOpenInWorldbuilding}
+          onOpenLoreEntity={handleOpenLoreEntity}
         />
       );
     }

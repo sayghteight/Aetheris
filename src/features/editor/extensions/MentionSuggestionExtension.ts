@@ -20,6 +20,13 @@ export interface MentionSuggestionOptions {
   onStateChange: (state: MentionSuggestionState) => void;
   /** Devuelve true si la tecla se ha consumido (flechas, Enter, Tab, Escape). */
   onKeyDown: (event: KeyboardEvent) => boolean;
+  /**
+   * Dice si lo escrito sigue encajando con alguna entidad.
+   *
+   * La consulta puede llevar espacios —"La Sombra"—, asi que el desplegable
+   * no se cierra por un espacio sino cuando ya no hay nada que ofrecer.
+   */
+  hasMatches: (query: string) => boolean;
 }
 
 interface MentionMeta {
@@ -52,6 +59,7 @@ export const MentionSuggestionExtension = Extension.create<MentionSuggestionOpti
     return {
       onStateChange: () => {},
       onKeyDown: () => false,
+      hasMatches: () => false,
     };
   },
 
@@ -91,12 +99,19 @@ export const MentionSuggestionExtension = Extension.create<MentionSuggestionOpti
 
             const text = newState.doc.textBetween(value.from, head, '\n', '\ufffc');
 
-            // La consulta no admite espacios: "@Rurik " cierra el desplegable.
-            if (!text.startsWith('@') || /\s/.test(text.slice(1))) {
+            if (!text.startsWith('@')) {
               return { ...EMPTY_STATE };
             }
 
-            return { ...value, to: head, query: text.slice(1) };
+            const consulta = text.slice(1);
+
+            // La consulta puede llevar espacios ("La Sombra"): el desplegable
+            // se cierra cuando ya no encaja con nada, no por un espacio.
+            if (/\s/.test(consulta) && !options.hasMatches(consulta)) {
+              return { ...EMPTY_STATE };
+            }
+
+            return { ...value, to: head, query: consulta };
           },
         },
 

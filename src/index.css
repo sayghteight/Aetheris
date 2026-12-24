@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Tipografia en linea (clases `prose`). Sin este plugin las clases no existen
+   y el reset de Tailwind deja los parrafos sin separacion. */
+@plugin "@tailwindcss/typography";
+
 /* ═══════════════════════════════════════════════════════════════════════════
    TEMA: MIDNIGHT (Azul-Violeta)
    Personalidad: Elegante, sereno, profesional
@@ -176,6 +180,38 @@
   --color-scrollbar-thumb-hover: rgba(120, 105, 80, 0.55);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   TIPOGRAFIA EN LINEA
+   El editor, las entradas del universo y las categorias usan las clases
+   `prose` del plugin de Tailwind. Ese plugin trae su propia paleta (gris
+   claro, o gris oscuro con `prose-invert`), que no encaja con los temas de
+   la aplicacion: aqui sus variables se sustituyen por las del tema activo,
+   de modo que el texto rico usa siempre los colores de la interfaz.
+
+   El selector lleva `[data-theme]` para ganar en especificidad a `.prose` y
+   `.prose-invert`, que definen las mismas variables.
+   ═══════════════════════════════════════════════════════════════════════════ */
+[data-theme] .prose {
+  --tw-prose-body: var(--color-text-primary);
+  --tw-prose-headings: var(--color-text-primary);
+  --tw-prose-lead: var(--color-text-secondary);
+  --tw-prose-links: var(--color-brand);
+  --tw-prose-bold: var(--color-text-primary);
+  --tw-prose-counters: var(--color-text-secondary);
+  --tw-prose-bullets: var(--color-text-muted);
+  --tw-prose-hr: var(--color-border);
+  --tw-prose-quotes: var(--color-text-secondary);
+  --tw-prose-quote-borders: var(--color-border-subtle);
+  --tw-prose-captions: var(--color-text-muted);
+  --tw-prose-code: var(--color-text-primary);
+  --tw-prose-kbd: var(--color-text-primary);
+  --tw-prose-kbd-shadows: var(--color-border);
+  --tw-prose-pre-code: var(--color-text-primary);
+  --tw-prose-pre-bg: var(--color-bg-tertiary);
+  --tw-prose-th-borders: var(--color-border);
+  --tw-prose-td-borders: var(--color-border);
+}
+
 body {
   margin: 0;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -210,6 +246,23 @@ body {
   height: 0;
   pointer-events: none;
   color: var(--color-text-muted);
+}
+
+/* Enlace a una entidad del universo.
+   El texto es el del autor —lo unico que cambia es que queda marcado—, asi
+   que el enlace se ve como un enlace y no como una etiqueta: pulsarlo abre
+   la ficha de esa entidad en el Lore Master. */
+.entity-link {
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.entity-link:hover {
+  color: var(--color-brand-hover);
 }
 
 /* Markdown renderizado: lo usan el registro de cambios y la licencia de uso. */
