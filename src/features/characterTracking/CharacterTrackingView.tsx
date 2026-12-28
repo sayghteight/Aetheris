@@ -66,17 +66,18 @@ const CharacterDetailView: React.FC<CharacterDetailViewProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden">
+    <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
-        <div className="flex items-center gap-4">
+      <div className="px-4 py-4 sm:px-6 border-b border-[var(--color-border)] bg-[var(--color-bg-secondary)]">
+        <div className="flex items-center gap-3 sm:gap-4">
           <button
             onClick={onBack}
-            className="p-2 rounded-lg hover:bg-[var(--color-bg-hover)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+            aria-label="Volver"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--color-bg-hover)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div className="relative">
+          <div className="relative shrink-0">
             <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 flex items-center justify-center">
               <User className="w-6 h-6 text-violet-400" />
             </div>
@@ -85,8 +86,8 @@ const CharacterDetailView: React.FC<CharacterDetailViewProps> = ({
               style={{ backgroundColor: status.color }}
             />
           </div>
-          <div>
-            <h2 className="text-xl font-bold text-[var(--color-text-primary)]">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-[var(--color-text-primary)] truncate sm:text-xl">
               {character.characterName}
             </h2>
             <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${status.bg} ${status.text}`}>
@@ -97,9 +98,9 @@ const CharacterDetailView: React.FC<CharacterDetailViewProps> = ({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         {/* Stats Row */}
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 mb-6 sm:mb-8">
           <div className="p-4 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] text-center">
             <p className="text-3xl font-bold text-violet-400">{character.totalAppearances}</p>
             <p className="text-xs text-[var(--color-text-muted)] mt-1">Total Appearances</p>
@@ -128,7 +129,7 @@ const CharacterDetailView: React.FC<CharacterDetailViewProps> = ({
               return (
                 <div
                   key={chapter.id}
-                  className={`flex items-center justify-center w-10 h-10 rounded-lg text-xs font-medium transition-all ${
+                  className={`flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-lg text-xs font-medium transition-all ${
                     hasAppearance
                       ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
                       : 'bg-[var(--color-bg-tertiary)] text-slate-600 border border-[var(--color-border)]'
@@ -172,12 +173,12 @@ const CharacterDetailView: React.FC<CharacterDetailViewProps> = ({
                         </p>
                       </div>
                     </div>
-                    <div className="ml-4 space-y-1.5 border-l-2 border-[var(--color-border)] pl-4">
+                    <div className="ml-2 sm:ml-4 space-y-1.5 border-l-2 border-[var(--color-border)] pl-3 sm:pl-4">
                       {chapterScenes.map((scene) => (
                         <button
                           key={scene.id}
                           onClick={() => onSceneClick(scene.id)}
-                          className="flex items-center gap-2 w-full text-left px-3 py-2.5 rounded-lg hover:bg-[var(--color-bg-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all group"
+                          className="flex min-h-[44px] items-center gap-2 w-full text-left px-3 py-2.5 rounded-lg hover:bg-[var(--color-bg-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all group"
                         >
                           <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-violet-400 transition-colors" />
                           <span className="text-sm truncate">{scene.title}</span>
@@ -299,15 +300,15 @@ export const CharacterTrackingView: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[var(--color-border)] bg-gradient-to-b from-[var(--color-bg-secondary)] to-[var(--color-bg-primary)]">
+        <div className="px-4 py-4 sm:px-6 border-b border-[var(--color-border)] bg-gradient-to-b from-[var(--color-bg-secondary)] to-[var(--color-bg-primary)]">
           {/* Title Row */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/20 flex items-center justify-center">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-violet-500/20 to-purple-500/20 border border-violet-500/20 flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-violet-400" />
               </div>
-              <div>
-                <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
+              <div className="min-w-0">
+                <h1 className="text-lg font-bold text-[var(--color-text-primary)] truncate sm:text-xl">
                   Character Tracking
                 </h1>
                 <p className="text-xs text-[var(--color-text-muted)]">
@@ -318,20 +319,22 @@ export const CharacterTrackingView: React.FC = () => {
             <button
               onClick={() => rebuildTracking()}
               disabled={isLoading}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-600 text-white hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-sm"
+              className="flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-lg bg-violet-600 text-white hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-sm"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
           </div>
 
-          {/* Tab Navigation */}
-          <div className="flex items-center gap-1 p-1 bg-[var(--color-bg-primary)] rounded-lg border border-[var(--color-border)] w-fit">
+          {/* Tab Navigation
+              En una pantalla estrecha las tres pestañas no caben en 360px:
+              se reparten en dos filas en vez de salirse de la pantalla. */}
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[var(--color-bg-primary)] rounded-lg border border-[var(--color-border)] w-fit max-w-full">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-md transition-all text-sm ${
+                className={`flex shrink-0 items-center gap-2 px-3 py-1.5 rounded-md transition-all text-sm whitespace-nowrap ${
                   activeTab === tab.id
                     ? 'bg-violet-600 text-white shadow-sm'
                     : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]'
@@ -348,9 +351,9 @@ export const CharacterTrackingView: React.FC = () => {
         <div className="flex-1 overflow-y-auto">
           {/* ===== DASHBOARD TAB ===== */}
           {activeTab === 'dashboard' && (
-            <div className="p-6 space-y-6">
+            <div className="p-4 sm:p-6 space-y-6">
               {/* Stats - Compact Row */}
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                 <div className="flex items-center gap-3 p-4 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)]">
                   <div className="w-10 h-10 rounded-lg bg-violet-500/10 flex items-center justify-center">
                     <User className="w-5 h-5 text-violet-400" />
@@ -420,7 +423,7 @@ export const CharacterTrackingView: React.FC = () => {
               {/* Status Overview - Inline Badges */}
               <div>
                 <h2 className="text-sm font-semibold text-[var(--color-text-muted)] mb-3">Character Status</h2>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                   {(['alive', 'dead', 'missing'] as const).map((status) => {
                     const config = STATUS_CONFIG[status];
                     const count = trackingData.filter((c) => c.characterStatus === status).length;
@@ -442,10 +445,10 @@ export const CharacterTrackingView: React.FC = () => {
 
           {/* ===== CHARACTERS TAB ===== */}
           {activeTab === 'characters' && (
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {/* Search - Inline */}
-              <div className="flex items-center gap-3 mb-4">
-                <div className="relative flex-1 max-w-sm">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4">
+                <div className="relative w-full sm:flex-1 sm:max-w-sm">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
                     type="text"
@@ -470,7 +473,7 @@ export const CharacterTrackingView: React.FC = () => {
                       <button
                         key={char.characterId}
                         onClick={() => handleCharacterClick(char.characterId)}
-                        className="w-full flex items-center gap-4 p-4 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] hover:border-violet-500/30 hover:bg-[var(--color-bg-secondary)]/80 transition-all text-left group"
+                        className="w-full flex flex-wrap items-center gap-3 p-4 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] hover:border-violet-500/30 hover:bg-[var(--color-bg-secondary)]/80 transition-all text-left group sm:flex-nowrap sm:gap-4"
                       >
                         {/* Avatar */}
                         <div className="relative shrink-0">
@@ -484,7 +487,7 @@ export const CharacterTrackingView: React.FC = () => {
                         </div>
 
                         {/* Info */}
-                        <div className="flex-1 min-w-0">
+                        <div className="order-1 flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <h3 className="text-sm font-semibold text-[var(--color-text-primary)] truncate">
                               {char.characterName}
@@ -496,7 +499,7 @@ export const CharacterTrackingView: React.FC = () => {
                         </div>
 
                         {/* Stats */}
-                        <div className="flex items-center gap-4 text-xs text-[var(--color-text-muted)]">
+                        <div className="order-3 flex w-full items-center justify-between gap-3 text-xs text-[var(--color-text-muted)] sm:order-none sm:w-auto sm:justify-end sm:gap-4">
                           <div className="text-right">
                             <span className="text-sm font-medium text-[var(--color-text-primary)]">{char.totalAppearances}</span>
                             <span className="ml-1">scenes</span>
@@ -512,7 +515,7 @@ export const CharacterTrackingView: React.FC = () => {
                           </span>
                         </div>
 
-                        <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-violet-400 transition-colors" />
+                        <ChevronRight className="order-2 shrink-0 w-4 h-4 text-slate-600 group-hover:text-violet-400 transition-colors sm:order-none" />
                       </button>
                     );
                   })}
@@ -535,7 +538,7 @@ export const CharacterTrackingView: React.FC = () => {
 
           {/* ===== MATRIX TAB ===== */}
           {activeTab === 'matrix' && (
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               <div className="mb-4">
                 <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
                   Chapter Distribution
@@ -546,7 +549,9 @@ export const CharacterTrackingView: React.FC = () => {
               </div>
 
               {chapters.length > 0 && filteredCharacters.length > 0 ? (
-                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)]/50 overflow-hidden">
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)]/50 overflow-hidden w-full min-w-0">
+                  {/* La tabla se desplaza sola: el ancho minimo va en la tabla,
+                      nunca en el contenedor. */}
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[500px]">
                       <thead>

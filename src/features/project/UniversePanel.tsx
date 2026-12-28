@@ -18,12 +18,14 @@ import {
   ArrowLeft,
   Trash2,
   AlertTriangle,
+  X,
 } from 'lucide-react';
 import { useProjectStore } from '../../store/projectStore';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useAppSettingsStore } from '../../store/appSettingsStore';
 import { registerSceneSaver } from '../../utils/sceneSaver';
 import { useNavigationStore } from '../../store/navigationStore';
+import { useEsPantallaEstrecha, clasesDePanelLateral } from '../../utils/useResponsive';
 import { TiptapEditor } from '../editor/TiptapEditor';
 import { RevisionsControl } from '../manuscript/revisions/RevisionsControl';
 import { EmptyState } from '../../components/EmptyState';
@@ -243,7 +245,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                   btn.action();
                 }}
                 title={btn.label}
-                className="flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-800/40 px-3 py-1.5 text-xs text-slate-300 hover:border-violet-500/60 hover:text-white hover:bg-slate-800 transition-colors"
+                className="flex min-h-[44px] sm:min-h-0 items-center gap-1.5 rounded-md border border-slate-800 bg-slate-800/40 px-3 py-1.5 text-xs text-slate-300 hover:border-violet-500/60 hover:text-white hover:bg-slate-800 transition-colors"
               >
                 {Icon && <Icon className="h-3.5 w-3.5" />}
               </button>
@@ -256,7 +258,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             type="button"
             onClick={() => setFocusMode(true)}
             title={t('ui.focusMode')}
-            className="ml-2 flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-800/40 px-3 py-1.5 text-xs text-slate-400 hover:border-violet-500/60 hover:text-white hover:bg-slate-800 transition-colors"
+            className="ml-2 flex min-h-[44px] sm:min-h-0 items-center gap-1.5 rounded-md border border-slate-800 bg-slate-800/40 px-3 py-1.5 text-xs text-slate-400 hover:border-violet-500/60 hover:text-white hover:bg-slate-800 transition-colors"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -274,14 +276,14 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       )}
 
       {/* Scrollable writing area — scroll vive SOLO aquí */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-8">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto" >
           <div
             ref={editorRef}
             contentEditable
             suppressContentEditableWarning
             onInput={handleInput}
-            className="rounded-2xl border border-slate-800/80 bg-slate-900/60 shadow-xl shadow-slate-950/40 px-12 py-10 text-[19px] leading-[1.85] tracking-[0.01em] text-slate-200 outline-none min-h-[70vh]"
+            className="rounded-2xl border border-slate-800/80 bg-slate-900/60 shadow-xl shadow-slate-950/40 px-4 py-6 text-[17px] leading-[1.85] tracking-[0.01em] text-slate-200 outline-none min-h-[70dvh] sm:px-12 sm:py-10 sm:text-[19px]"
             style={{
               whiteSpace: 'pre-wrap',
               fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif",
@@ -319,19 +321,19 @@ const CategoriesView: React.FC<{
   };
 
   return (
-    <div className="mx-auto flex h-full min-h-[calc(100vh-120px)] max-w-7xl flex-col gap-5 px-4 pb-6 pt-4">
+    <div className="mx-auto flex h-full min-h-[calc(100dvh-120px)] max-w-7xl flex-col gap-5 px-4 pb-6 pt-4">
       {/* Header */}
-      <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-violet-600/10 via-slate-900/70 to-slate-950/90 p-5 shadow-lg shadow-slate-950/10">
+      <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-violet-600/10 via-slate-900/70 to-slate-950/90 p-4 shadow-lg shadow-slate-950/10 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-2.5 text-violet-300">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="shrink-0 rounded-xl border border-violet-500/30 bg-violet-500/10 p-2.5 text-violet-300">
               <Compass className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs uppercase tracking-[0.3em] text-violet-400">
                 Universo
               </p>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
+              <h2 className="mt-1 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
                 Construye tu mundo
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-slate-400">
@@ -387,18 +389,18 @@ const CategoriesView: React.FC<{
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Name (e.g. Spells)"
-            className="flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
+            className="w-full sm:flex-1 min-h-[44px] sm:min-h-0 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
           />
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Brief description"
-            className="flex-[2] rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
+            className="w-full sm:flex-[2] min-h-[44px] sm:min-h-0 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
           />
           <button
             type="button"
             onClick={handleCreate}
-            className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-500"
+            className="inline-flex min-h-[44px] sm:min-h-0 items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-500"
           >
             <Plus className="h-4 w-4" />
             Create
@@ -434,6 +436,12 @@ const CategoryView: React.FC<{
   const [newEntryName, setNewEntryName] = useState('');
   const [folderError, setFolderError] = useState<string | null>(null);
   const [entryError, setEntryError] = useState<string | null>(null);
+
+  // En una pantalla estrecha la columna de estructura se abre como un cajon
+  // superpuesto: en dos columnas el editor se queda sin sitio.
+  const estrecha = useEsPantallaEstrecha();
+  const [cajonEstructuraAbierto, setCajonEstructuraAbierto] = useState(false);
+  const clasesColumnaEstructura = clasesDePanelLateral(estrecha, 'w-[280px]');
 
   const selectedEntry = useMemo(
     () => findEntry(category.entries, selectedEntryId),
@@ -491,7 +499,7 @@ const CategoryView: React.FC<{
               <button
                 type="button"
                 onClick={() => onSelectEntry(entry.id)}
-                className={`group flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${
+                className={`group flex min-h-[44px] sm:min-h-0 w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${
                   isActive
                     ? 'border-violet-500 bg-violet-600/10 text-violet-200'
                     : 'border-transparent bg-slate-900/40 text-slate-300 hover:border-slate-700 hover:bg-slate-900/70'
@@ -509,7 +517,8 @@ const CategoryView: React.FC<{
                     e.stopPropagation();
                     onDeleteEntry(entry.id);
                   }}
-                  className="ml-auto hidden rounded-md p-1 text-slate-500 hover:bg-red-500/20 hover:text-red-400 group-hover:flex"
+                  aria-label={`Borrar ${entry.name}`}
+                  className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-red-500/20 hover:text-red-400 sm:hidden sm:group-hover:flex sm:h-auto sm:w-auto sm:p-1"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -525,38 +534,72 @@ const CategoryView: React.FC<{
   return (
     <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-4 px-4 pb-6 pt-4">
       {/* Header con botón de vuelta */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-300 transition hover:border-slate-700 hover:text-white"
+            className="flex min-h-[44px] sm:min-h-0 items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-slate-300 transition hover:border-slate-700 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             Volver
           </button>
-          <div className="flex items-center gap-2">
-            <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-2 text-violet-300">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="shrink-0 rounded-xl border border-violet-500/30 bg-violet-500/10 p-2 text-violet-300">
               <Layers3 className="h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs uppercase tracking-[0.2em] text-violet-400">
                 Categoría
               </p>
-              <h2 className="font-bold text-white">{category.name}</h2>
+              <h2 className="font-bold text-white truncate">{category.name}</h2>
             </div>
           </div>
-          <p className="text-sm text-slate-400">{category.description}</p>
+          <p className="w-full text-sm text-slate-400 sm:w-auto">{category.description}</p>
         </div>
+
+        {/* En una pantalla estrecha la estructura se abre en un cajon. */}
+        {estrecha && (
+          <button
+            type="button"
+            onClick={() => setCajonEstructuraAbierto(true)}
+            className="flex min-h-[44px] items-center gap-2 rounded-lg border border-violet-500/40 bg-violet-500/10 px-3 py-2 text-sm font-medium text-violet-200 transition hover:bg-violet-500/20"
+          >
+            <Layers3 className="h-4 w-4" />
+            Estructura
+          </button>
+        )}
       </div>
 
-      {/* Dos columnas */}
-      <div className="grid flex-1 gap-4 min-h-0 overflow-hidden" style={{ gridTemplateColumns: '280px 1fr' }}>
+      {/* Dos columnas. En una pantalla estrecha la de la izquierda es un cajón
+          superpuesto, para que el editor se quede con todo el ancho. */}
+      <div
+        className={`relative grid flex-1 gap-4 min-h-0 overflow-hidden ${
+          estrecha ? 'grid-cols-1' : 'grid-cols-[280px_minmax(0,1fr)]'
+        }`}
+      >
         {/* Columna izquierda: sidebar con estructura */}
-        <div className="flex min-h-0 w-[280px] flex-col overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/50">
-          <div className="border-b border-slate-800/70 p-4">
-            <p className="text-sm font-semibold text-slate-200">Estructura</p>
-            <p className="text-xs text-slate-500">Carpetas y fichas</p>
+        {(!estrecha || cajonEstructuraAbierto) && (
+        <div
+          className={`${clasesColumnaEstructura} ${
+            estrecha ? 'bg-slate-900' : ''
+          } flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/50`}
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-slate-800/70 p-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-200">Estructura</p>
+              <p className="text-xs text-slate-500">Carpetas y fichas</p>
+            </div>
+            {estrecha && (
+              <button
+                type="button"
+                onClick={() => setCajonEstructuraAbierto(false)}
+                aria-label="Cerrar la estructura"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-800 text-slate-400 transition hover:border-slate-700 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto p-4">
@@ -577,7 +620,7 @@ const CategoryView: React.FC<{
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddFolder()}
                 placeholder="Nombre"
-                className={`flex-1 rounded-lg border bg-slate-950 px-2.5 py-1.5 text-sm text-slate-200 outline-none focus:border-violet-500 ${
+                className={`flex-1 min-w-0 min-h-[44px] sm:min-h-0 rounded-lg border bg-slate-950 px-2.5 py-1.5 text-sm text-slate-200 outline-none focus:border-violet-500 ${
                   folderError ? 'border-red-500' : 'border-slate-800'
                 }`}
               />
@@ -585,7 +628,7 @@ const CategoryView: React.FC<{
                 type="button"
                 onClick={handleAddFolder}
                 disabled={!newFolderName.trim() || !!folderError}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 py-1.5 text-sm text-slate-300 transition hover:border-violet-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 py-1.5 text-sm text-slate-300 transition hover:border-violet-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <FolderPlus className="h-3.5 w-3.5" />
                 <span className="sr-only sm:not-sr-only">Add</span>
@@ -605,7 +648,7 @@ const CategoryView: React.FC<{
               }}
               onKeyDown={(e) => e.key === 'Enter' && handleAddEntry()}
               placeholder="Entry name"
-              className={`w-full rounded-lg border bg-slate-950 px-2.5 py-1.5 text-sm text-slate-200 outline-none focus:border-violet-500 ${
+              className={`w-full min-h-[44px] sm:min-h-0 rounded-lg border bg-slate-950 px-2.5 py-1.5 text-sm text-slate-200 outline-none focus:border-violet-500 ${
                 entryError ? 'border-red-500' : 'border-slate-800'
               }`}
             />
@@ -614,16 +657,17 @@ const CategoryView: React.FC<{
               type="button"
               onClick={handleAddEntry}
               disabled={!newEntryName.trim() || !!entryError}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex min-h-[44px] sm:min-h-0 w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <StickyNote className="h-3.5 w-3.5" />
               Save entry
             </button>
           </div>
         </div>
+        )}
 
         {/* Columna derecha: editor del elemento seleccionado */}
-        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/50">
+        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/50">
           <div className="border-b border-slate-800/70 p-4">
             <p className="text-sm font-semibold text-slate-200">Editor</p>
             <p className="text-xs text-slate-500">
@@ -645,7 +689,7 @@ const CategoryView: React.FC<{
                     onChange={(e) =>
                       onUpdateEntry(selectedEntry.id, { name: e.target.value })
                     }
-                    className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
+                    className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
                   />
                 </div>
 
@@ -703,7 +747,7 @@ const ConfirmarBorradoDialog: React.FC<{
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="lib-ring flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-2xl">
         {/* Cabecera */}
-        <div className="flex items-start gap-3 border-b border-[var(--color-border)] px-6 py-5">
+        <div className="flex items-start gap-3 border-b border-[var(--color-border)] px-4 py-4 sm:px-6 sm:py-5">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-danger)]" />
           <div className="min-w-0">
             <h2 className="lib-serif text-lg font-semibold text-[var(--color-text-primary)]">
@@ -713,18 +757,18 @@ const ConfirmarBorradoDialog: React.FC<{
         </div>
 
         {/* Pie */}
-        <div className="flex items-center justify-end gap-3 border-t border-[var(--color-border)] px-6 py-4">
+        <div className="flex items-center justify-end gap-3 border-t border-[var(--color-border)] px-4 py-4 sm:px-6">
           <button
             type="button"
             onClick={onCancelar}
-            className="lib-ring rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
+            className="lib-ring min-h-[44px] rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
           >
             {t('common.cancel')}
           </button>
           <button
             type="button"
             onClick={onConfirmar}
-            className="lib-ring rounded-lg bg-[var(--color-danger)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="lib-ring min-h-[44px] rounded-lg bg-[var(--color-danger)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
             {t('common.delete')}
           </button>

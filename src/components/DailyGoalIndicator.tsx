@@ -40,14 +40,15 @@ export const DailyGoalIndicator: React.FC = () => {
   const porcentaje = Math.max(0, Math.min(100, dailyProgress.goalProgress * 100));
 
   return (
-    <div className="flex items-center gap-3">
-      <span>
+    <div className="flex shrink-0 items-center gap-3">
+      <span className="whitespace-nowrap">
         {t('common.dailyGoal')}:{' '}
         <strong className="text-[var(--color-accent)]">
           {Math.max(0, dailyProgress.wordsToday)} / {dailyProgress.dailyGoal}
         </strong>
       </span>
-      <div className="w-24 bg-[var(--color-bg-tertiary)] rounded-full h-1.5 overflow-hidden">
+      {/* En movil la barra no cabe: se queda solo con las cifras. */}
+      <div className="hidden w-24 bg-[var(--color-bg-tertiary)] rounded-full h-1.5 overflow-hidden sm:block">
         <div
           className="bg-gradient-to-r from-amber-600 to-orange-500 h-full"
           style={{ width: `${porcentaje}%` }}

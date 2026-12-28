@@ -189,12 +189,12 @@ export const TimelinePanel: React.FC = () => {
   const scenes = nodes.filter(n => n.type === 'scene');
 
   return (
-    <div className="h-full flex flex-col pl-6 pt-4 pr-6">
+    <div className="h-full flex flex-col px-4 pt-4 sm:pl-6 sm:pr-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Calendar className="w-6 h-6 text-violet-400" />
+      <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-white flex items-center gap-2 sm:gap-3 sm:text-2xl">
+            <Calendar className="w-6 h-6 shrink-0 text-violet-400" />
             {t('timeline.title')}
           </h2>
           <p className="text-sm text-slate-400 mt-1">
@@ -203,7 +203,7 @@ export const TimelinePanel: React.FC = () => {
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg font-medium transition-colors"
+          className="flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg font-medium transition-colors"
         >
           <Plus className="w-4 h-4" />
           {t('timeline.newEvent')}
@@ -213,7 +213,7 @@ export const TimelinePanel: React.FC = () => {
       {/* Form Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-4 sm:p-6 max-h-[90dvh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-white">
                 {editingEvent ? t('timeline.editEvent') : t('timeline.newEvent')}
@@ -234,11 +234,11 @@ export const TimelinePanel: React.FC = () => {
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder={t('timeline.eventTitlePlaceholder')}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white placeholder-slate-600 outline-none focus:border-violet-500"
+                  className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white placeholder-slate-600 outline-none focus:border-violet-500"
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
                     {t('timeline.year')}
@@ -248,7 +248,7 @@ export const TimelinePanel: React.FC = () => {
                     min="1"
                     value={formData.year}
                     onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) || 1 })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
+                    className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
                   />
                 </div>
                 <div>
@@ -261,7 +261,7 @@ export const TimelinePanel: React.FC = () => {
                     max="12"
                     value={formData.month}
                     onChange={(e) => setFormData({ ...formData, month: parseInt(e.target.value) || 1 })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
+                    className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
                   />
                 </div>
                 <div>
@@ -274,7 +274,7 @@ export const TimelinePanel: React.FC = () => {
                     max="31"
                     value={formData.day}
                     onChange={(e) => setFormData({ ...formData, day: parseInt(e.target.value) || 1 })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
+                    className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
                   />
                 </div>
               </div>
@@ -290,7 +290,7 @@ export const TimelinePanel: React.FC = () => {
                     max="23"
                     value={formData.hour}
                     onChange={(e) => setFormData({ ...formData, hour: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
+                    className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
                   />
                 </div>
                 <div>
@@ -303,7 +303,7 @@ export const TimelinePanel: React.FC = () => {
                     max="59"
                     value={formData.minute}
                     onChange={(e) => setFormData({ ...formData, minute: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
+                    className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-violet-500"
                   />
                 </div>
               </div>
@@ -341,13 +341,13 @@ export const TimelinePanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="flex-1 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium transition-colors"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg font-semibold transition-colors"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg font-semibold transition-colors"
                 >
                   {editingEvent ? t('common.save') : t('common.create')}
                 </button>
@@ -393,9 +393,9 @@ export const TimelinePanel: React.FC = () => {
                     {eventsByYear[year].map((event) => (
                       <div
                         key={event.id}
-                        className="px-4 py-3 flex items-start gap-3 hover:bg-slate-800/30 transition-colors group"
+                        className="px-4 py-3 flex flex-col gap-2 hover:bg-slate-800/30 transition-colors group sm:flex-row sm:items-start sm:gap-3"
                       >
-                        <div className="w-24 shrink-0">
+                        <div className="w-20 shrink-0 sm:w-24">
                           <div className="text-sm font-medium text-slate-300">
                             {formatDate(event)}
                           </div>
@@ -424,16 +424,20 @@ export const TimelinePanel: React.FC = () => {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {/* Sin raton no hay "group-hover": en un movil estos
+                            botones tienen que estar siempre a la vista. */}
+                        <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                           <button
                             onClick={() => handleEdit(event)}
-                            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded transition-colors"
+                            aria-label={t('timeline.editEvent')}
+                            className="flex h-11 w-11 items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 rounded transition-colors sm:h-auto sm:w-auto sm:p-1.5"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDelete(event.id)}
-                            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-950/30 rounded transition-colors"
+                            aria-label={t('common.delete')}
+                            className="flex h-11 w-11 items-center justify-center text-slate-400 hover:text-red-400 hover:bg-red-950/30 rounded transition-colors sm:h-auto sm:w-auto sm:p-1.5"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

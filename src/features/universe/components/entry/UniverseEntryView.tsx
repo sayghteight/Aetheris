@@ -531,7 +531,7 @@ const GalleryView: React.FC<{ assetIds: string[]; layout: 'grid' | 'masonry' | '
   }
 
   return (
-    <div className={`mb-4 grid gap-2 ${layout === 'masonry' ? 'columns-2' : 'grid-cols-3'}`}>
+    <div className={`mb-4 grid gap-2 ${layout === 'masonry' ? 'columns-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
       {assetIds.map((id, idx) => (
         imageUrls.has(id) && (
           <img

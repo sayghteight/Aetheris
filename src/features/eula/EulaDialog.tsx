@@ -77,14 +77,17 @@ export const EulaDialog: React.FC = () => {
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="lib-ring flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-2xl">
+    // En movil la licencia sale como una hoja desde abajo, a pantalla
+    // completa: si se deja flotando en el centro, el texto largo queda
+    // recortado y no se puede leer.
+    <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="lib-ring flex max-h-[92dvh] w-full min-w-0 max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-2xl sm:rounded-2xl">
         {/* Cabecera */}
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] px-6 py-5">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--color-border)] px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Scale className="h-5 w-5 shrink-0 text-[var(--color-accent)]" />
-              <h2 className="lib-serif text-2xl font-semibold text-[var(--color-text-primary)]">
+              <h2 className="lib-serif text-xl font-semibold text-[var(--color-text-primary)] sm:text-2xl">
                 {t('eula.title')}
               </h2>
             </div>
@@ -97,7 +100,7 @@ export const EulaDialog: React.FC = () => {
             <button
               type="button"
               onClick={closeEula}
-              className="lib-ring flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
+              className="lib-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
               aria-label={t('common.close')}
             >
               <X className="h-5 w-5" />
@@ -106,7 +109,7 @@ export const EulaDialog: React.FC = () => {
         </div>
 
         {/* Selector de idioma del documento */}
-        <div className="flex items-center gap-2 border-b border-[var(--color-border)] px-6 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] px-4 py-3 sm:px-6">
           <span className="mr-1 text-xs uppercase tracking-wider text-[var(--color-text-muted)]">
             {t('eula.language')}
           </span>
@@ -116,7 +119,7 @@ export const EulaDialog: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => setLanguage(item.id)}
-                className={`lib-ring rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`lib-ring rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   language === item.id
                     ? 'bg-[var(--color-brand)] text-white'
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
@@ -129,13 +132,13 @@ export const EulaDialog: React.FC = () => {
         </div>
 
         {/* Texto de la licencia */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           <div className="changelog-body" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
 
         {/* Pie: aceptar y rechazar */}
         {required ? (
-          <div className="border-t border-[var(--color-border)] px-6 py-4">
+          <div className="border-t border-[var(--color-border)] px-4 py-4 sm:px-6">
             <label className="flex cursor-pointer items-start gap-3 text-sm text-[var(--color-text-primary)]">
               <input
                 type="checkbox"
@@ -158,7 +161,7 @@ export const EulaDialog: React.FC = () => {
                 type="button"
                 disabled={!accepted}
                 onClick={() => void handleAccept()}
-                className={`lib-ring flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`lib-ring flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                   accepted
                     ? 'bg-[var(--color-accent)] text-white hover:opacity-90'
                     : 'cursor-not-allowed bg-[var(--color-border)] text-[var(--color-text-muted)]'
@@ -171,11 +174,11 @@ export const EulaDialog: React.FC = () => {
             <p className="mt-3 text-xs text-[var(--color-text-muted)]">{t('eula.declineHint')}</p>
           </div>
         ) : (
-          <div className="flex justify-end border-t border-[var(--color-border)] px-6 py-4">
+          <div className="flex justify-end border-t border-[var(--color-border)] px-4 py-4 sm:px-6">
             <button
               type="button"
               onClick={closeEula}
-              className="lib-ring rounded-lg bg-[var(--color-bg-primary)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg-hover)]"
+              className="lib-ring min-h-[44px] rounded-lg bg-[var(--color-bg-primary)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg-hover)]"
             >
               {t('common.close')}
             </button>

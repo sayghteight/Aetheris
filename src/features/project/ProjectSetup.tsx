@@ -279,18 +279,78 @@ export const ProjectSetup: React.FC = () => {
       : t('setup.worksCount', { count: filteredProjects.length });
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
+    <div className="min-h-[100dvh] bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
       {/* Cabecera: marca, busqueda y acciones */}
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 flex items-center justify-center">
-              <Feather className="w-4 h-4 text-white" />
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
+          {/* En movil los botones no caben en una linea: bajan a la siguiente
+              en vez de salirse de la pantalla. */}
+          <div className="flex flex-wrap items-center gap-2 py-3 sm:gap-4 sm:py-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-violet-600 to-fuchsia-600 flex items-center justify-center">
+                <Feather className="w-4 h-4 text-white" />
+              </div>
+              <span className="lib-serif text-lg font-semibold tracking-tight sm:text-xl">{t('app.name')}</span>
             </div>
-            <span className="lib-serif text-xl font-semibold tracking-tight">{t('app.name')}</span>
+
+            <label className="relative ml-auto hidden w-72 sm:block">
+              <span className="sr-only">{t('setup.searchPlaceholder')}</span>
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('setup.searchPlaceholder')}
+                className="w-full rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-2 pl-9 pr-4 text-sm placeholder:text-[var(--color-text-muted)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+              />
+            </label>
+
+            <button
+              onClick={() => setAppSettingsOpen(true)}
+              title={t('appSettings.title')}
+              aria-label={t('appSettings.title')}
+              className="lib-ring ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)] sm:ml-0"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+
+            {isOpen ? (
+              <button
+                onClick={() => useProjectStore.getState().closeProject()}
+                className="lib-ring min-h-[40px] rounded-full border border-[var(--color-border)] px-4 py-2 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]"
+              >
+                {t('setup.closeProject')}
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={handleOpenProject}
+                  className="lib-ring min-h-[40px] rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
+                >
+                  {t('setup.openProject')}
+                </button>
+
+                <button
+                  onClick={handleOpenSaga}
+                  className="lib-ring flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  {t('saga.openSaga')}
+                </button>
+              </>
+            )}
+
+            <button
+              onClick={startCreating}
+              className="lib-ring min-h-[40px] rounded-full bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-bg-primary)] hover:opacity-90"
+            >
+              {t('setup.newNovel')}
+            </button>
           </div>
 
-          <label className="relative ml-auto hidden w-72 sm:block">
+          {/* En movil la busqueda ocupa su propia fila: al lado de los botones
+              no cabe. */}
+          <label className="relative mb-3 block w-full sm:hidden">
             <span className="sr-only">{t('setup.searchPlaceholder')}</span>
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-muted)]" />
             <input
@@ -298,61 +358,19 @@ export const ProjectSetup: React.FC = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('setup.searchPlaceholder')}
-              className="w-full rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-2 pl-9 pr-4 text-sm placeholder:text-[var(--color-text-muted)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+              className="w-full rounded-full border border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-2.5 pl-9 pr-4 text-sm placeholder:text-[var(--color-text-muted)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
             />
           </label>
-
-          <button
-            onClick={() => setAppSettingsOpen(true)}
-            title={t('appSettings.title')}
-            aria-label={t('appSettings.title')}
-            className="lib-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)]"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
-          {isOpen ? (
-            <button
-              onClick={() => useProjectStore.getState().closeProject()}
-              className="lib-ring rounded-full border border-[var(--color-border)] px-4 py-2 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]"
-            >
-              {t('setup.closeProject')}
-            </button>
-          ) : (
-            <>
-              <button
-                onClick={handleOpenProject}
-                className="lib-ring rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
-              >
-                {t('setup.openProject')}
-              </button>
-
-              <button
-                onClick={handleOpenSaga}
-                className="lib-ring flex items-center gap-2 rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)]"
-              >
-                <Layers className="h-3.5 w-3.5" />
-                {t('saga.openSaga')}
-              </button>
-            </>
-          )}
-
-          <button
-            onClick={startCreating}
-            className="lib-ring rounded-full bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-bg-primary)] hover:opacity-90"
-          >
-            {t('setup.newNovel')}
-          </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl w-full px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
+      <main className="mx-auto max-w-6xl w-full px-4 pb-24 pt-8 sm:px-8 sm:pt-16">
         {!showForm ? (
           <>
             {/* Portada: seguir escribiendo + cubierta destacada */}
             <section className="grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_260px]">
               <div>
-                <h1 className="lib-serif text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+                <h1 className="lib-serif text-3xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
                   {t('setup.title')}
                 </h1>
                 <p className="mt-4 max-w-md text-lg text-[var(--color-text-secondary)]">
@@ -584,7 +602,7 @@ export const ProjectSetup: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                     {t('setup.author')}
@@ -628,7 +646,7 @@ export const ProjectSetup: React.FC = () => {
                 />
               </div>
 
-              <div className="flex gap-4 pt-4">
+              <div className="flex flex-col gap-3 pt-4 sm:flex-row sm:gap-4">
                 <button
                   type="button"
                   onClick={goBack}
@@ -663,7 +681,7 @@ export const ProjectSetup: React.FC = () => {
           onClick={() => setShowSagaPicker(false)}
         >
           <div
-            className="lib-ring w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-5"
+            className="lib-ring max-h-[85dvh] w-full max-w-full overflow-y-auto rounded-t-2xl border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-4 sm:max-w-md sm:rounded-2xl sm:p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

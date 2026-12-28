@@ -68,7 +68,7 @@ const Alternativas: React.FC<{ items: string[] }> = ({ items }) => {
   if (items.length === 0) return null;
 
   return (
-    <span className="text-[11px] text-[var(--color-text-muted)]">
+    <span className="text-[11px] break-words text-[var(--color-text-muted)]">
       {t('style.suggestions')}: {items.join(' · ')}
     </span>
   );
@@ -97,7 +97,7 @@ const Escenas: React.FC<{ hits: SceneHit[] }> = ({ hits }) => {
     <details className="group mt-2.5">
       <summary
         title={t('style.whereItRepeats')}
-        className="flex items-center gap-1.5 cursor-pointer list-none text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] select-none"
+        className="flex items-center gap-1.5 min-h-[44px] sm:min-h-0 cursor-pointer list-none text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] select-none"
       >
         <ChevronRight className="w-3 h-3 shrink-0 transition-transform group-open:rotate-90" />
         <span className="truncate">{titulos}</span>
@@ -131,7 +131,7 @@ const Escenas: React.FC<{ hits: SceneHit[] }> = ({ hits }) => {
                   hit.title || t('style.repeatedWords.untitled')
                 )
               }
-              className="shrink-0 flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-brand)] hover:text-white text-[var(--color-text-secondary)] transition-colors"
+              className="shrink-0 min-h-[44px] sm:min-h-0 flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-brand)] hover:text-white text-[var(--color-text-secondary)] transition-colors"
             >
               <MapPin className="w-3 h-3" />
               {t('style.goToScene')}
@@ -284,15 +284,15 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
 
   return (
     <div className="flex-1 overflow-y-auto">
-      <div className="max-w-[1200px] mx-auto px-8 py-7 space-y-6">
+      <div className="max-w-[1200px] mx-auto w-full min-w-0 px-4 sm:px-8 py-4 sm:py-7 space-y-6">
         {/* Cabecera */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-violet-500/15 flex items-center justify-center shrink-0">
               <Feather className="w-5 h-5 text-violet-400" />
             </div>
-            <div>
-              <h1 className="text-xl font-semibold text-[var(--color-text-primary)]">{t('style.title')}</h1>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-semibold text-[var(--color-text-primary)]">{t('style.title')}</h1>
               <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{t('style.subtitle')}</p>
             </div>
           </div>
@@ -300,7 +300,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
           <button
             onClick={() => void fetchReport()}
             disabled={isLoading}
-            className="flex items-center gap-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] hover:border-[var(--color-brand)] rounded-xl px-3.5 py-2 text-xs text-[var(--color-text-secondary)] transition-colors disabled:opacity-50 shrink-0"
+            className="flex items-center gap-2 self-end sm:self-auto bg-[var(--color-bg-secondary)] border border-[var(--color-border)] hover:border-[var(--color-brand)] rounded-xl px-3.5 py-2 min-h-[44px] sm:min-h-0 text-xs text-[var(--color-text-secondary)] transition-colors disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             {t('style.refresh')}
@@ -314,17 +314,18 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
         ) : (
           <>
             {/* Pestañas */}
-            <div className="flex items-center gap-1 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-xl p-1 self-start">
-              {tabs.map((item) => (
-                <button
-                  key={item.key}
-                  onClick={() => setTab(item.key)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                    item.key === tab
-                      ? 'bg-violet-500/20 text-violet-400'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
-                  }`}
-                >
+            <div className="overflow-x-auto">
+              <div className="flex items-center gap-1 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-xl p-1 w-max">
+                {tabs.map((item) => (
+                  <button
+                    key={item.key}
+                    onClick={() => setTab(item.key)}
+                    className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-colors ${
+                      item.key === tab
+                        ? 'bg-violet-500/20 text-violet-400'
+                        : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+                    }`}
+                  >
                   {item.label}
                   {item.count !== null && item.count > 0 && (
                     <span
@@ -339,6 +340,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                   )}
                 </button>
               ))}
+              </div>
             </div>
 
             {/* ─── Resumen ─────────────────────────────────────────────────── */}
@@ -352,7 +354,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                     return (
                       <div
                         key={card.key}
-                        className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-5"
+                        className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-5"
                       >
                         <div className={`w-9 h-9 rounded-xl ${styles.chip} flex items-center justify-center`}>
                           <Icon className={styles.icon} style={{ width: 17, height: 17 }} />
@@ -366,7 +368,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                   })}
                 </div>
 
-                <section className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-6">
+                <section className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-6">
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
                       <BookOpen className="w-4 h-4 text-emerald-400" />
@@ -388,7 +390,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                       {report.topWords.map((item) => (
                         <span
                           key={item.word}
-                          className="text-[11px] px-2.5 py-1 rounded-lg bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)]"
+                          className="text-[11px] px-2.5 py-1 max-w-full break-words rounded-lg bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)]"
                         >
                           {item.word}
                           <span className="text-[var(--color-text-muted)] ml-1.5">{item.count}</span>
@@ -403,7 +405,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
             {/* ─── Repeticiones ────────────────────────────────────────────── */}
             {tab === 'repetitions' && (
               <div className="space-y-6">
-                <section className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-6">
+                <section className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-6">
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0">
                       <PenLine className="w-4 h-4 text-amber-400" />
@@ -429,21 +431,21 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                           key={item.verb}
                           className="bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-xl px-4 py-3.5"
                         >
-                          <div className="flex items-center gap-4">
-                            <span className="text-sm font-medium text-[var(--color-text-primary)] w-28 shrink-0 truncate">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <span className="text-sm font-medium text-[var(--color-text-primary)] w-24 sm:w-28 shrink-0 truncate order-1 sm:order-none">
                               {item.verb}
                             </span>
-                            <div className="flex-1 h-2 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden">
+                            <span className="text-[11px] text-[var(--color-text-secondary)] w-16 sm:w-24 text-right shrink-0 ml-auto sm:ml-0 order-2 sm:order-none">
+                              {times(item.count)}
+                            </span>
+                            <div className="w-full sm:w-auto sm:flex-1 order-3 sm:order-none h-2 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden">
                               <div
                                 className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400"
                                 style={{ width: `${(item.count / maxNarration) * 100}%` }}
                               />
                             </div>
-                            <span className="text-[11px] text-[var(--color-text-secondary)] w-24 text-right shrink-0">
-                              {times(item.count)}
-                            </span>
                           </div>
-                          <div className="mt-2 pl-28">
+                          <div className="mt-2 pl-0 sm:pl-28">
                             <Alternativas items={item.suggestions} />
                           </div>
                         </li>
@@ -452,7 +454,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                   )}
                 </section>
 
-                <section className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-6">
+                <section className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-6">
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-xl bg-rose-500/15 flex items-center justify-center shrink-0">
                       <Repeat className="w-4 h-4 text-rose-400" />
@@ -504,7 +506,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                   )}
                 </section>
 
-                <section className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-6">
+                <section className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-6">
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-xl bg-sky-500/15 flex items-center justify-center shrink-0">
                       <Type className="w-4 h-4 text-sky-400" />
@@ -541,7 +543,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                                   group.title || t('style.repeatedWords.untitled')
                                 )
                               }
-                              className="shrink-0 flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-brand)] hover:text-white text-[var(--color-text-secondary)] transition-colors"
+                              className="shrink-0 min-h-[44px] sm:min-h-0 flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-[var(--color-bg-tertiary)] hover:bg-[var(--color-brand)] hover:text-white text-[var(--color-text-secondary)] transition-colors"
                             >
                               <MapPin className="w-3 h-3" />
                               {t('style.goToScene')}
@@ -550,7 +552,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                           <div className="flex flex-wrap gap-3 mt-3">
                             {group.words.map((item) => (
                               <div key={item.word} className="flex flex-col gap-1 max-w-full">
-                                <span className="text-[11px] px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 font-medium self-start">
+                                <span className="text-[11px] px-2.5 py-1 max-w-full break-words rounded-full bg-sky-500/15 text-sky-400 font-medium self-start">
                                   {item.word} · {item.count}
                                 </span>
                                 {item.sample && (
@@ -572,7 +574,7 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
 
             {/* ─── Muletillas ──────────────────────────────────────────────── */}
             {tab === 'fillers' && (
-              <section className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-6">
+              <section className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-6">
                 <div className="flex items-start gap-3">
                   <div className="w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0">
                     <Waves className="w-4 h-4 text-amber-400" />
@@ -593,29 +595,29 @@ export const StylePanel: React.FC<{ initialTab?: StyleTab }> = ({ initialTab = '
                   <ul className="mt-5 space-y-3">
                     {report.fillerWords.map((filler) => (
                       <li key={filler.word}>
-                        <div className="flex items-center gap-4">
-                          <span className="text-sm text-[var(--color-text-primary)] w-40 shrink-0 truncate">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                          <span className="text-sm text-[var(--color-text-primary)] w-28 sm:w-40 shrink-0 truncate order-1 sm:order-none">
                             {filler.word}
                           </span>
-                          <div className="flex-1 h-2 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden">
+                          <span className="text-[11px] text-[var(--color-text-secondary)] w-16 sm:w-24 text-right shrink-0 ml-auto sm:ml-0 order-2 sm:order-none">
+                            {times(filler.count)}
+                          </span>
+                          <div className="w-full sm:w-auto sm:flex-1 order-3 sm:order-none h-2 bg-[var(--color-bg-tertiary)] rounded-full overflow-hidden">
                             <div
                               className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400"
                               style={{ width: `${(filler.count / maxFiller) * 100}%` }}
                             />
                           </div>
-                          <span className="text-[11px] text-[var(--color-text-secondary)] w-24 text-right shrink-0">
-                            {times(filler.count)}
-                          </span>
-                          <span className="text-[10px] text-[var(--color-text-muted)] w-28 text-right shrink-0 hidden sm:block">
+                          <span className="text-[10px] text-[var(--color-text-muted)] w-28 text-right shrink-0 hidden sm:block order-4 sm:order-none">
                             {scenes(filler.scenes.length)}
                           </span>
                         </div>
                         {filler.suggestions.length > 0 && (
-                          <div className="mt-1.5 pl-44">
+                          <div className="mt-1.5 pl-0 sm:pl-44">
                             <Alternativas items={filler.suggestions} />
                           </div>
                         )}
-                        <div className="pl-44">
+                        <div className="pl-0 sm:pl-44">
                           <Escenas hits={filler.scenes} />
                         </div>
                       </li>

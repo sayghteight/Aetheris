@@ -26,11 +26,14 @@ import {
   Trash2,
   Sparkles,
   ScrollText,
+  PanelLeft,
+  X,
 } from 'lucide-react';
 import { LoreMasterPanel } from '../loreMaster/LoreMasterPanel';
 import { useLoreStore } from '../loreMaster/loreStore';
 import { getEntryTypeColorSafe } from '../universe/types';
 import { useTabStore } from '../../store/tabStore';
+import { useEsPantallaEstrecha } from '../../utils/useResponsive';
 
 interface ManuscriptViewProps {
   onStatsUpdate?: (words: number, readTime: number) => void;
@@ -39,6 +42,15 @@ interface ManuscriptViewProps {
 export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate }) => {
   const { setSelectedUniverse } = useNavigationStore();
   const { openTab } = useTabStore();
+
+  /**
+   * En una pantalla estrecha el arbol y el panel de lore no caben a la vez:
+   * los dos pasan a ser cajones (con fondo oscuro detras) y solo uno puede
+   * estar abierto a la vez. En escritorio esto no cambia: siguen siendo dos
+   * columnas.
+   */
+  const estrecha = useEsPantallaEstrecha();
+  const [panelMovil, setPanelMovil] = useState<'arbol' | 'lore' | null>(null);
 
   const handleOpenInWorldbuilding = useCallback((entityId: string) => {
     setSelectedUniverse(null, entityId);
@@ -73,7 +85,9 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
   const handleOpenLoreEntity = useCallback((entityId: string) => {
     useLoreStore.getState().openEntity(entityId);
     setRightPanelExpanded(true);
-  }, [setRightPanelExpanded]);
+    // En movil el panel es un cajon: hay que abrirlo para que se vea.
+    if (estrecha) setPanelMovil('lore');
+  }, [setRightPanelExpanded, estrecha]);
 
   const treeRef = useRef<HTMLDivElement>(null);
   const [isAddingRoot, setIsAddingRoot] = useState(false);
@@ -146,6 +160,16 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
       });
     }
   }, [isLoaded, treeScrollPosition]);
+
+  /**
+   * El panel de lore se cierra desde dentro, con su propia X. En movil eso
+   * tiene que cerrar tambien el cajon que lo contiene.
+   */
+  useEffect(() => {
+    if (estrecha && !rightPanelExpanded && panelMovil === 'lore') {
+      setPanelMovil(null);
+    }
+  }, [estrecha, rightPanelExpanded, panelMovil]);
 
   const toggleExpand = (id: string) => {
     const newIds = expandedMap[id]
@@ -261,6 +285,9 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
       setSelectedNodeIds(new Set([node.id]));
       setSelectedNodeId(node.id);
       if (node.type === 'scene') setActiveSceneId(node.id);
+      // En movil el arbol es un cajon que tapa el editor: al elegir algo
+      // se cierra para dejar sitio al contenido.
+      if (estrecha) setPanelMovil(null);
     }
   };
 
@@ -434,6 +461,8 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
                   onClick={() => {
                     setSelectedNodeId(scene.id);
                     setActiveSceneId(scene.id);
+                    // El arbol se cierra solo: la escena se abre en el editor.
+                    if (estrecha) setPanelMovil(null);
                   }}
                   className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${
                     selectedNodeId === scene.id
@@ -639,7 +668,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
 
     // Capitulo — metadata panel
     return (
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="max-w-2xl mx-auto space-y-6">
           {/* Header */}
           <div className="flex items-center gap-3 mb-2">
@@ -708,29 +737,67 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
   const childrenCount = (nodeId: string) => getChildren(nodeId).length;
 
   // ─── Render ───────────────────────────────────────────────────
+  /** En movil el arbol se dibuja siempre: no hay sitio para una columna plegada. */
+  const mostrarArbol = estrecha || sidebarExpanded;
+
   return (
-    <div className="flex h-full w-full overflow-hidden pt-4">
+    <div className="relative flex h-full w-full overflow-hidden pt-4">
+      {/* En movil el cajon del arbol se cierra tocando fuera */}
+      {estrecha && panelMovil === 'arbol' && (
+        <div
+          className="absolute inset-0 z-30 bg-black/50"
+          onClick={() => setPanelMovil(null)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Left Sidebar — Tree */}
       <div
-        className={`flex flex-col shrink-0 border-r border-[var(--color-border)] bg-[var(--color-bg-primary)]/50 transition-all duration-200 ${
-          sidebarExpanded ? 'w-64' : 'w-14'
-        }`}
+        className={
+          estrecha
+            ? `absolute inset-y-0 left-0 z-40 flex w-[85%] max-w-[20rem] flex-col border-r border-[var(--color-border)] bg-[var(--color-bg-primary)] shadow-2xl transition-transform duration-200 ${
+                panelMovil === 'arbol' ? 'translate-x-0' : '-translate-x-full'
+              }`
+            : `flex flex-col shrink-0 border-r border-[var(--color-border)] bg-[var(--color-bg-primary)]/50 transition-all duration-200 ${
+                sidebarExpanded ? 'w-64' : 'w-14'
+              }`
+        }
       >
         {/* Header */}
-        <div className="px-2 py-3 border-b border-[var(--color-border)] gap-2">
+        <div className={`px-2 py-3 border-b border-[var(--color-border)] gap-2 ${estrecha ? 'flex items-center justify-between' : ''}`}>
           {/* Always visible toggle button */}
-          <button
-            onClick={() => setSidebarExpanded(!sidebarExpanded)}
-            className="p-1.5 rounded transition-all shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]"
-            title={sidebarExpanded ? 'Colapsar' : 'Expandir'}
-          >
-            {sidebarExpanded ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </button>
+          {estrecha ? (
+            /* En movil el arbol es un cajon: se cierra con la X. */
+            <button
+              onClick={() => setPanelMovil(null)}
+              className="w-11 h-11 -ml-1 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors shrink-0"
+              title={t('common.close')}
+              aria-label={t('common.close')}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              onClick={() => setSidebarExpanded(!sidebarExpanded)}
+              className="p-1.5 rounded transition-all shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]"
+              title={sidebarExpanded ? 'Colapsar' : 'Expandir'}
+            >
+              {sidebarExpanded ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+          )}
 
           {/* Lore Master button - only when expanded */}
-          {sidebarExpanded && (
+          {mostrarArbol && (
             <button
-              onClick={() => { setRightPanelExpanded(!rightPanelExpanded); scheduleWorkspaceSave(); }}
+              onClick={() => {
+                if (estrecha) {
+                  setRightPanelExpanded(true);
+                  setPanelMovil('lore');
+                } else {
+                  setRightPanelExpanded(!rightPanelExpanded);
+                  scheduleWorkspaceSave();
+                }
+              }}
               className={`p-1.5 rounded transition-colors shrink-0 ${
                 rightPanelExpanded
                   ? 'bg-violet-500/15 text-violet-400 hover:bg-violet-500/25'
@@ -744,7 +811,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
         </div>
 
         {/* Title - only when expanded */}
-        {sidebarExpanded && (
+        {mostrarArbol && (
           <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--color-border)]">
             <h2 className="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider">Manuscrito</h2>
             <button
@@ -758,7 +825,7 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
         )}
 
         {/* Tree content */}
-        {sidebarExpanded && (
+        {mostrarArbol && (
           <>
             <div className="px-2 py-2 border-b border-[var(--color-border)] space-y-2">
               <button
@@ -842,23 +909,75 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
 
       {/* Main Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-[var(--color-bg-primary)]/10">
+        {/* En movil los dos paneles son cajones: hace falta una barra para
+            abrirlos y cerrarlos. */}
+        {estrecha && (
+          <div className="flex items-center gap-2 px-3 py-2 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)] shrink-0">
+            <button
+              onClick={() => setPanelMovil('arbol')}
+              className="flex h-11 min-w-[44px] items-center gap-2 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)]"
+              title={t('nav.manuscript')}
+              aria-label={t('nav.manuscript')}
+            >
+              <PanelLeft className="h-4 w-4 shrink-0" />
+              <span className="truncate">{t('nav.manuscript')}</span>
+            </button>
+            <button
+              onClick={() => { setRightPanelExpanded(true); setPanelMovil('lore'); }}
+              className="flex h-11 min-w-[44px] items-center gap-2 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)]"
+              title={t('loreMaster.title')}
+              aria-label={t('loreMaster.title')}
+            >
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span className="truncate">{t('loreMaster.title')}</span>
+            </button>
+          </div>
+        )}
         {renderMainContent()}
       </div>
 
       {/* Lore Master Panel */}
-      {rightPanelExpanded && selectedNode?.type === 'scene' && (
-        <div className="w-96 shrink-0 h-full">
-          <LoreMasterPanel onOpenInWorldbuilding={(entityId) => {
-            // Set navigation store first so UniversePanel can use it
-            useNavigationStore.getState().setSelectedUniverse(null, entityId);
-            // Open universe tab
-            useTabStore.getState().openTab({
-              type: 'universe',
-              title: 'Universe',
-              resourceId: entityId,
-            });
-          }} />
-        </div>
+      {estrecha ? (
+        /* En movil el panel de lore es un cajon: tapa el editor y se cierra
+           tocando fuera o con su propia X. */
+        <>
+          {panelMovil === 'lore' && (
+            <div
+              className="absolute inset-0 z-40 bg-black/50"
+              onClick={() => { setPanelMovil(null); setRightPanelExpanded(false); }}
+              aria-hidden="true"
+            />
+          )}
+          {panelMovil === 'lore' && (
+            <div className="absolute inset-y-0 right-0 z-50 flex h-full w-[92%] max-w-[24rem] flex-col shadow-2xl">
+              <LoreMasterPanel onOpenInWorldbuilding={(entityId) => {
+                // Set navigation store first so UniversePanel can use it
+                useNavigationStore.getState().setSelectedUniverse(null, entityId);
+                // Open universe tab
+                useTabStore.getState().openTab({
+                  type: 'universe',
+                  title: 'Universe',
+                  resourceId: entityId,
+                });
+              }} />
+            </div>
+          )}
+        </>
+      ) : (
+        rightPanelExpanded && selectedNode?.type === 'scene' && (
+          <div className="w-96 shrink-0 h-full">
+            <LoreMasterPanel onOpenInWorldbuilding={(entityId) => {
+              // Set navigation store first so UniversePanel can use it
+              useNavigationStore.getState().setSelectedUniverse(null, entityId);
+              // Open universe tab
+              useTabStore.getState().openTab({
+                type: 'universe',
+                title: 'Universe',
+                resourceId: entityId,
+              });
+            }} />
+          </div>
+        )
       )}
 
       {/* Context Menu */}

@@ -5,7 +5,7 @@ import { useSettingsStore } from '../store/settingsStore';
 import { useAppSettingsStore } from '../store/appSettingsStore';
 import { openMainViewTab } from '../store/tabStore';
 import { APP_VERSION } from '../utils/version';
-import { isMobile } from '../utils/platform';
+import { useEsPantallaEstrecha } from '../utils/useResponsive';
 import { useI18n } from '../i18n';
 import { SearchPanel } from '../features/search/SearchPanel';
 import { AppSettingsDialog } from '../features/settings/AppSettingsDialog';
@@ -63,7 +63,14 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
    * esconde y sale como cajon por encima del contenido.
    */
   const [navAbierto, setNavAbierto] = useState(false);
-  const esMovil = isMobile();
+  /**
+   * La disposicion depende del ancho, no de la plataforma.
+   *
+   * Un movil, una tablet y una ventana estrecha del escritorio necesitan lo
+   * mismo: que el menu no se coma media pantalla. Preguntar por el ancho lo
+   * resuelve todo de una vez.
+   */
+  const esEstrecha = useEsPantallaEstrecha();
   const { t } = useI18n();
 
   // Si la novela abierta es de una saga, se puede volver a la vista de la saga
@@ -109,14 +116,20 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     setNavAbierto(false);
   };
 
+  // Si la ventana se estrecha con el cajon abierto, se cierra: si no, el
+  // menu se queda encima del contenido sin avisar.
+  useEffect(() => {
+    if (esEstrecha) setNavAbierto(false);
+  }, [esEstrecha]);
+
   return (
-    <div className="h-screen w-screen flex flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] overflow-hidden font-sans selection:bg-[var(--color-accent)] selection:text-[var(--color-text-inverse)]">
+    <div className="h-[100dvh] w-full flex flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] overflow-hidden font-sans selection:bg-[var(--color-accent)] selection:text-[var(--color-text-inverse)]">
       {/* Top bar */}
       <header className="h-12 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 backdrop-blur-sm flex items-center justify-between pl-2 pr-3 sm:px-4 z-20 shrink-0 pt-[env(safe-area-inset-top)] box-border">
         {/* Left — menu + back + project info */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {/* En movil la navegacion sale de un cajon, asi que hace falta el boton */}
-          {esMovil && (
+          {esEstrecha && (
             <button
               onClick={() => setNavAbierto(true)}
               className="w-10 h-10 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0"
@@ -130,7 +143,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           {/* Back button */}
           <button
             onClick={() => openMainViewTab('manuscript')}
-            className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0`}
+            className={`${esEstrecha ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0`}
             title={t('common.backToManuscript')}
             aria-label={t('common.backToManuscript')}
           >
@@ -142,7 +155,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           {/* Exit button */}
           <button
             onClick={exitToLibrary}
-            className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-red-400 hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0`}
+            className={`${esEstrecha ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-red-400 hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0`}
             title={t('common.exitToProjectSelector')}
             aria-label={t('common.exitToProjectSelector')}
           >
@@ -198,7 +211,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             {searchOpen ? (
               <div
                 className={
-                  esMovil
+                  esEstrecha
                     ? 'fixed inset-x-2 top-14 bottom-2 z-50 shadow-2xl rounded-2xl overflow-hidden'
                     : 'w-[420px] h-[500px] absolute top-14 right-4 z-50 shadow-2xl rounded-2xl overflow-hidden'
                 }
@@ -208,7 +221,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             ) : (
               <button
                 onClick={() => setSearchOpen(true)}
-                className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150`}
+                className={`${esEstrecha ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150`}
                 title="Search (Ctrl+Shift+F)"
                 aria-label={t('common.search')}
               >
@@ -220,7 +233,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           {/* Ajustes de la aplicacion */}
           <button
             onClick={() => setAppSettingsOpen(true)}
-            className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150`}
+            className={`${esEstrecha ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150`}
             title={t('appSettings.title')}
             aria-label={t('appSettings.title')}
           >
@@ -230,7 +243,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           {/* Focus mode toggle */}
           <button
             onClick={toggleFocusMode}
-            className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} hidden sm:flex items-center justify-center rounded transition-colors duration-150 ${
+            className={`${esEstrecha ? 'w-10 h-10' : 'w-8 h-8'} hidden sm:flex items-center justify-center rounded transition-colors duration-150 ${
               settings.focus_mode !== 'standard'
                 ? 'text-[var(--color-accent)] bg-[var(--color-accent-bg)] hover:bg-[var(--color-accent-bg)]'
                 : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)]'
@@ -251,7 +264,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
       <div className="flex-1 flex overflow-hidden">
         {/* En movil la navegacion se abre como cajon: el fondo se oscurece y
             un toque fuera lo cierra. */}
-        {esMovil && navAbierto && (
+        {esEstrecha && navAbierto && (
           <div
             className="fixed inset-0 z-40 bg-black/50"
             onClick={() => setNavAbierto(false)}
@@ -262,7 +275,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         {/* Navigation Bar (Slim Left Column) */}
         <nav
           className={
-            esMovil
+            esEstrecha
               ? `fixed inset-y-0 left-0 z-50 w-64 flex flex-col border-r border-[var(--color-border)] bg-gradient-to-b from-[var(--color-bg-secondary)] to-[var(--color-bg-primary)] transition-transform duration-200 ${navAbierto ? 'translate-x-0' : '-translate-x-full'}`
               : 'w-48 border-r border-[var(--color-border)] bg-gradient-to-b from-[var(--color-bg-secondary)] to-[var(--color-bg-primary)] flex flex-col shrink-0'
           }
@@ -278,7 +291,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             </div>
 
             {/* En movil el cajon se cierra con este boton */}
-            {esMovil && (
+            {esEstrecha && (
               <button
                 onClick={() => setNavAbierto(false)}
                 className="w-10 h-10 -mr-2 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150"
@@ -396,15 +409,15 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
       </div>
 
       {/* Bottom Status Bar */}
-      <footer className="h-10 border-t border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 flex items-center justify-between px-3 sm:px-4 text-xs text-[var(--color-text-muted)] shrink-0 select-none pb-[env(safe-area-inset-bottom)] box-border">
+      <footer className="min-h-[36px] border-t border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 flex items-center justify-between gap-2 px-3 sm:px-4 text-xs text-[var(--color-text-muted)] shrink-0 select-none pb-[env(safe-area-inset-bottom)] box-border">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           {showWordCount && (
             <>
-              <span className="truncate">{t('common.words')}: <strong className="text-[var(--color-text-secondary)]">{wordCount}</strong></span>
+              <span className="truncate whitespace-nowrap">{t('common.words')}: <strong className="text-[var(--color-text-secondary)]">{wordCount}</strong></span>
               <span className="opacity-40 hidden sm:inline">·</span>
             </>
           )}
-          <span className="truncate">{t('common.reading')}: <strong className="text-[var(--color-text-secondary)]">~{readTime} min</strong></span>
+          <span className="truncate whitespace-nowrap">{t('common.reading')}: <strong className="text-[var(--color-text-secondary)]">~{readTime} min</strong></span>
           <span className="opacity-40 hidden sm:inline">·</span>
           <div className="hidden sm:flex items-center gap-1.5">
             <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />

@@ -7,6 +7,13 @@ La interfaz se adapta al teléfono (menú lateral plegable, objetivos táctiles 
 en Android la aplicación usa su directorio privado, porque no existe la carpeta
 de configuración del usuario.
 
+La adaptación al móvil no se decide por la plataforma, sino por el **ancho** de
+la pantalla. Es la misma regla que usa un móvil, una tablet y una ventana
+estrecha del escritorio: a partir de 720 px el menú deja de ser una columna y
+pasa a ser un cajón; las rejillas de tres columnas se apilan; los paneles
+laterales se abren encima del contenido. Por eso una ventana estrecha del
+escritorio también se ve bien, y por eso se puede comprobar sin teléfono.
+
 ---
 
 ## 📋 Qué hace falta
@@ -106,6 +113,95 @@ npx tauri android dev
 ```powershell
 adb logcat | Select-String "Aetheria|aetheria|tauri"
 ```
+
+---
+
+## 🖐 Las reglas del diseño en un móvil
+
+Todo lo que decide la colocación sale de `src/utils/useResponsive.ts`:
+
+| Constante | Significado |
+|---|---|
+| `ANCHO_ESTRECHO` (720 px) | a partir de aquí la interfaz se considera estrecha |
+| `ANCHO_MEDIO` (1024 px) | a partir de aquí caben dos columnas holgadas |
+| `useEsPantallaEstrecha()` | si la ventana es estrecha **ahora**, y se recalcula al girarla |
+| `clasesDePanelLateral()` | las clases de un panel lateral: columna en escritorio, cajón en móvil |
+
+Las reglas que se han seguido en todas las vistas:
+
+- **El menú lateral es un cajón.** Oculto por defecto, sale con el botón ☰, el
+  fondo se oscurece y un toque fuera lo cierra. En escritorio sigue siendo la
+  columna de siempre.
+- **Los paneles laterales no son columnas.** El árbol del manuscrito, el
+  índice del universo y los paneles de propiedades se abren encima del
+  contenido, a pantalla completa. En un móvil de 390 px no hay sitio para dos
+  columnas.
+- **Las rejillas se apilan.** `grid-cols-1 sm:grid-cols-2 md:grid-cols-3`:
+  en el móvil una columna, y cada vez más columnas según el sitio.
+- **Lo que no cabe, se desplaza solo.** Las tablas anchas viven dentro de un
+  `overflow-x-auto`: se deslizan con el dedo sin que se mueva la página.
+- **Nada de controles que solo salgan con el ratón.** Los que se escondían
+  con `opacity-0` hasta pasar el cursor por encima ahora se ven siempre en
+  móvil.
+- **Los dedos, no el cursor.** Botones de 44 px de alto como mínimo, y las
+  barras de formato y de pestañas se deslizan con el dedo por su cuenta.
+- **El teclado del sistema no tapa el texto.** Los campos de letra pequeña se
+  agrandan a 16 px: por debajo de eso, Android amplía la página al
+  enfocarlos y ya no se ve lo que se está escribiendo.
+- **El alto es el de la ventana, no el de la pantalla.** Se usa `dvh`, que
+  tiene en cuenta la barra de direcciones del móvil al desplazarse.
+
+---
+
+## 🧪 Ver el diseño sin tener el móvil
+
+Hay un banco de pruebas en `scripts/mobile-preview.mjs`: abre la aplicación en
+un Chrome sin ventana, al tamaño de un teléfono, con el backend de Tauri
+simulado, recorre todas las vistas del menú, guarda capturas y avisa de lo que
+se sale de la pantalla.
+
+```powershell
+# En una terminal: el servidor de desarrollo
+npm run dev
+
+# En otra: las capturas y la lista de problemas
+npm run mobile:preview -- --ancho 390 --alto 844
+```
+
+Las capturas quedan en `preview-mobile/`. Para mirar una sola vista:
+
+```powershell
+npm run mobile:preview -- --ancho 360 --secciones "Universo,Manuscrito" --salida preview-mobile/mi-prueba
+```
+
+Opciones útiles:
+
+| Opción | Para qué |
+|---|---|
+| `--ancho` / `--alto` | tamaño del teléfono simulado (360×780 es un móvil pequeño) |
+| `--secciones` | qué vistas recorrer, separadas por comas |
+| `--puerto` | si hay otra medida corriendo a la vez, para no chocar |
+| `--eula` | fuerza el diálogo de la licencia (la primera pantalla de una instalación nueva) |
+| `--ua escritorio` | simula una ventana estrecha en vez de un móvil |
+
+---
+
+## ✅ Qué conviene mirar en el móvil
+
+Una lista corta para probarlo en el teléfono sin perderse:
+
+1. **La licencia** (solo la primera vez): tiene que leerse entera y aceptar.
+2. **El menú ☰**: se abre, tapa el contenido y se cierra solo al elegir una
+   vista.
+3. **El manuscrito**: el árbol de capítulos se abre y se cierra, y el editor
+   ocupa la pantalla entera.
+4. **La barra de formato**: se desliza con el dedo; los botones tienen que
+   distinguirse al tocarlos.
+5. **El corkboard**: las tarjetas se pueden arrastrar con el dedo y la
+   pulsación larga abre el menú.
+6. **El universo**: la columna de categorías se abre como cajón.
+7. **Exportar**: elegir destino con el selector de archivos del sistema.
+8. **Rotar el teléfono**: todo debe recolocarse solo, sin recargar.
 
 ---
 

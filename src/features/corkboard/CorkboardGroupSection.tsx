@@ -11,11 +11,14 @@ interface CorkboardGroupSectionProps {
   group: CorkboardGroup;
   /** Si las tarjetas de este grupo se pueden arrastrar. */
   draggable: boolean;
+  /** Si la pantalla es estrecha: los controles se agrandan para el dedo. */
+  estrecha: boolean;
 }
 
 export const CorkboardGroupSection: React.FC<CorkboardGroupSectionProps> = ({
   group,
   draggable,
+  estrecha,
 }) => {
   const { t } = useI18n();
 
@@ -26,11 +29,13 @@ export const CorkboardGroupSection: React.FC<CorkboardGroupSectionProps> = ({
 
   return (
     <section>
-      <div className="mb-2.5 flex items-center gap-2">
+      {/* El titulo y el recuento caben en una linea en un escritorio; en un
+          movil el recuento pasa a la linea de abajo si no cabe. */}
+      <div className="mb-2.5 flex flex-wrap items-center gap-2">
         {group.color && (
           <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: group.color }} />
         )}
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+        <h2 className="min-w-0 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
           {titulo}
         </h2>
         <span className="text-[11px] text-[var(--color-text-muted)]">
@@ -45,7 +50,12 @@ export const CorkboardGroupSection: React.FC<CorkboardGroupSectionProps> = ({
           strategy={rectSortingStrategy}
         >
           {group.cards.map((card) => (
-            <CorkboardSceneCard key={card.id} card={card} draggable={draggable} />
+            <CorkboardSceneCard
+              key={card.id}
+              card={card}
+              draggable={draggable}
+              estrecha={estrecha}
+            />
           ))}
         </SortableContext>
       </div>

@@ -248,23 +248,24 @@ export const CalendarsPanel: React.FC = () => {
   };
 
   return (
-    <div className="h-full flex flex-col p-6 pt-4">
+    <div className="h-full flex flex-col px-3 pt-4 sm:px-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-            <Globe className="w-6 h-6 text-emerald-400" />
+      <div className="flex flex-col gap-3 mb-4 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-white flex items-center gap-2 sm:gap-3 sm:text-2xl">
+            <Globe className="w-6 h-6 shrink-0 text-emerald-400" />
             {t('calendars.title')}
           </h2>
           <p className="text-sm text-slate-400 mt-1">
             {calendars.length} {calendars.length === 1 ? 'calendario' : 'calendarios'}
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           <div className="flex rounded-lg border border-slate-700 overflow-hidden">
             <button
               onClick={() => setView('list')}
-              className={`px-4 py-2 text-xs font-medium transition-colors ${
+              aria-label="Lista de calendarios"
+              className={`flex h-11 w-11 items-center justify-center sm:h-auto sm:w-auto sm:px-4 sm:py-2 text-xs font-medium transition-colors ${
                 view === 'list' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
               }`}
             >
@@ -272,7 +273,8 @@ export const CalendarsPanel: React.FC = () => {
             </button>
             <button
               onClick={() => setView('calendar')}
-              className={`px-4 py-2 text-xs font-medium transition-colors ${
+              aria-label="Vista de calendario"
+              className={`flex h-11 w-11 items-center justify-center sm:h-auto sm:w-auto sm:px-4 sm:py-2 text-xs font-medium transition-colors ${
                 view === 'calendar' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
               }`}
             >
@@ -281,7 +283,7 @@ export const CalendarsPanel: React.FC = () => {
           </div>
           <button
             onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium transition-colors"
+            className="flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium transition-colors"
           >
             <Plus className="w-4 h-4" />
             {t('calendars.newCalendar')}
@@ -292,7 +294,7 @@ export const CalendarsPanel: React.FC = () => {
       {/* Form Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-white">
                 {editingCalendar ? t('calendars.editCalendar') : t('calendars.createCalendar')}
@@ -304,7 +306,7 @@ export const CalendarsPanel: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Basic Info */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
                     {t('calendars.name')} *
@@ -345,7 +347,7 @@ export const CalendarsPanel: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
                   {t('calendars.daysPerWeek')}
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {[5, 6, 7, 8, 10, 14].map((num) => (
                     <button
                       key={num}
@@ -357,7 +359,7 @@ export const CalendarsPanel: React.FC = () => {
                         }
                         setFormData({ ...formData, days_per_week: num, day_names: newDayNames });
                       }}
-                      className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                         formData.days_per_week === num
                           ? 'bg-emerald-600 text-white'
                           : 'bg-slate-800 text-slate-400 hover:text-white'
@@ -370,7 +372,7 @@ export const CalendarsPanel: React.FC = () => {
               </div>
 
               {/* Base year & continuous weeks */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
                     {t('calendars.baseYear') || 'Año base'}
@@ -389,7 +391,7 @@ export const CalendarsPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, continuous_weeks: !formData.continuous_weeks })}
-                    className={`w-full px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                       formData.continuous_weeks
                         ? 'bg-emerald-600 text-white'
                         : 'bg-slate-800 text-slate-400 hover:text-white'
@@ -411,7 +413,7 @@ export const CalendarsPanel: React.FC = () => {
                   {expandedDays ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
                 </button>
                 {expandedDays && (
-                  <div className="p-4 bg-slate-900/50 grid grid-cols-7 gap-2">
+                  <div className="p-4 bg-slate-900/50 grid grid-cols-4 gap-2 sm:grid-cols-7">
                     {formData.day_names.map((day, index) => (
                       <div key={index} className="space-y-1">
                         <input
@@ -456,7 +458,7 @@ export const CalendarsPanel: React.FC = () => {
                           value={month.name}
                           onChange={(e) => updateMonth(index, 'name', e.target.value)}
                           placeholder="Nombre del mes"
-                          className="flex-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white outline-none focus:border-emerald-500"
+                          className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white outline-none focus:border-emerald-500"
                         />
                         <input
                           type="number"
@@ -471,7 +473,7 @@ export const CalendarsPanel: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => removeMonth(index)}
-                            className="p-1 text-slate-500 hover:text-red-400 transition-colors"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-500 hover:text-red-400 transition-colors sm:h-auto sm:w-auto sm:p-1"
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -500,14 +502,14 @@ export const CalendarsPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="flex-1 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium transition-colors"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={!formData.name.trim() || !!nameError}
-                  className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition-colors"
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition-colors"
                 >
                   {editingCalendar ? t('common.save') : t('common.create')}
                 </button>
@@ -538,29 +540,33 @@ export const CalendarsPanel: React.FC = () => {
                     key={calendar.id}
                     className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-4 hover:bg-slate-900/60 transition-colors group"
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-emerald-900/30 flex items-center justify-center">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="w-10 h-10 shrink-0 rounded-lg bg-emerald-900/30 flex items-center justify-center">
                           <Calendar className="w-5 h-5 text-emerald-400" />
                         </div>
-                        <div>
-                          <h3 className="font-semibold text-white">{calendar.name}</h3>
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-white break-words sm:break-normal">{calendar.name}</h3>
                           {calendar.era_name && (
                             <p className="text-xs text-slate-500">{calendar.era_name}</p>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {/* Sin raton no hay "group-hover": en un movil estos
+                          botones tienen que estar siempre a la vista. */}
+                      <div className="flex shrink-0 items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={() => handleEdit(calendar)}
-                          className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700 rounded transition-colors"
+                          aria-label={t('calendars.editCalendar')}
+                          className="flex h-11 w-11 items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 rounded transition-colors sm:h-auto sm:w-auto sm:p-1.5"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(calendar.id)}
-                          className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-950/30 rounded transition-colors"
+                          aria-label={t('common.delete')}
+                          className="flex h-11 w-11 items-center justify-center text-slate-400 hover:text-red-400 hover:bg-red-950/30 rounded transition-colors sm:h-auto sm:w-auto sm:p-1.5"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

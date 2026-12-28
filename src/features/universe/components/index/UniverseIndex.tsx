@@ -66,17 +66,17 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
-      <div className="mx-auto w-full max-w-6xl px-4 py-6">
+      <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:py-6">
         {/* Header */}
-        <div className="mb-8 rounded-2xl border border-slate-800/80 bg-gradient-to-br from-violet-600/10 via-slate-900/70 to-slate-950/90 p-6 shadow-lg shadow-slate-950/10">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-violet-300">
+        <div className="mb-6 sm:mb-8 rounded-2xl border border-slate-800/80 bg-gradient-to-br from-violet-600/10 via-slate-900/70 to-slate-950/90 p-4 sm:p-6 shadow-lg shadow-slate-950/10">
+          <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+            <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+              <div className="shrink-0 rounded-xl border border-violet-500/30 bg-violet-500/10 p-2.5 sm:p-3 text-violet-300">
                 <Compass className="h-6 w-6" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs uppercase tracking-[0.3em] text-violet-400">{t('universe.title')}</p>
-                <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white">
+                <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                   {t('universe.index.title')}
                 </h1>
                 <p className="mt-2 max-w-xl text-sm text-slate-400">
@@ -86,7 +86,7 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
             </div>
             <button
               onClick={onCreateEntry}
-              className="flex items-center gap-2 rounded-xl border border-violet-500/50 bg-violet-600/20 px-4 py-2.5 text-sm font-medium text-violet-200 transition hover:border-violet-400 hover:bg-violet-600/30"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-violet-500/50 bg-violet-600/20 px-4 py-2.5 text-sm font-medium text-violet-200 transition hover:border-violet-400 hover:bg-violet-600/30"
             >
               <Plus className="h-4 w-4" />
               {t('universe.index.newEntry')}
@@ -107,12 +107,12 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
         </div>
 
         {/* Categories Grid */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
+        <div className="mb-6 sm:mb-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 className="text-sm font-medium text-slate-300">{t('universe.index.categories')}</h2>
             <button
               onClick={() => setShowNewCategory(!showNewCategory)}
-              className="flex items-center gap-2 rounded-lg border border-slate-700/50 bg-slate-800/40 px-3 py-1.5 text-xs text-slate-400 transition hover:border-slate-600 hover:bg-slate-800"
+              className="flex min-h-[44px] sm:min-h-0 items-center gap-2 rounded-lg border border-slate-700/50 bg-slate-800/40 px-3 py-1.5 text-xs text-slate-400 transition hover:border-slate-600 hover:bg-slate-800"
             >
               <FolderPlus className="h-3.5 w-3.5" />
               {t('universe.index.newCategory')}
@@ -128,7 +128,7 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   placeholder={t('universe.index.categoryNamePlaceholder')}
-                  className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
+                  className="w-full sm:flex-1 min-h-[44px] sm:min-h-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
                   onKeyDown={(e) => e.key === 'Enter' && handleCreateCategory()}
                 />
                 <input
@@ -136,13 +136,13 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
                   value={newCategoryDesc}
                   onChange={(e) => setNewCategoryDesc(e.target.value)}
                   placeholder={t('universe.index.descriptionOptional')}
-                  className="flex-[2] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
+                  className="w-full sm:flex-[2] min-h-[44px] sm:min-h-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none focus:border-violet-500"
                   onKeyDown={(e) => e.key === 'Enter' && handleCreateCategory()}
                 />
                 <button
                   onClick={handleCreateCategory}
                   disabled={!newCategoryName.trim()}
-                  className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-violet-500 disabled:opacity-50"
+                  className="min-h-[44px] sm:min-h-0 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-violet-500 disabled:opacity-50"
                 >
                   {t('universe.index.create')}
                 </button>
@@ -152,7 +152,7 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
                     setNewCategoryName('');
                     setNewCategoryDesc('');
                   }}
-                  className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-400 transition hover:bg-slate-800"
+                  className="min-h-[44px] sm:min-h-0 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-400 transition hover:bg-slate-800"
                 >
                   {t('universe.index.cancel')}
                 </button>
@@ -177,7 +177,7 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
                   <button
                     key={category.id}
                     onClick={() => onSelectCategory(category.id)}
-                    className="group flex items-start gap-4 rounded-2xl border border-slate-800/60 bg-slate-900/40 p-5 text-left transition hover:border-slate-700 hover:bg-slate-900/70"
+                    className="group flex items-start gap-3 sm:gap-4 rounded-2xl border border-slate-800/60 bg-slate-900/40 p-4 sm:p-5 text-left transition hover:border-slate-700 hover:bg-slate-900/70"
                   >
                     <div
                       className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
@@ -189,8 +189,8 @@ export const UniverseIndex: React.FC<UniverseIndexProps> = ({
                       <FileText className="h-5 w-5" color={color} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-slate-200 group-hover:text-white">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="min-w-0 break-words font-semibold text-slate-200 group-hover:text-white sm:break-normal">
                           {category.name}
                         </h3>
                         <ChevronRight className="h-4 w-4 text-slate-600 group-hover:text-slate-400 transition" />

@@ -74,7 +74,7 @@ export const RevisionsControl: React.FC<RevisionsControlProps> = ({ sceneId, flu
 
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)] px-4 py-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 sm:px-4">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           <History className="h-3.5 w-3.5 shrink-0 text-[var(--color-brand)]" />
           <span className="text-xs text-[var(--color-text-secondary)]">{t('manuscript.revisions.title')}</span>
@@ -86,7 +86,7 @@ export const RevisionsControl: React.FC<RevisionsControlProps> = ({ sceneId, flu
         {/* Estado de la escena: un desplegable para cambiarlo sin ir al arbol. */}
         {nodo && (
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+            <span className="hidden text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] sm:inline">
               {t('manuscript.status')}
             </span>
             <div className="relative flex items-center">
@@ -101,7 +101,7 @@ export const RevisionsControl: React.FC<RevisionsControlProps> = ({ sceneId, flu
                 }
                 title={`${t('manuscript.status')}: ${t(`manuscript.${estado}`)}`}
                 aria-label={t('manuscript.status')}
-                className="appearance-none rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-1.5 pl-6 pr-8 text-xs text-[var(--color-text-secondary)] outline-none transition-colors hover:bg-[var(--color-bg-hover)] focus:border-[var(--color-brand)]"
+                className="appearance-none rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] py-2 pl-6 pr-8 text-xs text-[var(--color-text-secondary)] outline-none transition-colors hover:bg-[var(--color-bg-hover)] focus:border-[var(--color-brand)] sm:py-1.5"
               >
                 {MANUSCRIPT_STATUSES.map((status) => (
                   <option key={status} value={status}>
@@ -116,7 +116,7 @@ export const RevisionsControl: React.FC<RevisionsControlProps> = ({ sceneId, flu
 
         <button
           onClick={() => setShowHistory(true)}
-          className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)] transition-colors"
+          className="flex items-center gap-1.5 text-xs px-3 py-2 sm:px-2.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)] transition-colors"
         >
           <FileClock className="h-3.5 w-3.5" />
           {t('manuscript.revisions.history')}
@@ -124,7 +124,7 @@ export const RevisionsControl: React.FC<RevisionsControlProps> = ({ sceneId, flu
 
         <button
           onClick={() => { setLocalError(null); setShowCreate(true); }}
-          className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-semibold transition-colors"
+          className="flex items-center gap-1.5 text-xs px-3 py-2 sm:px-2.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-lg bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-semibold transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('manuscript.revisions.create')}

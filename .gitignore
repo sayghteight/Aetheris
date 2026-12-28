@@ -27,3 +27,6 @@ docs
 # Tauri
 src-tauri/.env
 src-tauri/.keys/
+
+# Capturas del banco de pruebas movil
+preview-mobile/

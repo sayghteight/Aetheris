@@ -421,7 +421,7 @@ export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ c
           aria-label={t('contextMenu.label')}
           onKeyDown={handleMenuKeyDown}
           onContextMenu={(event) => event.preventDefault()}
-          className="fixed z-[9999] bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg shadow-xl py-1 min-w-[200px] outline-none overflow-hidden [touch-action:manipulation] [-webkit-touch-callout:none]"
+          className="fixed z-[9999] max-w-[calc(100vw-16px)] bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg shadow-xl py-1 min-w-[200px] outline-none overflow-hidden [touch-action:manipulation] [-webkit-touch-callout:none]"
           style={{ left: 0, top: 0 }}
         >
           {menu.items.map((item, index) => {
@@ -444,7 +444,7 @@ export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ c
                 disabled={item.disabled}
                 tabIndex={-1}
                 onClick={() => handleAction(item)}
-                className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${
+                className={`w-full flex items-center gap-2 px-3 py-2 min-h-[44px] text-sm text-left transition-colors ${
                   item.disabled
                     ? 'text-[var(--color-text-muted)] cursor-not-allowed'
                     : item.danger

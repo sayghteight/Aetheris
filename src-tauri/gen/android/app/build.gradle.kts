@@ -31,12 +31,9 @@ android {
             isDebuggable = true
             isJniDebuggable = true
             isMinifyEnabled = false
-            packaging {
-                jniLibs.keepDebugSymbols.add("*/arm64-v8a/*.so")
-                jniLibs.keepDebugSymbols.add("*/armeabi-v7a/*.so")
-                jniLibs.keepDebugSymbols.add("*/x86/*.so")
-                jniLibs.keepDebugSymbols.add("*/x86_64/*.so")
-            }
+            // Los simbolos de depuracion de la biblioteca nativa no se
+            // guardan: ocupan mas de 590 MB y el APK se vuelve inmanejable.
+            // Para leer un fallo nativo se compila aparte, con simbolos.
         }
         getByName("release") {
             optimization {

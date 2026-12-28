@@ -65,25 +65,25 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
-      <div className="mx-auto w-full max-w-6xl px-4 py-6">
+      <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:py-6">
         {/* Header */}
-        <div className="mb-8 flex items-center gap-4">
+        <div className="mb-6 sm:mb-8 flex flex-wrap items-center gap-3 sm:gap-4">
           <button
             onClick={onBack}
-            className="flex items-center gap-2 rounded-xl border border-slate-700/50 bg-slate-800/40 px-4 py-2 text-sm text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+            className="flex min-h-[44px] sm:min-h-0 items-center gap-2 rounded-xl border border-slate-700/50 bg-slate-800/40 px-4 py-2 text-sm text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
           >
             <ArrowLeft className="h-4 w-4" />
             {t('universe.categoryView.back')}
           </button>
-          <div>
-            <h1 className="text-2xl font-bold text-white">{category.name}</h1>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-white sm:text-2xl">{category.name}</h1>
             {category.description && (
-              <p className="mt-1 text-sm text-slate-400">{category.description}</p>
+              <p className="mt-1 text-sm text-slate-400 break-words sm:break-normal">{category.description}</p>
             )}
           </div>
           <button
             onClick={onCreateEntry}
-            className="ml-auto flex items-center gap-2 rounded-xl border border-violet-500/50 bg-violet-600/20 px-4 py-2 text-sm font-medium text-violet-200 transition hover:border-violet-400 hover:bg-violet-600/30"
+            className="ml-auto flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-violet-500/50 bg-violet-600/20 px-4 py-2 text-sm font-medium text-violet-200 transition hover:border-violet-400 hover:bg-violet-600/30"
           >
             <Plus className="h-4 w-4" />
             {t('universe.categoryView.newEntry')}
@@ -97,7 +97,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
             <p className="mt-4 text-slate-400">{t('universe.categoryView.noEntriesInCategory')}</p>
             <button
               onClick={onCreateEntry}
-              className="mt-4 flex items-center gap-2 rounded-lg bg-violet-600/20 px-4 py-2 text-sm text-violet-300 transition hover:bg-violet-600/30"
+              className="mt-4 flex min-h-[44px] items-center gap-2 rounded-lg bg-violet-600/20 px-4 py-2 text-sm text-violet-300 transition hover:bg-violet-600/30"
             >
               <Plus className="h-4 w-4" />
               {t('universe.categoryView.createFirstEntry')}
@@ -114,7 +114,7 @@ export const CategoryView: React.FC<CategoryViewProps> = ({
                 <button
                   key={entry.id}
                   onClick={() => onSelectEntry(entry.id)}
-                  className="group flex flex-col rounded-xl border border-slate-800/60 bg-slate-900/40 p-5 text-left transition hover:border-slate-700 hover:bg-slate-900/70"
+                  className="group flex flex-col rounded-xl border border-slate-800/60 bg-slate-900/40 p-4 sm:p-5 text-left transition hover:border-slate-700 hover:bg-slate-900/70"
                 >
                   <div className="mb-3 flex items-center gap-3">
                     <div

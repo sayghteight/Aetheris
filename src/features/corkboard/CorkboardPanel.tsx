@@ -5,6 +5,7 @@ import {
   useCorkboardStore,
 } from '../../store/corkboardStore';
 import { useI18n } from '../../i18n';
+import { useEsPantallaEstrecha } from '../../utils/useResponsive';
 import { CorkboardToolbar } from './CorkboardToolbar';
 import { CorkboardCardPreview } from './CorkboardCard';
 import { CorkboardGroupSection } from './CorkboardGroupSection';
@@ -63,6 +64,10 @@ export const CorkboardPanel: React.FC = () => {
     setDraggingId,
   } = useCorkboardStore();
   const [tagDialogOpen, setTagDialogOpen] = useState(false);
+
+  // En una pantalla estrecha los controles se agrandan para el dedo: el
+  // criterio es el ancho, no la plataforma.
+  const estrecha = useEsPantallaEstrecha();
 
   useEffect(() => {
     void load();
@@ -150,11 +155,11 @@ export const CorkboardPanel: React.FC = () => {
     <div className="flex h-full min-h-0 flex-col bg-[var(--color-bg-primary)]">
       {/* Cabecera */}
       <header className="flex items-center justify-between gap-3 px-4 pt-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-brand-bg)]">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-bg)]">
             <ScrollText className="h-4 w-4 text-[var(--color-brand)]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-base font-semibold text-[var(--color-text-primary)]">
               {t('corkboard.title')}
             </h1>
@@ -166,12 +171,12 @@ export const CorkboardPanel: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             onClick={() => void undoMove()}
             disabled={undoStack.length === 0}
             title={t('corkboard.undoMove')}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-brand)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[var(--color-text-secondary)]"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-brand)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[var(--color-text-secondary)] sm:h-8 sm:w-8"
           >
             <Undo className="h-3.5 w-3.5" />
           </button>
@@ -179,7 +184,7 @@ export const CorkboardPanel: React.FC = () => {
           <button
             onClick={() => void load()}
             title={t('corkboard.refresh')}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-brand)]"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-brand)] sm:h-8 sm:w-8"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -212,7 +217,7 @@ export const CorkboardPanel: React.FC = () => {
       )}
 
       {/* Contenido */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4">
         {error && (
           <div className="mb-4 rounded-xl border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-xs text-[var(--color-danger)]">
             {error}
@@ -253,6 +258,7 @@ export const CorkboardPanel: React.FC = () => {
                 key={group.id}
                 group={group}
                 draggable={puedeMover}
+                estrecha={estrecha}
               />
             ))}
           </div>
@@ -269,7 +275,7 @@ export const CorkboardPanel: React.FC = () => {
         <div className="flex justify-end border-t border-[var(--color-border)] px-4 py-2">
           <button
             onClick={() => void rebuildAppearances()}
-            className="text-[11px] text-[var(--color-text-muted)] underline-offset-2 hover:text-[var(--color-text-secondary)] hover:underline"
+            className="min-h-[44px] text-[11px] text-[var(--color-text-muted)] underline-offset-2 hover:text-[var(--color-text-secondary)] hover:underline sm:min-h-0"
           >
             {t('corkboard.rebuildAppearances')}
           </button>

@@ -367,24 +367,24 @@ export const MetricsPanel: React.FC = () => {
 
   return (
     <div className="flex-1 overflow-y-auto">
-      <div className="max-w-[1400px] mx-auto px-8 py-7 space-y-5">
+      <div className="max-w-[1400px] mx-auto w-full min-w-0 px-4 sm:px-8 py-4 sm:py-7 space-y-5">
         {/* Cabecera */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
               <BarChart3 className="w-5 h-5 text-emerald-400" />
             </div>
-            <div>
-              <h1 className="text-xl font-semibold text-[var(--color-text-primary)]">{t('metrics.title')}</h1>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-semibold text-[var(--color-text-primary)]">{t('metrics.title')}</h1>
               <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{t('metrics.subtitle')}</p>
             </div>
           </div>
 
           {/* Selector de periodo */}
-          <div className="relative shrink-0">
+          <div className="relative shrink-0 self-end sm:self-auto">
             <button
               onClick={() => setPeriodMenuOpen((open) => !open)}
-              className="flex items-center gap-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] hover:border-[var(--color-brand)] rounded-xl px-3.5 py-2 text-xs text-[var(--color-text-secondary)] transition-colors"
+              className="flex items-center gap-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] hover:border-[var(--color-brand)] rounded-xl px-3.5 py-2 min-h-[44px] sm:min-h-0 text-xs text-[var(--color-text-secondary)] transition-colors"
             >
               <Clock className="w-3.5 h-3.5" />
               {t(`metrics.period.${period}`)}
@@ -400,7 +400,7 @@ export const MetricsPanel: React.FC = () => {
                       setPeriod(item.key);
                       setPeriodMenuOpen(false);
                     }}
-                    className={`w-full text-left px-3.5 py-2 text-xs hover:bg-[var(--color-bg-hover)] transition-colors ${
+                    className={`w-full text-left px-3.5 py-2 min-h-[44px] sm:min-h-0 text-xs hover:bg-[var(--color-bg-hover)] transition-colors ${
                       item.key === period
                         ? 'text-emerald-400 font-semibold'
                         : 'text-[var(--color-text-secondary)]'
@@ -424,7 +424,7 @@ export const MetricsPanel: React.FC = () => {
             return (
               <div
                 key={kpi.key}
-                className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-5 relative overflow-hidden"
+                className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-5 relative overflow-hidden min-w-0"
               >
                 <div className={`w-9 h-9 rounded-xl ${styles.chip} flex items-center justify-center`}>
                   <Icon className={styles.icon} style={{ width: 18, height: 18 }} />
@@ -449,8 +449,8 @@ export const MetricsPanel: React.FC = () => {
         </div>
 
         {/* Objetivo diario + selector segmentado */}
-        <div className="flex items-stretch gap-4 flex-wrap">
-          <div className="flex-1 min-w-[320px] bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-5">
+        <div className="flex flex-col sm:flex-row sm:items-stretch gap-4 flex-wrap">
+          <div className="w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[320px] bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-5">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
                 <Target className="w-4 h-4 text-emerald-400" />
@@ -460,7 +460,7 @@ export const MetricsPanel: React.FC = () => {
                   <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('metrics.goal.title')}</h2>
                   <button
                     onClick={() => setEditingGoal((editing) => !editing)}
-                    className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors"
+                    className="p-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors"
                     title={t('metrics.goal.edit')}
                   >
                     <Pencil className="w-3 h-3" />
@@ -491,12 +491,12 @@ export const MetricsPanel: React.FC = () => {
                       if (e.key === 'Enter') void saveGoal();
                       if (e.key === 'Escape') setEditingGoal(false);
                     }}
-                    className="w-24 bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-lg px-2 py-1 text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-brand)]"
+                    className="w-24 min-h-[44px] sm:min-h-0 bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded-lg px-2 py-1 text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-brand)]"
                   />
                   <button
                     onClick={() => void saveGoal()}
                     disabled={savingGoal}
-                    className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 disabled:opacity-50 transition-colors"
+                    className="p-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 disabled:opacity-50 transition-colors"
                     title={t('common.save')}
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -517,13 +517,13 @@ export const MetricsPanel: React.FC = () => {
           </div>
 
           {/* Periodo segmentado */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-xl p-1">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+            <div className="flex items-center gap-1 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-xl p-1 w-full sm:w-auto">
               {PERIODS.map((item) => (
                 <button
                   key={item.key}
                   onClick={() => setPeriod(item.key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  className={`flex-1 sm:flex-none px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-colors ${
                     item.key === period
                       ? 'bg-emerald-500/20 text-emerald-400'
                       : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
@@ -536,7 +536,7 @@ export const MetricsPanel: React.FC = () => {
 
             <button
               onClick={exportCsv}
-              className="p-2.5 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-brand)] transition-colors"
+              className="p-2.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-brand)] transition-colors"
               title={t('metrics.export')}
             >
               <Download className="w-4 h-4" />
@@ -546,7 +546,7 @@ export const MetricsPanel: React.FC = () => {
 
         {/* Calendario + insights */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-          <div className="xl:col-span-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-5">
+          <div className="xl:col-span-2 min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-5">
             <div className="flex items-center justify-between gap-4 mb-4 flex-wrap">
               <div className="flex items-center gap-2.5">
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
@@ -568,7 +568,7 @@ export const MetricsPanel: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-5">
+          <div className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-5">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div className="flex items-center gap-2.5">
                 <Lightbulb className="w-4 h-4 text-emerald-400" />
@@ -576,7 +576,7 @@ export const MetricsPanel: React.FC = () => {
               </div>
               <button
                 onClick={() => setShowAllInsights((show) => !show)}
-                className="text-[11px] text-emerald-400 hover:underline transition-colors"
+                className="text-[11px] min-h-[44px] sm:min-h-0 flex items-center text-emerald-400 hover:underline transition-colors"
               >
                 {showAllInsights ? t('metrics.insights.less') : t('metrics.insights.more')}
               </button>
@@ -605,7 +605,7 @@ export const MetricsPanel: React.FC = () => {
 
         {/* Por capítulo + escenas más largas */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <div className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-5">
+          <div className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-5">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div className="flex items-center gap-2.5">
                 <BookOpen className="w-4 h-4 text-emerald-400" />
@@ -614,7 +614,7 @@ export const MetricsPanel: React.FC = () => {
               {metrics.chapters.length > 4 && (
                 <button
                   onClick={() => setShowAllChapters((show) => !show)}
-                  className="text-[11px] text-emerald-400 hover:underline transition-colors"
+                  className="text-[11px] min-h-[44px] sm:min-h-0 flex items-center text-emerald-400 hover:underline transition-colors"
                 >
                   {showAllChapters ? t('metrics.insights.less') : t('metrics.chapters.details')}
                 </button>
@@ -631,7 +631,7 @@ export const MetricsPanel: React.FC = () => {
                   return (
                     <div key={chapter.id}>
                       <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-xs text-[var(--color-text-primary)] truncate">{chapter.title}</span>
+                        <span className="text-xs text-[var(--color-text-primary)] truncate min-w-0">{chapter.title}</span>
                         <span className="text-[11px] text-[var(--color-text-muted)] whitespace-nowrap">
                           {format.format(chapter.words)} {t('metrics.words')} · {share.toFixed(1)}%
                         </span>
@@ -649,7 +649,7 @@ export const MetricsPanel: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-5">
+          <div className="min-w-0 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-2xl p-4 sm:p-5">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div className="flex items-center gap-2.5">
                 <PenLine className="w-4 h-4 text-violet-400" />
@@ -658,7 +658,7 @@ export const MetricsPanel: React.FC = () => {
               {metrics.topScenes.filter((scene) => scene.words > 0).length > 3 && (
                 <button
                   onClick={() => setShowAllScenes((show) => !show)}
-                  className="text-[11px] text-emerald-400 hover:underline transition-colors"
+                  className="text-[11px] min-h-[44px] sm:min-h-0 flex items-center text-emerald-400 hover:underline transition-colors"
                 >
                   {showAllScenes ? t('metrics.insights.less') : t('metrics.scenes.all')}
                 </button>

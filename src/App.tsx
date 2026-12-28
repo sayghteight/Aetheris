@@ -194,9 +194,9 @@ const App: React.FC = () => {
       : 'bg-[var(--color-bg-primary)] text-[var(--color-text-secondary)]';
 
   return (
-    <div className={`min-h-screen ${appShellClass}`}>
+    <div className={`min-h-[100dvh] ${appShellClass}`}>
       <div className={`absolute inset-0 pointer-events-none ${themeOverlayClass}`} />
-      <div className="relative z-10 h-screen">
+      <div className="relative z-10 h-[100dvh]">
         <WorkspaceLayout wordCount={wordCount} readTime={readTime} tabBar={<TabBar />}>
           <TabContent
             onStatsUpdate={(words, read) => {

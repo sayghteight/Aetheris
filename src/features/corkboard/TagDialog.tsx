@@ -70,11 +70,13 @@ export const TagDialog: React.FC<TagDialogProps> = ({ tag, onClose, onSaved }) =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4"
       onClick={onClose}
     >
+      {/* En un movil el dialogo puede ser mas alto que la pantalla: por eso
+          tiene su propio alto maximo y se desplaza dentro. */}
       <div
-        className="w-full max-w-sm rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5 shadow-2xl"
+        className="max-h-[calc(100dvh_-_2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -83,7 +85,7 @@ export const TagDialog: React.FC<TagDialogProps> = ({ tag, onClose, onSaved }) =
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] sm:inline-block sm:min-h-0 sm:min-w-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -104,7 +106,7 @@ export const TagDialog: React.FC<TagDialogProps> = ({ tag, onClose, onSaved }) =
             if (e.key === 'Escape') onClose();
           }}
           placeholder={t('corkboard.tagNamePlaceholder')}
-          className={`w-full bg-[var(--color-input-bg)] border rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none transition-colors ${
+          className={`min-h-[44px] w-full bg-[var(--color-input-bg)] border rounded-lg px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none transition-colors sm:min-h-0 ${
             error
               ? 'border-[var(--color-danger)]'
               : 'border-[var(--color-border)] focus:border-[var(--color-brand)]'
@@ -121,7 +123,7 @@ export const TagDialog: React.FC<TagDialogProps> = ({ tag, onClose, onSaved }) =
               key={c}
               type="button"
               onClick={() => setColor(c)}
-              className={`w-7 h-7 rounded-lg transition-transform ${
+              className={`h-11 w-11 rounded-lg transition-transform sm:h-7 sm:w-7 ${
                 color === c ? 'ring-2 ring-white/70 scale-110' : 'hover:scale-105'
               }`}
               style={{ backgroundColor: c }}
@@ -130,11 +132,11 @@ export const TagDialog: React.FC<TagDialogProps> = ({ tag, onClose, onSaved }) =
           ))}
         </div>
 
-        <div className="flex items-center justify-between mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mt-6">
           {tag ? (
             <button
               onClick={handleDelete}
-              className="flex items-center gap-1.5 text-xs text-[var(--color-danger)] hover:opacity-80"
+              className="flex min-h-[44px] items-center gap-1.5 text-xs text-[var(--color-danger)] hover:opacity-80 sm:min-h-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
               {t('corkboard.deleteTag')}
@@ -146,13 +148,13 @@ export const TagDialog: React.FC<TagDialogProps> = ({ tag, onClose, onSaved }) =
           <div className="flex gap-2">
             <button
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)]"
+              className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] sm:min-h-0"
             >
               {t('common.cancel')}
             </button>
             <button
               onClick={handleSave}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-inverse)] bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)]"
+              className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-inverse)] bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] sm:min-h-0"
             >
               {t('common.save')}
             </button>

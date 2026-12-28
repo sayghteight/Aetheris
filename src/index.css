@@ -608,10 +608,29 @@ body,
 }
 
 /* Los paneles anchos (el arbol del manuscrito, el panel del universo) no caben
-   en un movil: en vez de recortarse, se muestran a pantalla completa. */
-@media (max-width: 767px) {
+   en un movil: en vez de recortarse, se muestran a pantalla completa. El
+   corte es el mismo que usa el codigo para decidir la disposicion (720px). */
+@media (max-width: 720px) {
   .panel-ancho {
     width: 100% !important;
     min-width: 0 !important;
   }
+
+  /* Un campo de texto con letra pequena hace que el teclado del movil
+     amplie la pagina al enfocarlo, y despues ya no se ve la mitad de lo
+     que se esta escribiendo. Con 16px el teclado no toca la vista. */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Al tocar un boton no debe aparecer el rectangulo azul del navegador: en
+   un movil, con el dedo, se ve el destello en cada pulsacion. */
+button,
+a,
+label,
+summary {
+  -webkit-tap-highlight-color: transparent;
 }

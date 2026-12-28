@@ -273,7 +273,7 @@ export const GalleryBlock: React.FC<GalleryBlockProps> = ({ block, onUpdate, isE
 
     return (
       <div className="space-y-2">
-        <div className={`grid gap-2 ${content.layout === 'masonry' ? 'columns-2' : 'grid-cols-3'}`}>
+        <div className={`grid gap-2 ${content.layout === 'masonry' ? 'columns-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
           {content.assetIds.map((id, idx) => (
             <img
               key={idx}
@@ -299,7 +299,7 @@ export const GalleryBlock: React.FC<GalleryBlockProps> = ({ block, onUpdate, isE
       </div>
 
       {/* Image grid */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {content.assetIds.map((id, idx) => (
           <div key={idx} className="relative group">
             {imageUrls.has(id) ? (

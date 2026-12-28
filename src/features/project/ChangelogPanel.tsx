@@ -145,7 +145,7 @@ export const ChangelogPanel: React.FC = () => {
 
       {/* Contenido de la version */}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-6 py-7">
+        <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 sm:py-7">
           {section ? (
             <div
               className="changelog-body"

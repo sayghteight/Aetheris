@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useI18n } from '../../i18n';
+import { useEsPantallaEstrecha } from '../../utils/useResponsive';
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,6 +10,15 @@ import {
   Plus,
 } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+
+/**
+ * Ancho minimo de una celda del calendario, en pixeles.
+ *
+ * En una pantalla estrecha las columnas se encolan: con un ancho minimo la
+ * rejilla se puede desplazar con el dedo en vez de apretar los dias hasta
+ * hacerlos ilegibles.
+ */
+const ANCHO_MINIMO_CELDA = 44;
 
 interface CustomCalendar {
   id: string;
@@ -56,6 +66,7 @@ interface CalendarData {
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ calendars, onRefresh }) => {
   const { t } = useI18n();
+  const estrecha = useEsPantallaEstrecha();
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [selectedCalendar, setSelectedCalendar] = useState<CustomCalendar | null>(null);
   const [currentYear, setCurrentYear] = useState<number>(0);
@@ -300,97 +311,106 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ calendars, onRefresh
   const eventsThisMonth = events.filter(e => e.year === currentYear && e.month === currentMonthIndex + 1);
 
   return (
-    <div className="h-full flex flex-col bg-slate-900/50 pt-6 pr-6 pl-6 rounded-2xl border border-slate-800 overflow-hidden">
+    <div className="h-full flex flex-col bg-slate-900/50 pt-3 px-1 sm:pt-6 sm:px-6 rounded-2xl border border-slate-800 overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-800 bg-slate-900/80">
-        <div className="flex items-center justify-between mb-3">
+      <div className="p-3 sm:p-4 border-b border-slate-800 bg-slate-900/80">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <select
             value={selectedCalendar.id}
             onChange={(e) => {
               const cal = calendars.find(c => c.id === e.target.value);
               if (cal) setSelectedCalendar(cal);
             }}
-            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white outline-none"
+            className="min-w-0 h-11 sm:h-auto bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white outline-none"
           >
             {calendars.map(cal => <option key={cal.id} value={cal.id}>{cal.name}</option>)}
           </select>
 
-          <div className="flex items-center gap-4 px-2">
-            <button onClick={goToPrevMonth} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4 px-0 sm:px-2">
+            <button onClick={goToPrevMonth} aria-label="Mes anterior" className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors sm:h-auto sm:w-auto sm:p-2">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button onClick={goToNextMonth} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors">
+            <button onClick={goToNextMonth} aria-label="Mes siguiente" className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors sm:h-auto sm:w-auto sm:p-2">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-white">{currentMonth.name} {currentYear}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-white truncate">{currentMonth.name} {currentYear}</h2>
             {selectedCalendar.era_name && <p className="text-xs text-slate-500">{selectedCalendar.era_name}</p>}
           </div>
-          <button onClick={goToToday} className="px-3 py-1 text-xs text-slate-500 hover:text-white border border-slate-700 rounded-full transition-colors">
+          <button onClick={goToToday} className="min-h-[44px] shrink-0 px-3 py-1 text-xs text-slate-500 hover:text-white border border-slate-700 rounded-full transition-colors">
             Hoy
           </button>
         </div>
       </div>
 
-      {/* Day names */}
-      <div className="grid border-b border-slate-800" style={{ gridTemplateColumns: `repeat(${daysPerWeek}, 1fr)` }}>
-        {dayNames.map((day, i) => (
-          <div key={i} className="py-2 text-center text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-            {day.short}
+      {/* Cabecera de dias y rejilla.
+          En una pantalla estrecha cada celda necesita un ancho minimo: el bloque
+          entero se desplaza en horizontal con el dedo, en vez de apretar los
+          dias hasta que dejan de leerse. */}
+      <div className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden">
+        <div
+          className="flex h-full flex-col"
+          style={estrecha ? { minWidth: daysPerWeek * ANCHO_MINIMO_CELDA + (daysPerWeek - 1) * 4 } : undefined}
+        >
+          {/* Day names */}
+          <div className="shrink-0 grid border-b border-slate-800" style={{ gridTemplateColumns: `repeat(${daysPerWeek}, 1fr)` }}>
+            {dayNames.map((day, i) => (
+              <div key={i} className="py-2 text-center text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                {day.short}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Calendar grid */}
-      <div className="flex-1 p-2 overflow-hidden">
-        <div className="grid gap-1 h-full" style={{ gridTemplateColumns: `repeat(${daysPerWeek}, 1fr)`, gridTemplateRows: `repeat(${grid.length}, 1fr)` }}>
-          {grid.flatMap((row, rowIndex) =>
-            row.map((day, dayIndex) => {
-              if (day === null) return <div key={`${rowIndex}-${dayIndex}`} className="bg-slate-900/30 rounded" />;
+          {/* Calendar grid */}
+          <div className="grid min-h-0 flex-1 gap-1 p-2" style={{ gridTemplateColumns: `repeat(${daysPerWeek}, 1fr)`, gridTemplateRows: `repeat(${grid.length}, 1fr)` }}>
+            {grid.flatMap((row, rowIndex) =>
+              row.map((day, dayIndex) => {
+                if (day === null) return <div key={`${rowIndex}-${dayIndex}`} className="bg-slate-900/30 rounded" />;
 
-              const dayEvents = getEventsForDate(currentYear, currentMonthIndex + 1, day);
-              // Highlight first day of first month if viewing base year/month
-              const calendarBaseYear = calendarData.base_year || currentYear;
-              const isToday = calendarBaseYear === currentYear && currentMonthIndex === 0 && day === 1;
+                const dayEvents = getEventsForDate(currentYear, currentMonthIndex + 1, day);
+                // Highlight first day of first month if viewing base year/month
+                const calendarBaseYear = calendarData.base_year || currentYear;
+                const isToday = calendarBaseYear === currentYear && currentMonthIndex === 0 && day === 1;
 
-              return (
-                <button
-                  key={`${rowIndex}-${dayIndex}`}
-                  onClick={() => handleDayClick(day)}
-                  className={`relative rounded-lg flex flex-col items-center justify-center p-1 transition-all overflow-hidden ${
-                    isToday
-                      ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
-                      : 'bg-slate-800/50 hover:bg-slate-700/70 text-slate-300 hover:text-white'
-                  } ${dayEvents.length > 0 ? 'ring-1 ring-violet-500/40' : ''}`}
-                >
-                  <span className="text-sm font-medium">{day}</span>
-                  {dayEvents.length > 0 && (
-                    <div className="w-full mt-0.5 space-y-0.5">
-                      {dayEvents.slice(0, 2).map((ev, i) => (
-                        <div
-                          key={i}
-                          className={`px-1 py-0.5 rounded text-[9px] truncate leading-tight font-medium ${
-                            isToday ? 'bg-white/20 text-white' : 'bg-violet-900/50 text-violet-200'
-                          }`}
-                        >
-                          {ev.title}
-                        </div>
-                      ))}
-                      {dayEvents.length > 2 && (
-                        <div className={`text-[9px] font-medium text-center ${isToday ? 'text-white/80' : 'text-slate-400'}`}>
-                          +{dayEvents.length - 2}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </button>
-              );
-            })
-          )}
+                return (
+                  <button
+                    key={`${rowIndex}-${dayIndex}`}
+                    onClick={() => handleDayClick(day)}
+                    className={`relative rounded-lg flex flex-col items-center justify-center p-1 transition-all overflow-hidden ${
+                      isToday
+                        ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
+                        : 'bg-slate-800/50 hover:bg-slate-700/70 text-slate-300 hover:text-white'
+                    } ${dayEvents.length > 0 ? 'ring-1 ring-violet-500/40' : ''}`}
+                  >
+                    <span className="text-sm font-medium">{day}</span>
+                    {dayEvents.length > 0 && (
+                      <div className="w-full mt-0.5 space-y-0.5">
+                        {dayEvents.slice(0, 2).map((ev, i) => (
+                          <div
+                            key={i}
+                            className={`px-1 py-0.5 rounded text-[9px] truncate leading-tight font-medium ${
+                              isToday ? 'bg-white/20 text-white' : 'bg-violet-900/50 text-violet-200'
+                            }`}
+                          >
+                            {ev.title}
+                          </div>
+                        ))}
+                        {dayEvents.length > 2 && (
+                          <div className={`text-[9px] font-medium text-center ${isToday ? 'text-white/80' : 'text-slate-400'}`}>
+                            +{dayEvents.length - 2}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
         </div>
       </div>
 
@@ -407,7 +427,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ calendars, onRefresh
               <button
                 key={event.id}
                 onClick={(e) => handleEventClick(event, e)}
-                className="w-full flex items-center gap-2 px-2 py-1 rounded bg-slate-800/50 hover:bg-slate-800 text-left transition-colors"
+                className="w-full flex min-h-[44px] items-center gap-2 px-2 py-1 rounded bg-slate-800/50 hover:bg-slate-800 text-left transition-colors"
               >
                 <span className="text-xs font-mono text-emerald-400 w-6">{event.day}</span>
                 <span className="text-xs text-slate-200 truncate">{event.title}</span>
@@ -420,7 +440,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ calendars, onRefresh
       {/* Event Modal */}
       {showEventForm && selectedDate && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-4 sm:p-5 max-h-[90dvh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-white">
                 {editingEvent ? t('timeline.editEvent') : `${selectedDate.day} ${currentMonth.name}`}
@@ -432,20 +452,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ calendars, onRefresh
                 type="text" required value={eventForm.title}
                 onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })}
                 placeholder={t('timeline.eventTitlePlaceholder')}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 outline-none focus:border-emerald-500"
+                className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-600 outline-none focus:border-emerald-500"
               />
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[10px] text-slate-500 uppercase">{t('timeline.hour')}</label>
                   <input type="number" min="0" max="23" value={eventForm.hour}
                     onChange={(e) => setEventForm({ ...eventForm, hour: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-sm text-white outline-none focus:border-emerald-500" />
+                    className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-sm text-white outline-none focus:border-emerald-500" />
                 </div>
                 <div>
                   <label className="text-[10px] text-slate-500 uppercase">{t('timeline.minute')}</label>
                   <input type="number" min="0" max="59" value={eventForm.minute}
                     onChange={(e) => setEventForm({ ...eventForm, minute: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-sm text-white outline-none focus:border-emerald-500" />
+                    className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-sm text-white outline-none focus:border-emerald-500" />
                 </div>
               </div>
               <textarea value={eventForm.description}
@@ -456,16 +476,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ calendars, onRefresh
               <div className="flex gap-2 pt-1">
                 {editingEvent && (
                   <button type="button" onClick={() => handleDeleteEvent(editingEvent.id)}
-                    className="px-3 py-2 bg-red-900/30 hover:bg-red-900/50 text-red-400 rounded-lg transition-colors">
+                    className="flex h-11 w-11 items-center justify-center bg-red-900/30 hover:bg-red-900/50 text-red-400 rounded-lg transition-colors sm:h-auto sm:w-auto sm:px-3 sm:py-2">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
                 <button type="button" onClick={closeForm}
-                  className="flex-1 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium text-sm transition-colors">
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium text-sm transition-colors">
                   {t('common.cancel')}
                 </button>
                 <button type="submit"
-                  className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-semibold text-sm transition-colors">
+                  className="flex-1 min-h-[44px] px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-semibold text-sm transition-colors">
                   {editingEvent ? t('common.save') : <Plus className="w-4 h-4" />}
                 </button>
               </div>

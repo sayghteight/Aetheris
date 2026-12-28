@@ -61,6 +61,8 @@ interface CorkboardCardProps {
   card: Card;
   /** Si la tarjeta se puede arrastrar. */
   draggable?: boolean;
+  /** Si la pantalla es estrecha: los controles se agrandan para el dedo. */
+  estrecha?: boolean;
 }
 
 /**
@@ -69,7 +71,11 @@ interface CorkboardCardProps {
  * La sinopsis se edita aqui mismo y se guarda sola: es el mismo campo que
  * edita la vista del manuscrito, no una copia.
  */
-export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggable = false }) => {
+export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({
+  card,
+  draggable = false,
+  estrecha = false,
+}) => {
   const { t, language } = useI18n();
   const { updateSynopsis, updateStatus, setCardTags, setSceneEntity, data } = useCorkboardStore();
   const setActiveSceneId = useNavigationStore((s) => s.setActiveSceneId);
@@ -79,9 +85,11 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
     useSortable({ id: card.id, disabled: !draggable });
 
   // En una pantalla tactil el asa necesita un area de pulsacion grande: el
-  // dedo es mas gordo que el puntero del raton. En el escritorio se queda
-  // como estaba.
+  // dedo es mas gordo que el puntero del raton. En una ventana estrecha pasa
+  // lo mismo, aunque se maneje con el raton. En el escritorio se queda como
+  // estaba.
   const esTactil = useMemo(() => esPantallaTactil(), []);
+  const asaGrande = esTactil || estrecha;
 
   const [draft, setDraft] = useState(card.synopsis ?? '');
   const [tagDialogOpen, setTagDialogOpen] = useState(false);
@@ -163,7 +171,7 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
         transition,
         opacity: isDragging ? 0.4 : 1,
       }}
-      className="flex flex-col gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 transition-colors hover:border-[var(--color-brand)]/50"
+      className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-3 transition-colors hover:border-[var(--color-brand)]/50"
     >
       {/* Etiquetas y numero de escena */}
       <div className="flex items-start justify-between gap-2">
@@ -183,7 +191,7 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
             } ${
               // Sin esto el navegador se lleva el dedo como si fuera un
               // desplazamiento y el arrastre nunca empieza.
-              esTactil
+              asaGrande
                 ? 'flex h-11 w-11 items-center justify-center [touch-action:none]'
                 : 'p-0.5 [touch-action:none]'
             }`}
@@ -213,20 +221,26 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
             {card.number}
           </span>
 
-          <button
-            onClick={cycleStatus}
-            title={`${t('corkboard.status')}: ${t(`corkboard.statuses.${card.status}`)}`}
-            className="h-2.5 w-2.5 rounded-full transition-transform hover:scale-125"
-            style={{ backgroundColor: STATUS_COLORS[card.status] ?? '#64748b' }}
-          />
+          {/* El punto de estado es pequeño, pero el dedo necesita sitio:
+              el envoltorio le da el area de pulsacion sin agrandarlo. */}
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center sm:h-auto sm:w-auto">
+            <button
+              onClick={cycleStatus}
+              title={`${t('corkboard.status')}: ${t(`corkboard.statuses.${card.status}`)}`}
+              className="h-2.5 w-2.5 rounded-full transition-transform hover:scale-125"
+              style={{ backgroundColor: STATUS_COLORS[card.status] ?? '#64748b' }}
+            />
+          </span>
 
           <Popover
             align="right"
             trigger={<span className="text-sm leading-none text-[var(--color-text-muted)]">···</span>}
-            buttonClassName="px-1 rounded hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
+            buttonClassName="flex min-h-[44px] min-w-[44px] items-center justify-center rounded px-1 hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)] sm:inline-block sm:min-h-0 sm:min-w-0"
           >
             {(close) => (
-              <div className="max-h-[320px] overflow-y-auto">
+              // El alto maximo va en unidades de ventana: en un movil el menu
+              // no puede ser mas alto que la pantalla.
+              <div className="max-h-[50dvh] overflow-y-auto sm:max-h-[320px]">
                 {/* Estado */}
                 <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
                   {t('corkboard.status')}
@@ -238,7 +252,7 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
                       void updateStatus(card.id, status);
                       close();
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]"
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] sm:min-h-0"
                   >
                     <span
                       className="h-2 w-2 rounded-full"
@@ -259,7 +273,7 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
                     <button
                       key={tag.id}
                       onClick={() => toggleTag(tag.id)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]"
+                      className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] sm:min-h-0"
                     >
                       <span
                         className="h-2 w-2 rounded-sm"
@@ -272,7 +286,7 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
                 })}
                 <button
                   onClick={() => setTagDialogOpen(true)}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-brand)] hover:bg-[var(--color-bg-hover)]"
+                  className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-brand)] hover:bg-[var(--color-bg-hover)] sm:min-h-0"
                 >
                   <StickyNote className="h-3 w-3" />
                   {t('corkboard.newTag')}
@@ -298,7 +312,7 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
                         <button
                           key={entidad.id}
                           onClick={() => toggleEntity(entidad.id)}
-                          className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)]"
+                          className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] sm:min-h-0"
                         >
                           <span
                             className="h-2 w-2 rounded-sm"
@@ -317,7 +331,7 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
                     openScene();
                     close();
                   }}
-                  className="mt-2 flex w-full items-center gap-2 border-t border-[var(--color-border-subtle)] px-2 pt-2 text-left text-xs text-[var(--color-brand)] hover:bg-[var(--color-bg-hover)]"
+                  className="mt-2 flex min-h-[44px] w-full items-center gap-2 border-t border-[var(--color-border-subtle)] px-2 pt-2 text-left text-xs text-[var(--color-brand)] hover:bg-[var(--color-bg-hover)] sm:min-h-0"
                 >
                   <FileText className="h-3 w-3" />
                   {t('corkboard.openScene')}
@@ -331,7 +345,7 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
       {/* Titulo */}
       <button
         onClick={openScene}
-        className="text-left text-sm font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-brand)]"
+        className="min-h-[44px] text-left text-sm font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-brand)] sm:min-h-0"
       >
         {card.title}
       </button>
@@ -430,7 +444,7 @@ export const CorkboardCardPreview: React.FC<{ card: Card }> = ({ card }) => {
 
   return (
     <div
-      className="w-64 rotate-2 rounded-xl border border-[var(--color-brand)] bg-[var(--color-bg-secondary)] p-3 shadow-xl"
+      className="w-64 max-w-[calc(100vw-2rem)] rotate-2 rounded-xl border border-[var(--color-brand)] bg-[var(--color-bg-secondary)] p-3 shadow-xl"
       style={{
         borderLeftColor: accent,
         borderLeftWidth: accent ? 3 : undefined,

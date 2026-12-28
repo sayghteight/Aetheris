@@ -120,7 +120,7 @@ export const UpdatePanel: React.FC = () => {
 
   return (
     <div className="min-h-full overflow-y-auto">
-      <div className="max-w-2xl mx-auto px-6 py-12">
+      <div className="max-w-2xl mx-auto px-4 py-8 sm:px-6 sm:py-12">
         {/* Logo y versión */}
         <div className="flex flex-col items-center text-center mb-12">
           <div className="relative">

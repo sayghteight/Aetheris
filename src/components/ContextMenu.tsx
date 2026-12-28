@@ -42,24 +42,40 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, actions, onActio
 
   // Adjust position to keep menu within viewport
   useEffect(() => {
-    if (menuRef.current) {
-      const rect = menuRef.current.getBoundingClientRect();
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
+    if (!menuRef.current) return;
 
-      if (rect.right > viewportWidth) {
-        menuRef.current.style.left = `${x - rect.width}px`;
-      }
-      if (rect.bottom > viewportHeight) {
-        menuRef.current.style.top = `${y - rect.height}px`;
-      }
+    const rect = menuRef.current.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const margen = 8;
+
+    // El menu se ancla donde se ha tocado, pero sin salirse de la pantalla:
+    // en un movil el dedo puede pulsar muy cerca del borde.
+    let left = x;
+    let top = y;
+
+    if (left + rect.width + margen > viewportWidth) {
+      left = x - rect.width;
     }
+    if (left < margen) {
+      left = margen;
+    }
+
+    if (top + rect.height + margen > viewportHeight) {
+      top = y - rect.height;
+    }
+    if (top < margen) {
+      top = margen;
+    }
+
+    menuRef.current.style.left = `${left}px`;
+    menuRef.current.style.top = `${top}px`;
   }, [x, y]);
 
   return (
     <div
       ref={menuRef}
-      className="fixed z-50 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg shadow-xl py-1 min-w-[180px] overflow-hidden"
+      className="fixed z-50 max-w-[calc(100vw-16px)] bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg shadow-xl py-1 min-w-[180px] overflow-hidden"
       style={{ left: x, top: y }}
     >
       {actions.map((action, index) => {
@@ -72,7 +88,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, actions, onActio
             key={action.id}
             disabled={action.disabled}
             onClick={() => !action.disabled && onAction(action.id)}
-            className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${
+            className={`w-full flex items-center gap-2 px-3 py-2.5 min-h-[44px] text-sm text-left transition-colors ${
               action.disabled
                 ? 'text-[var(--color-text-muted)] cursor-not-allowed'
                 : action.danger
