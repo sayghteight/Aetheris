@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased] — Android
+
+### Added
+
+- **Aetheria runs on Android.** The application is built as a native APK from
+  the same code: the same editor, the same universe, the same corkboard, the
+  same metrics and the same export. The interface adapts to the phone: the
+  navigation column folds into a drawer, the buttons are sized for a finger,
+  the contextual menu opens with a long press, and the formatting bar gains a
+  save button so the manuscript can be saved without a physical keyboard.
+
+- **The sagas work on Android.** Android has no file-picker for folders, so a
+  saga is created inside the application's own folder, with its manifest and
+  its `novels/` directory, exactly as on the desktop. Its novels can be added
+  from the saga overview.
+
+- **Existing novels can be opened from the phone.** The native file picker
+  returns an Android `content://` URI rather than a path; the backend resolves
+  it through the system content provider, copies the novel into the
+  application's folder and opens the copy, leaving the original untouched.
+
+- **The guide for building, installing and testing on a phone is in
+  [ANDROID.md](ANDROID.md).**
+
+### Changed
+
+- **The application's data folder is now resolved by Tauri.** On the desktop
+  nothing changes: the settings, the recent projects and the backups stay in
+  the user's configuration folder. On Android they move to the application's
+  private directory, which is the only place the sandbox allows.
+
+- **The auto-updater is hidden on Android.** It downloads a desktop installer
+  and restarts the application, which does not apply to an APK: on Android the
+  update comes from the store or from reinstalling the APK.
+
+- **The spell checker of the system is used on Android.** With a finger there
+  are no Ctrl shortcuts, and the suggestions of the keyboard are one of the
+  few things that make up for them. The desktop keeps its own engine.
+
+---
+
 ## [0.2.4] — December 24, 2026
 
 ### Added

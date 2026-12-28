@@ -48,13 +48,16 @@ pub(crate) fn inicializar_novela(
 #[tauri::command]
 pub fn create_project(
     state: State<'_, AppState>,
+    app: tauri::AppHandle,
     path: String,
     title: String,
     author: String,
     genre: Option<String>,
     synopsis: Option<String>,
 ) -> Result<ProjectMetadata, String> {
-    let file_path = Path::new(&path);
+    // En Android la ruta del dialogo se ignora: la novela se crea dentro de la
+    // carpeta de la aplicacion, porque SQLite necesita un archivo de verdad.
+    let file_path = common::ruta_de_proyecto_nuevo(&app, &path, &title)?;
 
     // Validar extensión
     if file_path.extension().map_or(true, |ext| ext != "aer") {
@@ -64,15 +67,15 @@ pub fn create_project(
     // Si el archivo ya existia, su estado anterior se conserva en el sistema
     // nuevo de copias de seguridad antes de sobrescribirlo.
     if file_path.exists() {
-        if let Some(existing_id) = peek_project_id(file_path) {
+        if let Some(existing_id) = peek_project_id(&file_path) {
             let previous = ProjectContext::new(
                 existing_id,
                 title.clone(),
-                file_path.to_path_buf(),
+                file_path.clone(),
             );
             let _ = backup::migrate_legacy_backups(&previous);
             if let Ok(conn) =
-                Connection::open_with_flags(file_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+                Connection::open_with_flags(&file_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
             {
                 let _ = backup::update_main_backup(&conn, &previous);
             }
@@ -80,7 +83,7 @@ pub fn create_project(
     }
 
     // Conectar/Crear base de datos
-    let conn = Connection::open(file_path)
+    let conn = Connection::open(&file_path)
         .map_err(|e| format!("No se pudo crear el archivo del proyecto: {}", e))?;
 
     // Crear metadatos iniciales
@@ -242,9 +245,14 @@ fn count_rows(conn: &Connection, sql: &str) -> i32 {
 #[tauri::command]
 pub fn open_project(
     state: State<'_, AppState>,
+    app: tauri::AppHandle,
     path: String,
 ) -> Result<ProjectMetadata, String> {
-    open_project_impl(&state, &path)
+    // En Android el selector devuelve un URI `content://`: se copia a la
+    // carpeta de la aplicacion y se abre la copia.
+    let ruta = common::preparar_proyecto_para_abrir(&app, &path)?;
+
+    open_project_impl(&state, &ruta.to_string_lossy())
 }
 
 /// Logica de apertura de un proyecto, separada del comando para poder probarla.

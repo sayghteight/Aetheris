@@ -54,6 +54,7 @@
     "description": "Descripción de la saga",
     "createSaga": "Crear Saga",
     "openSaga": "Abrir Saga",
+    "noSagas": "Todavía no tienes ninguna saga.",
     "chooseFolder": "Elige la carpeta donde vivirá la saga",
     "backToLibrary": "Volver a la biblioteca",
     "backToSaga": "Volver a la saga",
@@ -866,6 +867,7 @@
     "dailyGoal": "Meta Diaria",
     "offline": "Sin conexión",
     "backToManuscript": "Volver al manuscrito",
+    "menu": "Menú",
     "exitToProjectSelector": "Salir a la biblioteca"
   },
   "ui": {

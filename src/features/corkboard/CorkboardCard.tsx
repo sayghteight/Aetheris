@@ -10,6 +10,7 @@ import {
 import { useI18n } from '../../i18n';
 import { useNavigationStore } from '../../store/navigationStore';
 import { useTabStore } from '../../store/tabStore';
+import { esPantallaTactil } from '../../utils/platform';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Popover } from './Popover';
@@ -76,6 +77,11 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
 
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: card.id, disabled: !draggable });
+
+  // En una pantalla tactil el asa necesita un area de pulsacion grande: el
+  // dedo es mas gordo que el puntero del raton. En el escritorio se queda
+  // como estaba.
+  const esTactil = useMemo(() => esPantallaTactil(), []);
 
   const [draft, setDraft] = useState(card.synopsis ?? '');
   const [tagDialogOpen, setTagDialogOpen] = useState(false);
@@ -170,10 +176,16 @@ export const CorkboardSceneCard: React.FC<CorkboardCardProps> = ({ card, draggab
             {...listeners}
             disabled={!draggable}
             title={draggable ? t('corkboard.dragHandle') : t('corkboard.dragDisabled')}
-            className={`shrink-0 rounded p-0.5 transition-colors ${
+            className={`shrink-0 rounded transition-colors ${
               draggable
                 ? 'cursor-grab text-[var(--color-text-muted)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-secondary)] active:cursor-grabbing'
                 : 'cursor-default text-[var(--color-text-muted)]/40'
+            } ${
+              // Sin esto el navegador se lleva el dedo como si fuera un
+              // desplazamiento y el arrastre nunca empieza.
+              esTactil
+                ? 'flex h-11 w-11 items-center justify-center [touch-action:none]'
+                : 'p-0.5 [touch-action:none]'
             }`}
           >
             <GripVertical className="h-3.5 w-3.5" />

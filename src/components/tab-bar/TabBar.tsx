@@ -1,12 +1,69 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Plus, RotateCcw } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { Tab } from './Tab';
 import { useTabStore, TabType } from '../../store/tabStore';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 interface TabBarProps {
   onOpenMainView?: (view: TabType) => void;
 }
+
+/**
+ * Una pestana que se puede reordenar arrastrándola.
+ *
+ * El arrastre lo lleva `@dnd-kit` con eventos de puntero, de modo que
+ * funciona igual con el raton y con el dedo: el drag & drop de HTML5 no
+ * existe en Android.
+ */
+interface SortableTabProps {
+  id: string;
+  onMiddleClick: (e: React.MouseEvent) => void;
+  children: React.ReactNode;
+}
+
+const SortableTab: React.FC<SortableTabProps> = ({ id, onMiddleClick, children }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } = useSortable({
+    id,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      data-tab-id={id}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+      className={`
+        relative transition-all duration-150
+        [touch-action:none]
+        ${isDragging ? 'opacity-50' : ''}
+        ${isOver ? 'before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-amber-500 before:rounded-full' : ''}
+      `}
+      {...attributes}
+      {...listeners}
+      onMouseDown={onMiddleClick}
+    >
+      {children}
+    </div>
+  );
+};
 
 export const TabBar: React.FC<TabBarProps> = ({ onOpenMainView }) => {
   const { t } = useI18n();
@@ -21,14 +78,21 @@ export const TabBar: React.FC<TabBarProps> = ({ onOpenMainView }) => {
   } = useTabStore();
 
   const tabBarRef = useRef<HTMLDivElement>(null);
-  const activeTabRef = useRef<HTMLDivElement>(null);
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const sensors = useSensors(
+    // Un poco de distancia: asi el arrastre no se confunde con el clic.
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   // Scroll active tab into view
   useEffect(() => {
-    if (activeTabRef.current && tabBarRef.current) {
-      activeTabRef.current.scrollIntoView({
+    const node = activeTabId
+      ? tabBarRef.current?.querySelector<HTMLDivElement>(`[data-tab-id="${activeTabId}"]`)
+      : null;
+
+    if (node) {
+      node.scrollIntoView({
         behavior: 'smooth',
         block: 'nearest',
         inline: 'center',
@@ -92,48 +156,21 @@ export const TabBar: React.FC<TabBarProps> = ({ onOpenMainView }) => {
     [closeTab]
   );
 
-  // Drag & Drop handlers
-  const handleDragStart = useCallback((e: React.DragEvent, index: number) => {
-    setDraggedIndex(index);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(index));
-  }, []);
+  // Al soltar, la pestana arrastrada se queda donde se ha dejado.
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
 
-  const handleDragOver = useCallback((e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    setDragOverIndex(index);
-  }, []);
+      const ids = tabs.map((tab) => tab.id);
+      const desde = ids.indexOf(String(active.id));
+      const hasta = ids.indexOf(String(over.id));
+      if (desde === -1 || hasta === -1) return;
 
-  const handleDragEnter = useCallback((e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    setDragOverIndex(index);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    // Only clear dragOverIndex if we're leaving the tab bar entirely
-    const relatedTarget = e.relatedTarget as Node | null;
-    if (!tabBarRef.current?.contains(relatedTarget)) {
-      setDragOverIndex(null);
-    }
-  }, []);
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent, dropIndex: number) => {
-      e.preventDefault();
-      if (draggedIndex !== null && draggedIndex !== dropIndex) {
-        reorderTabs(draggedIndex, dropIndex);
-      }
-      setDraggedIndex(null);
-      setDragOverIndex(null);
+      reorderTabs(desde, hasta);
     },
-    [draggedIndex, reorderTabs]
+    [tabs, reorderTabs]
   );
-
-  const handleDragEnd = useCallback(() => {
-    setDraggedIndex(null);
-    setDragOverIndex(null);
-  }, []);
 
   if (tabs.length === 0) {
     return null;
@@ -144,42 +181,34 @@ export const TabBar: React.FC<TabBarProps> = ({ onOpenMainView }) => {
       className="flex items-center shrink-0 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)] overflow-hidden"
       style={{ height: '40px' }}
     >
-      {/* Tabs container */}
-      <div
-        ref={tabBarRef}
-        className="flex items-center flex-1 overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--color-border)] scrollbar-track-transparent"
-        style={{ scrollbarWidth: 'thin' }}
-      >
-        {tabs.map((tab, index) => (
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        {/* Tabs container */}
+        <SortableContext items={tabs.map((tab) => tab.id)} strategy={horizontalListSortingStrategy}>
           <div
-            key={tab.id}
-            ref={tab.id === activeTabId ? activeTabRef : null}
-            draggable
-            onDragStart={(e) => handleDragStart(e, index)}
-            onDragOver={(e) => handleDragOver(e, index)}
-            onDragEnter={(e) => handleDragEnter(e, index)}
-            onDragLeave={handleDragLeave}
-            onDrop={(e) => handleDrop(e, index)}
-            onDragEnd={handleDragEnd}
-            onMouseDown={(e) => handleMiddleMouseClick(e, tab.id)}
-            className={`
-              relative transition-all duration-150
-              ${draggedIndex === index ? 'opacity-50' : ''}
-              ${dragOverIndex === index && draggedIndex !== null ? 'before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-amber-500 before:rounded-full' : ''}
-            `}
+            ref={tabBarRef}
+            className="flex items-center flex-1 overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--color-border)] scrollbar-track-transparent"
+            style={{ scrollbarWidth: 'thin' }}
           >
-            <Tab
-              id={tab.id}
-              type={tab.type}
-              title={tab.title}
-              isActive={tab.id === activeTabId}
-              isModified={tab.isModified}
-              onClick={() => setActiveTab(tab.id)}
-              onClose={(e) => handleCloseTab(e, tab.id)}
-            />
+            {tabs.map((tab) => (
+              <SortableTab
+                key={tab.id}
+                id={tab.id}
+                onMiddleClick={(e) => handleMiddleMouseClick(e, tab.id)}
+              >
+                <Tab
+                  id={tab.id}
+                  type={tab.type}
+                  title={tab.title}
+                  isActive={tab.id === activeTabId}
+                  isModified={tab.isModified}
+                  onClick={() => setActiveTab(tab.id)}
+                  onClose={(e) => handleCloseTab(e, tab.id)}
+                />
+              </SortableTab>
+            ))}
           </div>
-        ))}
-      </div>
+        </SortableContext>
+      </DndContext>
 
       {/* Right side controls */}
       <div className="flex items-center gap-1 px-2 shrink-0">

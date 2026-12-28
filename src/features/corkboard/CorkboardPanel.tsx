@@ -90,6 +90,9 @@ export const CorkboardPanel: React.FC = () => {
   const puedeMover = !hayFiltros && (groupBy === 'chapter' || groupBy === 'none');
 
   const sensors = useSensors(
+    // Un poco de distancia: asi el arrastre no se confunde con el scroll.
+    // En tactil el `touch-action: none` va en el asa (CorkboardCard): si se
+    // puso aqui, el panel dejaria de poder desplazarse con el dedo.
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor)
   );

@@ -5,6 +5,7 @@ import { useSettingsStore } from '../store/settingsStore';
 import { useAppSettingsStore } from '../store/appSettingsStore';
 import { openMainViewTab } from '../store/tabStore';
 import { APP_VERSION } from '../utils/version';
+import { isMobile } from '../utils/platform';
 import { useI18n } from '../i18n';
 import { SearchPanel } from '../features/search/SearchPanel';
 import { AppSettingsDialog } from '../features/settings/AppSettingsDialog';
@@ -27,6 +28,8 @@ import {
   Users,
   ScrollText,
   Layers,
+  Menu,
+  X,
 } from 'lucide-react';
 
 // Type for navigation views that can be opened as tabs
@@ -52,6 +55,15 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   const showWordCount = appSettings.showWordCount;
   const [searchOpen, setSearchOpen] = useState(false);
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
+  /**
+   * Si el menu lateral esta desplegado como cajon.
+   *
+   * En el escritorio la barra de navegacion esta siempre a la vista, asi que
+   * esto no se usa. En un movil la barra ocupa media pantalla, de modo que se
+   * esconde y sale como cajon por encima del contenido.
+   */
+  const [navAbierto, setNavAbierto] = useState(false);
+  const esMovil = isMobile();
   const { t } = useI18n();
 
   // Si la novela abierta es de una saga, se puede volver a la vista de la saga
@@ -77,27 +89,50 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
       if (e.key === 'Escape' && searchOpen) {
         setSearchOpen(false);
       }
+      // El cajon de navegacion se cierra con Escape, como cualquier menu.
+      if (e.key === 'Escape' && navAbierto) {
+        setNavAbierto(false);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchOpen]);
+  }, [searchOpen, navAbierto]);
 
   const toggleFocusMode = () => {
     const next = settings.focus_mode === 'standard' ? 'focus' : 'standard';
     saveSettings({ ...settings, focus_mode: next });
   };
 
+  /** Abre una vista y, en movil, cierra el cajon de navegacion. */
+  const irA = (view: MainViewTabType) => {
+    openMainViewTab(view);
+    setNavAbierto(false);
+  };
+
   return (
     <div className="h-screen w-screen flex flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] overflow-hidden font-sans selection:bg-[var(--color-accent)] selection:text-[var(--color-text-inverse)]">
       {/* Top bar */}
-      <header className="h-12 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 backdrop-blur-sm flex items-center justify-between px-4 z-20 shrink-0">
-        {/* Left — back + project info */}
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="h-12 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 backdrop-blur-sm flex items-center justify-between pl-2 pr-3 sm:px-4 z-20 shrink-0 pt-[env(safe-area-inset-top)] box-border">
+        {/* Left — menu + back + project info */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {/* En movil la navegacion sale de un cajon, asi que hace falta el boton */}
+          {esMovil && (
+            <button
+              onClick={() => setNavAbierto(true)}
+              className="w-10 h-10 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0"
+              title={t('common.menu')}
+              aria-label={t('common.menu')}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          )}
+
           {/* Back button */}
           <button
             onClick={() => openMainViewTab('manuscript')}
-            className="w-8 h-8 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0"
-            title="{t('common.backToManuscript')}"
+            className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0`}
+            title={t('common.backToManuscript')}
+            aria-label={t('common.backToManuscript')}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
@@ -107,8 +142,9 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           {/* Exit button */}
           <button
             onClick={exitToLibrary}
-            className="w-8 h-8 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-red-400 hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0"
+            className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-red-400 hover:bg-[var(--color-bg-hover)] transition-colors duration-150 shrink-0`}
             title={t('common.exitToProjectSelector')}
+            aria-label={t('common.exitToProjectSelector')}
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -126,7 +162,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             </div>
           </div>
           {currentProject?.genre && (
-            <span className="text-[10px] text-[var(--color-accent)] bg-[var(--color-accent-bg)] px-1.5 py-0.5 rounded border border-[var(--color-accent-border)] shrink-0">
+            <span className="hidden sm:inline text-[10px] text-[var(--color-accent)] bg-[var(--color-accent-bg)] px-1.5 py-0.5 rounded border border-[var(--color-accent-border)] shrink-0">
               {currentProject.genre}
             </span>
           )}
@@ -145,7 +181,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
               {/* El universo, la linea temporal y los calendarios son los de la saga */}
               <span
-                className="lib-ring flex items-center gap-1.5 rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)] shrink-0"
+                className="lib-ring hidden sm:flex items-center gap-1.5 rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)] shrink-0"
                 title={t('saga.sharedBadgeHint')}
               >
                 <Globe className="w-3 h-3" />
@@ -156,18 +192,25 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         </div>
 
         {/* Right — search + focus mode */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {/* Search */}
           <div className={`items-center gap-2 transition-all duration-200 ${searchOpen ? 'flex' : 'flex'}`}>
             {searchOpen ? (
-              <div className="w-[420px] h-[500px] absolute top-14 right-4 z-50 shadow-2xl rounded-2xl overflow-hidden">
+              <div
+                className={
+                  esMovil
+                    ? 'fixed inset-x-2 top-14 bottom-2 z-50 shadow-2xl rounded-2xl overflow-hidden'
+                    : 'w-[420px] h-[500px] absolute top-14 right-4 z-50 shadow-2xl rounded-2xl overflow-hidden'
+                }
+              >
                 <SearchPanel />
               </div>
             ) : (
               <button
                 onClick={() => setSearchOpen(true)}
-                className="w-8 h-8 flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150"
+                className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150`}
                 title="Search (Ctrl+Shift+F)"
+                aria-label={t('common.search')}
               >
                 <Search className="w-3.5 h-3.5" />
               </button>
@@ -177,8 +220,9 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           {/* Ajustes de la aplicacion */}
           <button
             onClick={() => setAppSettingsOpen(true)}
-            className="w-8 h-8 flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150"
+            className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} flex items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150`}
             title={t('appSettings.title')}
+            aria-label={t('appSettings.title')}
           >
             <Settings className="w-3.5 h-3.5" />
           </button>
@@ -186,12 +230,13 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           {/* Focus mode toggle */}
           <button
             onClick={toggleFocusMode}
-            className={`w-8 h-8 flex items-center justify-center rounded transition-colors duration-150 ${
+            className={`${esMovil ? 'w-10 h-10' : 'w-8 h-8'} hidden sm:flex items-center justify-center rounded transition-colors duration-150 ${
               settings.focus_mode !== 'standard'
                 ? 'text-[var(--color-accent)] bg-[var(--color-accent-bg)] hover:bg-[var(--color-accent-bg)]'
                 : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)]'
             }`}
             title={settings.focus_mode === 'standard' ? t('ui.enableFocusMode') : t('ui.disableFocusMode')}
+            aria-label={settings.focus_mode === 'standard' ? t('ui.enableFocusMode') : t('ui.disableFocusMode')}
           >
             {settings.focus_mode === 'standard' ? (
               <Maximize2 className="w-3.5 h-3.5" />
@@ -204,16 +249,45 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
       {/* Main Workspace Area */}
       <div className="flex-1 flex overflow-hidden">
+        {/* En movil la navegacion se abre como cajon: el fondo se oscurece y
+            un toque fuera lo cierra. */}
+        {esMovil && navAbierto && (
+          <div
+            className="fixed inset-0 z-40 bg-black/50"
+            onClick={() => setNavAbierto(false)}
+            aria-hidden="true"
+          />
+        )}
+
         {/* Navigation Bar (Slim Left Column) */}
-        <nav className="w-48 border-r border-[var(--color-border)] bg-gradient-to-b from-[var(--color-bg-secondary)] to-[var(--color-bg-primary)] flex flex-col shrink-0">
+        <nav
+          className={
+            esMovil
+              ? `fixed inset-y-0 left-0 z-50 w-64 flex flex-col border-r border-[var(--color-border)] bg-gradient-to-b from-[var(--color-bg-secondary)] to-[var(--color-bg-primary)] transition-transform duration-200 ${navAbierto ? 'translate-x-0' : '-translate-x-full'}`
+              : 'w-48 border-r border-[var(--color-border)] bg-gradient-to-b from-[var(--color-bg-secondary)] to-[var(--color-bg-primary)] flex flex-col shrink-0'
+          }
+          aria-label={t('common.menu')}
+        >
           {/* Logo area */}
-          <div className="px-4 pt-5 pb-4">
+          <div className="px-4 pt-5 pb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-6 h-6 bg-gradient-to-br from-amber-500 to-orange-600 rounded flex items-center justify-center">
                 <Sparkles className="w-3.5 h-3.5 text-white" />
               </div>
               <span className="text-xs font-semibold tracking-widest text-[var(--color-text-secondary)] uppercase">Aetheria</span>
             </div>
+
+            {/* En movil el cajon se cierra con este boton */}
+            {esMovil && (
+              <button
+                onClick={() => setNavAbierto(false)}
+                className="w-10 h-10 -mr-2 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] transition-colors duration-150"
+                title={t('common.close')}
+                aria-label={t('common.close')}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {/* Section label */}
@@ -237,7 +311,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               return (
                 <button
                   key={item.view}
-                  onClick={() => openMainViewTab(item.view)}
+                  onClick={() => irA(item.view)}
                   className="group relative flex items-center gap-2.5 pl-3 pr-2 py-2 rounded text-left transition-all duration-150 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
                 >
                   <Icon className="w-4 h-4 shrink-0 transition-colors text-[var(--color-text-muted)] group-hover:text-[var(--color-text-secondary)]" />
@@ -260,7 +334,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               return (
                 <button
                   key={item.view}
-                  onClick={() => openMainViewTab(item.view)}
+                  onClick={() => irA(item.view)}
                   className="group relative flex items-center gap-2.5 pl-3 pr-2 py-2 rounded text-left transition-all duration-150 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
                 >
                   <Icon className="w-4 h-4 shrink-0 transition-colors text-[var(--color-text-muted)] group-hover:text-[var(--color-text-secondary)]" />
@@ -284,7 +358,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               return (
                 <button
                   key={item.view}
-                  onClick={() => openMainViewTab(item.view)}
+                  onClick={() => irA(item.view)}
                   className="group relative flex items-center gap-2.5 pl-3 pr-2 py-2 rounded text-left transition-all duration-150 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
                 >
                   <Icon className="w-4 h-4 shrink-0 transition-colors text-[var(--color-text-muted)] group-hover:text-[var(--color-text-secondary)]" />
@@ -322,17 +396,17 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
       </div>
 
       {/* Bottom Status Bar */}
-      <footer className="h-10 border-t border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 flex items-center justify-between px-4 text-xs text-[var(--color-text-muted)] shrink-0 select-none">
-        <div className="flex items-center gap-4">
+      <footer className="h-10 border-t border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 flex items-center justify-between px-3 sm:px-4 text-xs text-[var(--color-text-muted)] shrink-0 select-none pb-[env(safe-area-inset-bottom)] box-border">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           {showWordCount && (
             <>
-              <span>{t('common.words')}: <strong className="text-[var(--color-text-secondary)]">{wordCount}</strong></span>
-              <span className="opacity-40">·</span>
+              <span className="truncate">{t('common.words')}: <strong className="text-[var(--color-text-secondary)]">{wordCount}</strong></span>
+              <span className="opacity-40 hidden sm:inline">·</span>
             </>
           )}
-          <span>{t('common.reading')}: <strong className="text-[var(--color-text-secondary)]">~{readTime} min</strong></span>
-          <span className="opacity-40">·</span>
-          <div className="flex items-center gap-1.5">
+          <span className="truncate">{t('common.reading')}: <strong className="text-[var(--color-text-secondary)]">~{readTime} min</strong></span>
+          <span className="opacity-40 hidden sm:inline">·</span>
+          <div className="hidden sm:flex items-center gap-1.5">
             <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
             <span className="text-emerald-500 font-semibold">{t('common.offline')}</span>
           </div>

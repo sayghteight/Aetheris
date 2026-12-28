@@ -210,13 +210,11 @@ pub async fn export_manuscript_to_file(
         return Ok(None);
     };
 
-    let path = path
-        .into_path()
-        .map_err(|e| format!("La ruta elegida no es valida: {}", e))?;
+    // En Android lo que devuelve el dialogo es un URI `content://`, no una
+    // ruta, asi que la escritura la hace el plugin `fs`, que sabe abrirlo.
+    crate::filepick::escribir_bytes(&app, &path, &bytes)?;
 
-    fs::write(&path, &bytes).map_err(|e| format!("Error guardando archivo: {}", e))?;
-
-    Ok(Some(path.to_string_lossy().to_string()))
+    Ok(Some(path.to_string()))
 }
 
 // ─── Universe Wiki Commands ──────────────────────────────────────────────────

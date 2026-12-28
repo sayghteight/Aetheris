@@ -9,6 +9,9 @@ use serde::{Serialize, Deserialize};
 /// abierto.
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default, rename_all = "camelCase")]
+// En Android el tamano de la ventana no se restaura, asi que estos ajustes no
+// se leen alli.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub struct AppSettings {
     /// Tema de la interfaz: midnight | aurora | noir | light
     pub theme: String,

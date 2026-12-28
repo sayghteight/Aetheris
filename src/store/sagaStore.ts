@@ -91,17 +91,55 @@ export interface SagaSharedData {
 }
 
 /**
+ * Dice si una ruta es un URI del selector de archivos de Android.
+ *
+ * Un URI `content://` no es un camino del disco: no se puede partir en
+ * carpetas ni comparar con otra ruta.
+ */
+export function esUri(ruta: string): boolean {
+  return /^content:\/\//i.test(ruta);
+}
+
+/**
  * Dice si un archivo `.aer` vive dentro de una saga.
  *
  * Las novelas de una saga se guardan en `<saga>/novels/`, asi que hay que
  * mirar toda la ruta: no basta con la carpeta que las contiene.
+ *
+ * En Android la ruta puede ser un URI `content://` del selector de archivos,
+ * que no dice nada de donde esta la novela. Por eso quien llama puede pasar
+ * el `kind` que ya sabe: si lo dice, se fia de el; si no, se deduce de la
+ * ruta.
  */
-export function isSagaNovelPath(filePath: string): boolean {
-  const parts = filePath.replace(/\\/g, '/').split('/');
+export function isSagaNovelPath(filePath: string, kind?: string): boolean {
+  // Cuando se sabe si es una saga o no, no hace falta adivinar.
+  if (kind === 'saga') return true;
+  if (kind === 'novel') return false;
+
+  // Un URI `content://` no es una ruta: no hay manera de saber por donde va.
+  if (esUri(filePath)) return false;
+
+  // Un URI `file://` es una ruta con otra forma: se le quita el prefijo.
+  const ruta = filePath.replace(/^file:\/\//i, '');
+  const parts = ruta.replace(/\\/g, '/').split('/');
   // La ultima parte es el nombre del archivo: se miran solo las carpetas.
   return parts
     .slice(0, -1)
     .some((parte) => parte.toLowerCase().endsWith(SAGA_EXTENSION));
+}
+
+/**
+ * Dice si dos rutas apuntan al mismo archivo.
+ *
+ * Se comparan sin distincion de mayusculas porque el mismo archivo se puede
+ * escribir de otra forma en Windows y en el disco. Un URI `content://` no se
+ * puede comparar: no es un camino del disco.
+ */
+function sonLaMismaRuta(a: string, b: string): boolean {
+  if (esUri(a) || esUri(b)) return false;
+  const normalizar = (ruta: string) =>
+    ruta.replace(/^file:\/\//i, '').replace(/\\/g, '/').toLowerCase();
+  return normalizar(a) === normalizar(b);
 }
 
 interface SagaState {
@@ -389,7 +427,7 @@ export const useSagaStore = create<SagaState>((set, get) => ({
 
     // La saga se queda solo si la novela abierta es una de las suyas.
     const es_suya = saga.novels.some(
-      (novela) => novela.path.toLowerCase() === projectPath.toLowerCase()
+      (novela) => sonLaMismaRuta(novela.path, projectPath)
     );
 
     if (!es_suya) {

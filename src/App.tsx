@@ -9,6 +9,7 @@ import { useAppSettingsStore } from './store/appSettingsStore';
 import { useWorkspaceStore } from './store/workspaceStore';
 import { useTabStore } from './store/tabStore';
 import { useI18n } from './i18n';
+import { isMobile } from './utils/platform';
 import { ProjectSetup } from './features/project/ProjectSetup';
 import { ProjectMigrationDialog } from './features/project/ProjectMigrationDialog';
 import { SagaOverview } from './features/saga/SagaOverview';
@@ -77,9 +78,13 @@ const App: React.FC = () => {
     // Las llamadas a la ventana pueden lanzar si el runtime no esta disponible:
     // un fallo aqui no debe derribar la aplicacion.
     try {
-      getCurrentWebview().setZoom(appSettings.interfaceZoom).catch(() => {});
-      getCurrentWindow().setAlwaysOnTop(appSettings.alwaysOnTop).catch(() => {});
-      getCurrentWindow().setResizable(appSettings.resizable).catch(() => {});
+      // En Android no hay ventana que dimensionar ni zoom que aplicar: el
+      // WebView ocupa la pantalla y el sistema pone el tamaño.
+      if (!isMobile()) {
+        getCurrentWebview().setZoom(appSettings.interfaceZoom).catch(() => {});
+        getCurrentWindow().setAlwaysOnTop(appSettings.alwaysOnTop).catch(() => {});
+        getCurrentWindow().setResizable(appSettings.resizable).catch(() => {});
+      }
     } catch (error) {
       console.error(error);
     }
@@ -200,7 +205,9 @@ const App: React.FC = () => {
             }}
           />
         </WorkspaceLayout>
-        <UpdateDialog />
+        {/* En Android las actualizaciones las instala la tienda o se
+            reinstala el APK a mano: el autoactualizador no aplica. */}
+        {!isMobile() && <UpdateDialog />}
       </div>
 
       <CloseGuard />

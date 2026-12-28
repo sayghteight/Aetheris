@@ -6,5 +6,7 @@
 # will have schema files for capabilities auto-completion
 /gen/schemas
 
-# Android project scaffolding (Aetheris is desktop-only)
-/gen/android
+# The Android project scaffolding IS committed: it is what makes the Android
+# build reproducible (the Gradle wrapper, the buildSrc plugin and the
+# manifest). The files that the build regenerates on its own are ignored by
+# the .gitignore inside gen/android.

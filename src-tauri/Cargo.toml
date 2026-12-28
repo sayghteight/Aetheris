@@ -28,11 +28,16 @@ chrono = { version = "0.4", features = ["serde"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-updater = "2"
-dirs = "7"
 zip = "9"
 printpdf = "0.13"
 reqwest = { version = "0.13", features = ["blocking", "json"] }
 regex = "1"
+
+# En Android la carpeta de datos la resuelve Tauri (`app_data_dir`), asi que
+# `dirs` no hace falta ahi: en ese sistema `dirs::config_dir()` no devuelve
+# nada. En el escritorio sigue siendo el sitio donde viven los ajustes.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+dirs = "7"
 
 
 

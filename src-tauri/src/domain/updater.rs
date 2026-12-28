@@ -85,6 +85,7 @@ pub struct AppUpdateInfo {
 /// Progreso de la descarga de una actualizacion.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub struct UpdateProgress {
     /// Bytes descargados hasta ahora.
     pub downloaded: u64,

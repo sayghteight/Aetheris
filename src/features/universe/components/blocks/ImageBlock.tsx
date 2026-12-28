@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Image as ImageIcon, Upload, X, Loader2 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import type { UniverseBlock, BlockContent } from '../../types';
 import { useI18n } from '../../../../i18n';
+import { isMobile } from '../../../../utils/platform';
 
 interface ProjectAsset {
   id: string;
@@ -12,6 +13,30 @@ interface ProjectAsset {
   data: number[];
   created_at: string;
 }
+
+/** Formatos de imagen que se admiten, los mismos que acepta el backend. */
+const EXTENSIONES_PERMITIDAS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'];
+
+/** Filtro del selector de archivos, con el mismo listado de formatos. */
+const FILTRO_IMAGENES =
+  'image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/bmp,.png,.jpg,.jpeg,.gif,.webp,.svg,.bmp';
+
+/** Tope de tamano de una imagen, el mismo que impone el backend. */
+const TAMANO_MAXIMO = 32 * 1024 * 1024;
+
+/** Tipo MIME de cada formato, para cuando el archivo no lo trae. */
+const MIME_POR_EXTENSION: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  bmp: 'image/bmp',
+};
+
+/** Extension en minusculas del nombre de un archivo. */
+const extensionDe = (nombre: string): string => nombre.split('.').pop()?.toLowerCase() || '';
 
 interface ImageBlockProps {
   block: UniverseBlock;
@@ -32,6 +57,10 @@ export const ImageBlock: React.FC<ImageBlockProps> = ({ block, onUpdate, isEditi
   const [isUploading, setIsUploading] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  /** Aviso de una subida que no ha podido hacerse (ruta de Android). */
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  /** Input oculto: en Android es el navegador el que da el archivo con su nombre. */
+  const inputArchivoRef = useRef<HTMLInputElement | null>(null);
 
   const sizeStyles = {
     small: 'max-h-48',
@@ -69,6 +98,14 @@ export const ImageBlock: React.FC<ImageBlockProps> = ({ block, onUpdate, isEditi
   };
 
   const handleFileUpload = async () => {
+    // En Android el dialogo nativo devuelve un URI `content://` del que no se
+    // puede sacar el nombre del archivo: se usa un input oculto, que entrega
+    // el archivo con su nombre y sus bytes de verdad.
+    if (isMobile()) {
+      inputArchivoRef.current?.click();
+      return;
+    }
+
     try {
       setIsUploading(true);
 
@@ -94,16 +131,7 @@ export const ImageBlock: React.FC<ImageBlockProps> = ({ block, onUpdate, isEditi
       );
 
       const ext = filePath.split('.').pop()?.toLowerCase() || '';
-      const mimeTypes: Record<string, string> = {
-        png: 'image/png',
-        jpg: 'image/jpeg',
-        jpeg: 'image/jpeg',
-        gif: 'image/gif',
-        webp: 'image/webp',
-        svg: 'image/svg+xml',
-        bmp: 'image/bmp'
-      };
-      const mimeType = mimeTypes[ext] || 'application/octet-stream';
+      const mimeType = MIME_POR_EXTENSION[ext] || 'application/octet-stream';
       const filename = filePath.split(/[\\/]/).pop() || 'image';
 
       const asset = await invoke<ProjectAsset>('upload_asset', {
@@ -123,6 +151,56 @@ export const ImageBlock: React.FC<ImageBlockProps> = ({ block, onUpdate, isEditi
       console.error('Error uploading file:', e);
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  /**
+   * Sube la imagen elegida con el input oculto: es la ruta de Android.
+   *
+   * El archivo llega con su nombre y sus bytes, sin pasar por el backend
+   * `read_local_asset`: el contenido va directo a `upload_asset`, que ya
+   * guarda el binario en la base de datos.
+   */
+  const handleArchivoElegido = async (files: FileList | null) => {
+    const archivo = Array.from(files ?? [])[0];
+    if (!archivo) return;
+
+    setUploadError(null);
+    setIsUploading(true);
+
+    try {
+      const filename = archivo.name || 'image';
+      const ext = extensionDe(filename);
+
+      if (!EXTENSIONES_PERMITIDAS.includes(ext)) {
+        setUploadError(t('universe.blocks.imageTypeNotAllowed'));
+        return;
+      }
+      if (archivo.size > TAMANO_MAXIMO) {
+        setUploadError(t('universe.blocks.imageTooLarge'));
+        return;
+      }
+
+      const datos = new Uint8Array(await archivo.arrayBuffer());
+      const mimeType = archivo.type || MIME_POR_EXTENSION[ext] || 'application/octet-stream';
+
+      const asset = await invoke<ProjectAsset>('upload_asset', {
+        filename,
+        mimeType,
+        data: Array.from(datos)
+      });
+
+      const blob = new Blob([datos], { type: mimeType });
+      setImageUrl(URL.createObjectURL(blob));
+
+      onUpdate({ ...content, assetId: asset.id });
+    } catch (e) {
+      console.error('Error uploading file:', e);
+      setUploadError(t('universe.blocks.uploadFailed'));
+    } finally {
+      setIsUploading(false);
+      // El input se vacia para que se pueda elegir el mismo archivo otra vez.
+      if (inputArchivoRef.current) inputArchivoRef.current.value = '';
     }
   };
 
@@ -213,6 +291,20 @@ export const ImageBlock: React.FC<ImageBlockProps> = ({ block, onUpdate, isEditi
           </button>
         )}
       </div>
+
+      {/* Selector de archivos oculto: en Android el navegador entrega el
+          archivo con su nombre de verdad, en vez de un URI `content://`. */}
+      <input
+        ref={inputArchivoRef}
+        type="file"
+        accept={FILTRO_IMAGENES}
+        className="hidden"
+        onChange={(e) => void handleArchivoElegido(e.target.files)}
+      />
+
+      {uploadError && (
+        <p className="text-xs text-red-400">{uploadError}</p>
+      )}
 
       {/* Caption */}
       <input

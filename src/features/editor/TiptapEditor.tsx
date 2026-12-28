@@ -24,8 +24,11 @@ import {
   AlignCenter,
   AlignRight,
   AlignJustify,
+  Save,
 } from 'lucide-react';
 import { useAppSettingsStore, type EditorTextAlign } from '../../store/appSettingsStore';
+import { isMobile } from '../../utils/platform';
+import { saveActiveScene } from '../../utils/sceneSaver';
 import { useCenteredWriting } from '../../hooks/useCenteredWriting';
 import { CharacterMention } from './extensions/CharacterMention';
 import { EntityLink } from './extensions/EntityLink';
@@ -98,22 +101,29 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = ({
   disabled = false,
   title,
   children,
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    onMouseDown={(e) => e.preventDefault()}
-    disabled={disabled}
-    title={title}
-    className={`p-2 rounded-lg transition-all ${
-      isActive
-        ? 'bg-[var(--color-brand)] text-white'
-        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]'
-    } ${disabled ? 'opacity-40 cursor-not-allowed' : ''}`}
-  >
-    {children}
-  </button>
-);
+}) => {
+  // Con el dedo los botones necesitan mas superficie: 44x44 es el minimo
+  // recomendado para un objetivo tactil.
+  const esMovil = isMobile();
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      onMouseDown={(e) => e.preventDefault()}
+      disabled={disabled}
+      title={title}
+      aria-label={title}
+      className={`${esMovil ? 'h-11 w-11' : 'p-2'} flex items-center justify-center rounded-lg transition-all ${
+        isActive
+          ? 'bg-[var(--color-brand)] text-white'
+          : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]'
+      } ${disabled ? 'opacity-40 cursor-not-allowed' : ''}`}
+    >
+      {children}
+    </button>
+  );
+};
 
 const Divider = () => (
   <div className="w-px h-6 bg-[var(--color-border)] mx-1" />
@@ -138,6 +148,12 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
   const [focused, setFocused] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inline = variant === 'inline';
+  /**
+   * En un movil los botones de la barra tienen que poder pulsarse con el
+   * dedo: 44x44 pixeles es el minimo que el sistema、Android y las guias de
+   * accesibilidad dan por aceptable.
+   */
+  const esMovil = isMobile();
 
   // ─── La ficha de la entidad enlazada ────────────────────────────────────
   //
@@ -471,7 +487,12 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
         // Desactiva el corrector ortografico nativo de WebView2: el menu
         // contextual nativo ya esta desactivado en la capa de Rust y el
         // corrector lo controla Aetheris con su propio motor.
-        spellcheck: 'false',
+        //
+        // En Android es al reves: el teclado del sistema trae su corrector y
+        // sus sugerencias al mantener pulsado, que es de las pocas ayudas
+        // que compensa la falta de atajos con Ctrl. Ahi se deja el nativo
+        // activado.
+        spellcheck: esMovil ? 'true' : 'false',
       },
     },
   });
@@ -672,6 +693,24 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       {/* Toolbar */}
       {editable && (!inline || focused) && (
       <div className="flex flex-wrap items-center gap-1 p-3 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]">
+        {/* Guardar. En el escritorio el atajo Ctrl+S ya esta, pero en un movil
+            no hay teclado fisico: sin este boton no hay forma de guardar a
+            mano cuando el autoguardado esta desactivado. */}
+        {esMovil && (
+          <>
+            <ToolbarButton
+              onClick={() => {
+                void saveActiveScene();
+              }}
+              title={t('common.save')}
+            >
+              <Save className="w-4 h-4" />
+            </ToolbarButton>
+
+            <Divider />
+          </>
+        )}
+
         {/* Text Formatting */}
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}

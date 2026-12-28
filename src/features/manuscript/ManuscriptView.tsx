@@ -90,6 +90,22 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
   // Multi-select state
   const [selectedNodeIds, setSelectedNodeIds] = useState<Set<string>>(new Set());
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  /**
+   * Pulsacion larga sobre un nodo del arbol.
+   *
+   * En el escritorio el menu se abre con el boton derecho. En Android ese
+   * boton no existe: lo sustituye mantener el dedo pulsado. El temporizador
+   * vive aqui porque el arbol se dibuja many times y cada nodo necesita
+   * saber cuando se cancela la pulsacion.
+   */
+  const longPressRef = useRef<{
+    timer: number;
+    nodeId: string;
+    x: number;
+    y: number;
+    startX: number;
+    startY: number;
+  } | null>(null);
   const [mergeDialogScenes, setMergeDialogScenes] = useState<ManuscriptNode[] | null>(null);
   const [splitDialogScene, setSplitDialogScene] = useState<{ id: string; title: string } | null>(null);
   // El arbol se puede ver por estructura o agrupado por estado de trabajo.
@@ -256,6 +272,68 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
     setContextMenu({ x: e.clientX, y: e.clientY });
   };
 
+  /** Cancela la pulsacion larga en curso, si la hay. */
+  const cancelLongPress = useCallback(() => {
+    if (longPressRef.current) {
+      window.clearTimeout(longPressRef.current.timer);
+      longPressRef.current = null;
+    }
+  }, []);
+
+  /**
+   * Empieza la pulsacion larga sobre un nodo.
+   *
+   * Solo cuenta con el dedo: con el raton el menu se abre con el boton
+   * derecho, y no queremos que un clic normal tarde mas de lo normal.
+   */
+  const startLongPress = useCallback(
+    (e: React.PointerEvent, node: ManuscriptNode) => {
+      if (e.pointerType !== 'touch') return;
+
+      cancelLongPress();
+
+      const timer = window.setTimeout(() => {
+        longPressRef.current = null;
+
+        // El nodo se selecciona antes de abrir el menu: el menu acts on the
+        // selection, and on a phone the long press is also how you select.
+        if (!selectedNodeIds.has(node.id)) {
+          setSelectedNodeIds(new Set([node.id]));
+          setSelectedNodeId(node.id);
+        }
+
+        setContextMenu({ x: e.clientX, y: e.clientY });
+      }, 500);
+
+      longPressRef.current = {
+        timer,
+        nodeId: node.id,
+        x: e.clientX,
+        y: e.clientY,
+        startX: e.clientX,
+        startY: e.clientY,
+      };
+    },
+    [cancelLongPress, selectedNodeIds],
+  );
+
+  /** Si el dedo se mueve, la pulsacion deja de ser larga: es un scroll. */
+  const trackLongPress = useCallback(
+    (e: React.PointerEvent) => {
+      const pending = longPressRef.current;
+      if (!pending) return;
+
+      const movido = Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY);
+      if (movido > 10) {
+        cancelLongPress();
+      }
+    },
+    [cancelLongPress],
+  );
+
+  // El temporizador no puede quedarse vivo si el arbol se desmonta.
+  useEffect(() => cancelLongPress, [cancelLongPress]);
+
   const handleContextMenuAction = async (actionId: string) => {
     setContextMenu(null);
     const selected = Array.from(selectedNodeIds);
@@ -404,6 +482,11 @@ export const ManuscriptView: React.FC<ManuscriptViewProps> = ({ onStatsUpdate })
           }`}
           onClick={(e) => handleNodeClick(node, e)}
           onContextMenu={(e) => handleContextMenu(e, node)}
+          onPointerDown={(e) => startLongPress(e, node)}
+          onPointerMove={trackLongPress}
+          onPointerUp={cancelLongPress}
+          onPointerCancel={cancelLongPress}
+          onPointerLeave={cancelLongPress}
         >
           <div className="flex items-center gap-1.5 overflow-hidden flex-1">
             {node.type !== 'scene' ? (

@@ -14,6 +14,7 @@ import {
 } from '../../store/appSettingsStore';
 import { SHORTCUT_DEFINITIONS, useShortcutsStore } from '../../store/shortcutsStore';
 import { useEulaStore } from '../../store/eulaStore';
+import { isDesktop } from '../../utils/platform';
 import { ShortcutRecorder } from '../../components/ShortcutRecorder';
 import { UpdateSettingsSection } from './UpdateSettingsSection';
 import {
@@ -145,6 +146,12 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
   const { settings, updateSettings } = useAppSettingsStore();
   const { shortcuts, loadShortcuts, setShortcut, resetToDefaults } = useShortcutsStore();
   const openEula = useEulaStore((state) => state.open);
+  /**
+   * En Android la aplicacion no tiene ventana: no se puede maximizar, ni
+   * redimensionar, ni dejar el tamano para el proximo arranque. Toda la
+   * seccion de ventana y de pantalla se esconde y sus acciones no se ejecutan.
+   */
+  const enEscritorio = isDesktop();
   const [monitorSize, setMonitorSize] = useState<{ width: number; height: number } | null>(null);
   const [customWidth, setCustomWidth] = useState(String(settings.windowWidth));
   const [customHeight, setCustomHeight] = useState(String(settings.windowHeight));
@@ -178,8 +185,11 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
   };
 
   // Tamano del monitor, para ofrecer la resolucion maxima disponible.
+  // En movil no hay monitor que consultar: la llamada falla y abortaria el
+  // efecto entero, asi que directamente no se hace.
   useEffect(() => {
     if (!open) return;
+    if (!enEscritorio) return;
 
     let cancelled = false;
     currentMonitor()
@@ -196,7 +206,7 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, enEscritorio]);
 
   useEffect(() => {
     loadShortcuts();
@@ -238,6 +248,9 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
    */
   useEffect(() => {
     if (!open) return;
+    // Sin ventana no hay estado que sincronizar: en movil estas llamadas
+    // fallan y el error se comia el resto del efecto.
+    if (!enEscritorio) return;
 
     let cancelled = false;
     (async () => {
@@ -271,7 +284,7 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
     return () => {
       cancelled = true;
     };
-  }, [open, updateSettings]);
+  }, [open, enEscritorio, updateSettings]);
 
   if (!open) return null;
 
@@ -423,12 +436,16 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
         eulaAcceptedVersion: settings.eulaAcceptedVersion,
       });
       await getCurrentWebview().setZoom(DEFAULT_APP_SETTINGS.interfaceZoom);
-      await getCurrentWindow().setResizable(DEFAULT_APP_SETTINGS.resizable);
-      await getCurrentWindow().setAlwaysOnTop(DEFAULT_APP_SETTINGS.alwaysOnTop);
-      await leaveSpecialState();
-      await getCurrentWindow().setSize(
-        new LogicalSize(DEFAULT_APP_SETTINGS.windowWidth, DEFAULT_APP_SETTINGS.windowHeight)
-      );
+      // El tamano de la ventana solo existe en el escritorio: en movil no hay
+      // ventana que redimensionar, y el resto del reset sigue funcionando.
+      if (enEscritorio) {
+        await getCurrentWindow().setResizable(DEFAULT_APP_SETTINGS.resizable);
+        await getCurrentWindow().setAlwaysOnTop(DEFAULT_APP_SETTINGS.alwaysOnTop);
+        await leaveSpecialState();
+        await getCurrentWindow().setSize(
+          new LogicalSize(DEFAULT_APP_SETTINGS.windowWidth, DEFAULT_APP_SETTINGS.windowHeight)
+        );
+      }
     } catch (error) {
       console.error(error);
     }
@@ -510,6 +527,8 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
         {/* Contenido */}
         <div className="overflow-y-auto px-6 py-5">
           {/* ── Ventana ── */}
+          {/* En movil no hay ventana que managear: la seccion entera se esconde. */}
+          {enEscritorio && (
           <Section title={t('appSettings.window')}>
             <Toggle
               label={t('appSettings.fullscreen')}
@@ -639,6 +658,7 @@ export const AppSettingsDialog: React.FC<AppSettingsDialogProps> = ({ open, onCl
               />
             </div>
           </Section>
+          )}
 
           {/* ── Apariencia ── */}
           <Section title={t('appSettings.appearance')}>

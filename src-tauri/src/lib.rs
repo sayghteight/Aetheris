@@ -5,9 +5,15 @@ mod commands;
 mod export;
 mod backup;
 mod mentions;
+mod paths;
+mod filepick;
 
 use state::AppState;
-use tauri::{Emitter, Manager};
+use tauri::Manager;
+// El evento de "cerrar" solo se emite en el escritorio: en Android la
+// aplicacion se cierra con el boton de atras del sistema.
+#[cfg(not(target_os = "android"))]
+use tauri::Emitter;
 
 /// Cada cuanto se revisa si el proyecto abierto tiene cambios sin respaldar.
 const BACKUP_INTERVAL_SECS: u64 = 30;
@@ -86,6 +92,13 @@ fn disable_native_context_menu(app: &tauri::AppHandle) {
     }
 }
 
+/// Arranque de la aplicacion.
+///
+/// En movil esta funcion no se llama como un `main`: la biblioteca nativa la
+/// carga el WebView a traves de JNI, y para eso hace falta el punto de
+/// entrada que genera `tauri::mobile_entry_point`. Sin el, el APK compila
+/// pero no arranca.
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::new())
@@ -94,14 +107,27 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            // Carpeta de datos de la aplicacion. En el escritorio es la de
+            // configuracion del usuario, como siempre; en Android es el
+            // directorio privado del sandbox. Se resuelve antes de leer los
+            // ajustes, porque los ajustes viven ahi.
+            if let Err(err) = paths::init(app.handle()) {
+                eprintln!("[aetheria] No se pudo preparar la carpeta de datos: {err}");
+            }
+
             // Restaura el tamano de ventana guardado, si el usuario lo pidio.
-            let app_settings = commands::read_app_settings();
-            if app_settings.restore_window_on_start && !app_settings.window_fullscreen {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.set_size(tauri::LogicalSize::new(
-                        f64::from(app_settings.window_width),
-                        f64::from(app_settings.window_height),
-                    ));
+            // En Android no hay ventana que dimensionar: el tamano lo pone el
+            // sistema y el webview ocupa la pantalla entera.
+            #[cfg(not(target_os = "android"))]
+            {
+                let app_settings = commands::read_app_settings();
+                if app_settings.restore_window_on_start && !app_settings.window_fullscreen {
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.set_size(tauri::LogicalSize::new(
+                            f64::from(app_settings.window_width),
+                            f64::from(app_settings.window_height),
+                        ));
+                    }
                 }
             }
 
@@ -120,13 +146,22 @@ pub fn run() {
             // Si el usuario ha pedido confirmacion al cerrar, se bloquea el
             // cierre y se avisa al frontend para que lo pregunte.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let app_settings = commands::read_app_settings();
+                // En Android la aplicacion se cierra con el boton de atras del
+                // sistema y eso no se puede bloquear sin dejar al usuario
+                // atrapado: la confirmacion al cerrar es cosa del escritorio.
+                #[cfg(target_os = "android")]
+                let _ = &api;
 
-                if app_settings.confirm_before_close
-                    && !commands::ALLOW_CLOSE.load(std::sync::atomic::Ordering::Relaxed)
+                #[cfg(not(target_os = "android"))]
                 {
-                    api.prevent_close();
-                    let _ = window.emit("aetheria://close-requested", ());
+                    let app_settings = commands::read_app_settings();
+
+                    if app_settings.confirm_before_close
+                        && !commands::ALLOW_CLOSE.load(std::sync::atomic::Ordering::Relaxed)
+                    {
+                        api.prevent_close();
+                        let _ = window.emit("aetheria://close-requested", ());
+                    }
                 }
 
                 // Ultima copia de seguridad antes de que la app se cierre.
@@ -153,6 +188,7 @@ pub fn run() {
             commands::create_saga,
             commands::open_saga,
             commands::get_open_saga,
+            commands::get_local_library,
             commands::get_saga_shared_data,
             commands::update_saga,
             commands::create_saga_novel,

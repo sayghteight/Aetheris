@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useI18n } from '../../i18n';
 import {
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { useManuscriptStore, ManuscriptNode } from '../../store/manuscriptStore';
+import { isMobile } from '../../utils/platform';
 
 export type ExportFormat = 'pdf' | 'docx' | 'html' | 'markdown' | 'txt';
 
@@ -440,11 +441,44 @@ const OptionsPanel = ({
 
 // ─── Main Export Panel ──────────────────────────────────────────────────────
 
+/**
+ * Nombre legible del archivo exportado.
+ *
+ * En el escritorio el backend devuelve una ruta normal; en Android devuelve
+ * un URI `content://`, que no es algo que una persona pueda leer: de ahi solo
+ * se saca el nombre del archivo.
+ */
+const nombreArchivoLegible = (ruta: string): string => {
+  const sinConsulta = ruta.split('?')[0].split('#')[0];
+  const ultimoSegmento = sinConsulta.split(/[\\/]/).pop() ?? sinConsulta;
+
+  let nombre = ultimoSegmento;
+  try {
+    nombre = decodeURIComponent(ultimoSegmento);
+  } catch {
+    // Un URI que no se puede decodificar se deja tal cual.
+  }
+
+  // En un URI `content://` el nombre va tras la ultima barra.
+  const trasBarra = nombre.split('/').pop() ?? nombre;
+  return trasBarra || 'manuscript';
+};
+
 export const ExportPanel: React.FC = () => {
   const { setActiveView } = useWorkspaceStore();
   const { nodes: manuscriptNodes } = useManuscriptStore();
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Nombre del archivo exportado, para el aviso de mobiles. */
+  const [exportado, setExportado] = useState<string | null>(null);
+  /** Temporizador que retira el aviso de exportacion. */
+  const temporizadorExportado = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (temporizadorExportado.current) window.clearTimeout(temporizadorExportado.current);
+    };
+  }, []);
   const [selectedSceneIds, setSelectedSceneIds] = useState<Set<string>>(new Set());
   const [selectAll, setSelectAll] = useState(true);
   const [options, setOptions] = useState<ExportOptions>({
@@ -596,6 +630,15 @@ export const ExportPanel: React.FC = () => {
         setExporting(null);
         return;
       }
+
+      // En Android lo que devuelve el backend es un URI `content://`, no una
+      // ruta: enseñarla tal cual no dice nada, asi que se avisa con el nombre
+      // del archivo y deja que el sistema lo abra el.
+      if (isMobile()) {
+        setExportado(nombreArchivoLegible(savedPath));
+        if (temporizadorExportado.current) window.clearTimeout(temporizadorExportado.current);
+        temporizadorExportado.current = window.setTimeout(() => setExportado(null), 5000);
+      }
     } catch (err) {
       console.error('Export error:', err);
       setError(err instanceof Error ? err.message : 'Error desconocido al exportar');
@@ -736,6 +779,15 @@ export const ExportPanel: React.FC = () => {
       {error && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-xl border border-red-800/60 bg-red-950/90 px-5 py-3 text-sm text-red-300 shadow-xl">
           {error}
+        </div>
+      )}
+
+      {/* Aviso de exportacion: en Android la ruta devuelta es un URI
+          `content://`, asi que solo se dice el nombre del archivo. */}
+      {exportado && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/90 px-5 py-3 text-sm text-emerald-300 shadow-xl">
+          <Check className="h-4 w-4" />
+          {t('export.success', { name: exportado })}
         </div>
       )}
 

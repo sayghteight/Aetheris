@@ -14,6 +14,9 @@ use regex::Regex;
 use serde::Deserialize;
 use std::cmp::Ordering;
 use std::sync::OnceLock;
+// El actualizador solo existe en el escritorio: en Android las versiones las
+// publica la tienda.
+#[cfg(not(target_os = "android"))]
 use tauri::Emitter;
 use tauri_plugin_updater::UpdaterExt;
 
@@ -39,6 +42,7 @@ const RELEASES_FEED: &str = "https://github.com/sayghteight/Aetheris/releases.at
 const MANIFEST_NAME: &str = "latest.json";
 
 /// Evento que avisa al frontend del progreso de la descarga.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub const UPDATE_PROGRESS_EVENT: &str = "aetheria://update-progress";
 
 /// Release de GitHub, con lo justo para elegirla y contarla.
@@ -298,6 +302,7 @@ fn latest_stable(releases: &[GithubRelease]) -> Option<&GithubRelease> {
 ///
 /// Se usa para instalar una version que no es la del canal, como la ultima
 /// estable cuando se quiere volver atras desde una beta.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub(super) fn release_de_version<'a>(
     releases: &'a [GithubRelease],
     version: &str,
@@ -535,62 +540,79 @@ pub async fn install_app_update(
     version: Option<String>,
     app: tauri::AppHandle,
 ) -> Result<(), String> {
-    let canal = UpdateChannel::from_str(&channel)
-        .ok_or_else(|| format!("Canal de actualizacion desconocido: {channel}"))?;
-    let actual = app.package_info().version.to_string();
+    // En Android las actualizaciones no las instala la propia aplicacion: las
+    // publica la tienda o se reinstala el APK a mano. El actualizador de Tauri
+    // descarga un instalador de escritorio y reinicia la aplicacion, lo que en
+    // un telefono no significaria nada.
+    #[cfg(target_os = "android")]
+    {
+        let _ = (&channel, &version, &app);
+        return Err(
+            "En Android la actualizacion se instala desde la tienda o reinstalando la aplicacion"
+                .to_string(),
+        );
+    }
 
-    let releases = tauri::async_runtime::spawn_blocking(fetch_releases)
-        .await
-        .map_err(|e| format!("No se pudieron pedir las versiones: {e}"))??;
+    #[cfg(not(target_os = "android"))]
+    {
+        let canal = UpdateChannel::from_str(&channel)
+            .ok_or_else(|| format!("Canal de actualizacion desconocido: {channel}"))?;
+        let actual = app.package_info().version.to_string();
 
-    // Version concreta: la que se ha pedido, como la ultima estable para
-    // volver atras desde una beta. Sin version se instala la del canal.
-    let pedido = version
-        .as_deref()
-        .map(str::trim)
-        .filter(|valor| !valor.is_empty());
+        let releases = tauri::async_runtime::spawn_blocking(fetch_releases)
+            .await
+            .map_err(|e| format!("No se pudieron pedir las versiones: {e}"))??;
 
-    let release = match pedido {
-        Some(version) => release_de_version(&releases, version).ok_or_else(|| {
-            format!("No hay ninguna version publicada con el numero {version}")
-        })?,
-        None => pick_release(&releases, canal)
-            .ok_or_else(|| "No hay ninguna version publicada en este canal".to_string())?,
-    };
+        // Version concreta: la que se ha pedido, como la ultima estable para
+        // volver atras desde una beta. Sin version se instala la del canal.
+        let pedido = version
+            .as_deref()
+            .map(str::trim)
+            .filter(|valor| !valor.is_empty());
 
-    // Volver atras (de una beta a la estable) instala una version mas antigua:
-    // el actualizador solo acepta versiones nuevas, asi que hay que darle luz
-    // verde para esta.
-    let permitir_downgrade =
-        compare_versions(&version_from_tag(&release.tag_name), &actual) != Ordering::Greater;
+        let release = match pedido {
+            Some(version) => release_de_version(&releases, version).ok_or_else(|| {
+                format!("No hay ninguna version publicada con el numero {version}")
+            })?,
+            None => pick_release(&releases, canal)
+                .ok_or_else(|| "No hay ninguna version publicada en este canal".to_string())?,
+        };
 
-    let update = resolve_update(&app, release, permitir_downgrade)
-        .await?
-        .ok_or_else(|| "No hay ninguna actualizacion que instalar".to_string())?;
+        // Volver atras (de una beta a la estable) instala una version mas
+        // antigua: el actualizador solo acepta versiones nuevas, asi que hay
+        // que darle luz verde para esta.
+        let permitir_downgrade =
+            compare_versions(&version_from_tag(&release.tag_name), &actual) != Ordering::Greater;
 
-    let progreso = app.clone();
-    let fin = app.clone();
-    update
-        .download_and_install(
-            move |descargados, total| {
-                let _ = progreso.emit(
-                    UPDATE_PROGRESS_EVENT,
-                    UpdateProgress {
-                        downloaded: descargados as u64,
-                        total,
-                    },
-                );
-            },
-            move || {
-                let _ = fin.emit("aetheria://update-ready", ());
-            },
-        )
-        .await
-        .map_err(|e| format!("No se pudo instalar la actualizacion: {e}"))?;
+        let update = resolve_update(&app, release, permitir_downgrade)
+            .await?
+            .ok_or_else(|| "No hay ninguna actualizacion que instalar".to_string())?;
 
-    // En Windows el instalador sustituye los archivos de la aplicacion, asi que
-    // hay que reiniciarla para que se queden los nuevos. `restart` no vuelve.
-    app.restart()
+        let progreso = app.clone();
+        let fin = app.clone();
+        update
+            .download_and_install(
+                move |descargados, total| {
+                    let _ = progreso.emit(
+                        UPDATE_PROGRESS_EVENT,
+                        UpdateProgress {
+                            downloaded: descargados as u64,
+                            total,
+                        },
+                    );
+                },
+                move || {
+                    let _ = fin.emit("aetheria://update-ready", ());
+                },
+            )
+            .await
+            .map_err(|e| format!("No se pudo instalar la actualizacion: {e}"))?;
+
+        // En Windows el instalador sustituye los archivos de la aplicacion, asi
+        // que hay que reiniciarla para que se queden los nuevos. `restart` no
+        // vuelve.
+        app.restart()
+    }
 }
 
 /// Consulta el actualizador de Tauri sobre el manifiesto de una release.

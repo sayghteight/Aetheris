@@ -47,4 +47,7 @@ pub use universe::{
     UniverseCategory, WikiBlock, WikiCategory, WikiData, WikiEntry, WikiEntryType,
     WikiEntryWithBlocks, WikiRelation,
 };
-pub use updater::{AppUpdateInfo, UpdateChannel, UpdateProgress};
+pub use updater::{AppUpdateInfo, UpdateChannel};
+// El progreso de la actualizacion solo se usa en el escritorio.
+#[cfg(not(target_os = "android"))]
+pub use updater::UpdateProgress;

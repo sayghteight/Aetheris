@@ -1,5 +1,7 @@
 //! Recursos adjuntos al proyecto.
 
+use std::io::Read;
+
 use super::*;
 
 /// Lee un archivo local que la persona ha elegido en un dialogo nativo.
@@ -9,25 +11,33 @@ use super::*;
 /// capacidad de leer el disco (el plugin `fs` concedia lectura recursiva de
 /// `%APPDATA%` y `%LOCALAPPDATA%`), y el backend puede comprobar que el
 /// archivo es una imagen y que no es enorme antes de cargarlo en memoria.
+///
+/// En Android el dialogo devuelve un URI `content://` en vez de una ruta, asi
+/// que la lectura la hace el plugin `fs`, que sabe convertirlo en un
+/// descriptor de archivo.
 #[tauri::command]
-pub fn read_local_asset(path: String) -> Result<Vec<u8>, String> {
-    let archivo = Path::new(&path);
+pub fn read_local_asset(app: tauri::AppHandle, path: String) -> Result<Vec<u8>, String> {
+    let extension = crate::filepick::extension_del_archivo(&app, &path);
 
-    let extension = archivo
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("")
-        .to_lowercase();
     if !["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].contains(&extension.as_str()) {
         return Err("Tipo de archivo no permitido".to_string());
     }
 
-    let datos = fs::metadata(archivo).map_err(|e| format!("No se pudo leer el archivo: {}", e))?;
+    let mut archivo = crate::filepick::abrir_para_leer(
+        &app,
+        &crate::filepick::como_file_path(&path),
+    )?;
+
+    let mut datos = Vec::new();
+    archivo
+        .read_to_end(&mut datos)
+        .map_err(|e| format!("No se pudo leer el archivo: {}", e))?;
+
     if datos.len() > 32 * 1024 * 1024 {
         return Err("El archivo supera el limite de 32 MB".to_string());
     }
 
-    fs::read(archivo).map_err(|e| format!("No se pudo leer el archivo: {}", e))
+    Ok(datos)
 }
 
 #[tauri::command]

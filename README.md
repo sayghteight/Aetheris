@@ -223,6 +223,23 @@ npm run tauri build
 
 The built executables will be in `src-tauri/target/release/` (or `debug/` for debug builds).
 
+### Building for Android
+
+Aetheria also runs on Android as a native app. The Android project lives in
+`src-tauri/gen/android/` and is versioned, so there is nothing to generate
+before the first build.
+
+```bash
+# Debug APK for ARM64 devices (current phones)
+npx tauri android build --debug --apk --target aarch64
+
+# Install it on a phone connected over USB
+adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+```
+
+See **[ANDROID.md](ANDROID.md)** for the full guide: prerequisites, how to test
+on a phone, where the data lives, and what behaves differently on mobile.
+
 ### Branches
 
 | Branch | What lives there |

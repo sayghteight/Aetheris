@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Plus,
   Trash2,
@@ -23,6 +23,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useI18n } from '../../../../i18n';
 import { useUniverseStore } from '../../store/universeStore';
+import { esPantallaTactil } from '../../../../utils/platform';
 import type { UniverseBlock, BlockType, BlockContent, BlockWidth } from '../../types';
 import { BLOCK_WIDTH } from '../../types';
 import {
@@ -182,6 +183,11 @@ const SortableBlock: React.FC<SortableBlockProps> = ({
     id: block.id,
   });
 
+  // En una pantalla tactil el asa del arrastre necesita un area de pulsacion
+  // grande y tiene que verse siempre: no hay raton que la revele al pasar
+  // el puntero por encima. En el escritorio se queda como estaba.
+  const esTactil = useMemo(() => esPantallaTactil(), []);
+
   const style: React.CSSProperties = {
     flexBasis: BLOCK_WIDTH[block.width],
     maxWidth: BLOCK_WIDTH[block.width],
@@ -204,15 +210,21 @@ const SortableBlock: React.FC<SortableBlockProps> = ({
     >
       {/* Arrastrar y borrar */}
       {isEditing && (
-        <div className="absolute -left-1 top-1 z-10 flex gap-0.5 transition-opacity opacity-0 group-hover:opacity-100">
+        <div
+          className={`absolute -left-1 top-1 z-10 flex gap-0.5 transition-opacity ${
+            esTactil ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+        >
           <button
             {...attributes}
             {...listeners}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-6 w-6 cursor-grab items-center justify-center rounded-md bg-slate-800/90 text-slate-400 transition-colors hover:bg-slate-700 hover:text-slate-200 active:cursor-grabbing"
+            className={`flex cursor-grab items-center justify-center rounded-md bg-slate-800/90 text-slate-400 transition-colors hover:bg-slate-700 hover:text-slate-200 active:cursor-grabbing [touch-action:none] ${
+              esTactil ? 'h-11 w-11' : 'h-6 w-6'
+            }`}
             title={t('universe.blocks.dragBlock')}
           >
-            <GripVertical className="h-3.5 w-3.5" />
+            <GripVertical className={esTactil ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
           </button>
           <button
             onClick={(e) => {
@@ -256,7 +268,7 @@ const SortableBlock: React.FC<SortableBlockProps> = ({
       )}
 
       {/* Contenido del bloque */}
-      <div className="p-4">
+      <div className={esTactil ? 'p-4 pl-10 pt-8' : 'p-4'}>
         {/* Titulo del bloque: lo que aparece encima de su contenido */}
         <div className={block.title || isEditing ? 'mb-3' : ''}>
           {isEditing ? (

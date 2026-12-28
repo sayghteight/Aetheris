@@ -2,6 +2,9 @@
 
 use super::*;
 
+// En Android no hay ventana que dimensionar, asi que estos ajustes no se
+// leen: el tamano guardado es cosa del escritorio.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 fn get_app_settings_path() -> Result<PathBuf, String> {
     Ok(get_config_dir()?.join("app_settings.json"))
 }
@@ -13,6 +16,7 @@ fn get_app_settings_path() -> Result<PathBuf, String> {
 ///
 /// La escritura la hace el comando generico `save_app_settings` con la clave
 /// `app_settings`, que deja el fichero en esta misma ruta.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 pub fn read_app_settings() -> AppSettings {
     let path = match get_app_settings_path() {
         Ok(path) => path,
@@ -46,20 +50,35 @@ pub fn reveal_app_folder(
     state: State<'_, AppState>,
     folder: String,
 ) -> Result<(), String> {
-    let path = match folder.as_str() {
-        // La carpeta de datos de la aplicacion.
-        "data" => get_config_dir()?,
-        // La carpeta de copias de seguridad del proyecto abierto.
-        "backups" => {
-            let guard = state.project.lock().map_err(|_| "Error bloqueando estado")?;
-            let ctx = guard.as_ref().ok_or("No hay proyecto abierto")?;
-            crate::backup::project_backup_dir(ctx)?
-        }
-        _ => return Err(format!("Carpeta desconocida: {}", folder)),
-    };
+    // En Android no hay un explorador de archivos al que abrir la carpeta, y
+    // la carpeta de la aplicacion es privada: que la persona la vea en un
+    // explorador no ayudaria de nada.
+    #[cfg(target_os = "android")]
+    {
+        let _ = (&state, &folder);
+        return Err(
+            "En Android no se puede abrir la carpeta: los datos viven dentro de la aplicación"
+                .to_string(),
+        );
+    }
 
-    tauri_plugin_opener::reveal_item_in_dir(&path)
-        .map_err(|e| format!("No se pudo abrir la carpeta: {}", e))
+    #[cfg(not(target_os = "android"))]
+    {
+        let path = match folder.as_str() {
+            // La carpeta de datos de la aplicacion.
+            "data" => get_config_dir()?,
+            // La carpeta de copias de seguridad del proyecto abierto.
+            "backups" => {
+                let guard = state.project.lock().map_err(|_| "Error bloqueando estado")?;
+                let ctx = guard.as_ref().ok_or("No hay proyecto abierto")?;
+                crate::backup::project_backup_dir(ctx)?
+            }
+            _ => return Err(format!("Carpeta desconocida: {}", folder)),
+        };
+
+        tauri_plugin_opener::reveal_item_in_dir(&path)
+            .map_err(|e| format!("No se pudo abrir la carpeta: {}", e))
+    }
 }
 
 /// Permite el cierre de la ventana aunque este protegido.

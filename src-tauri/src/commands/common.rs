@@ -37,15 +37,102 @@ impl<T> OptionExt<T> for Option<T> {
     }
 }
 
+/// Carpeta de datos de la aplicacion.
+///
+/// En el escritorio es la carpeta de configuracion del usuario; en Android, el
+/// directorio privado del sandbox. La resuelve el arranque: ver `paths::init`.
 pub fn get_config_dir() -> Result<PathBuf, String> {
-    let config_dir = dirs::config_dir()
-        .ok_or("No se pudo encontrar el directorio de configuración")?
-        .join("aetheria");
+    crate::paths::config_dir()
+}
 
-    if !config_dir.exists() {
-        fs::create_dir_all(&config_dir)
-            .map_err(|e| format!("No se pudo crear el directorio de configuración: {}", e))?;
+/// Devuelve una ruta que todavia no exista, anadiendo un numero si hace falta.
+///
+/// Se usa para no pisar una novela que ya tiene el mismo nombre.
+pub fn nombre_libre(dir: &Path, nombre: &str) -> PathBuf {
+    let candidato = dir.join(nombre);
+    if !candidato.exists() {
+        return candidato;
     }
 
-    Ok(config_dir)
+    let (base, extension) = match nombre.rsplit_once('.') {
+        Some((base, extension)) => (base.to_string(), extension.to_string()),
+        None => (nombre.to_string(), String::new()),
+    };
+
+    for numero in 2..1000 {
+        let nuevo = if extension.is_empty() {
+            format!("{}-{}", base, numero)
+        } else {
+            format!("{}-{}.{}", base, numero, extension)
+        };
+        let candidato = dir.join(nuevo);
+        if !candidato.exists() {
+            return candidato;
+        }
+    }
+
+    dir.join(nombre)
+}
+
+/// Resuelve la ruta donde se guarda un proyecto nuevo.
+///
+/// En el escritorio es la ruta que la persona eligio en el dialogo nativo, tal
+/// cual. En Android no puede ser: el dialogo devuelve un URI `content://` y
+/// SQLite necesita un archivo de verdad, asi que la novela se crea dentro de la
+/// carpeta de la aplicacion y el URI se ignora.
+pub fn ruta_de_proyecto_nuevo(
+    app: &tauri::AppHandle,
+    ruta_elegida: &str,
+    titulo: &str,
+) -> Result<PathBuf, String> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = (app, ruta_elegida);
+        let dir = crate::paths::projects_dir()?;
+        Ok(nombre_libre(&dir, &format!("{}.aer", crate::paths::slug(titulo))))
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, titulo);
+        Ok(PathBuf::from(ruta_elegida))
+    }
+}
+
+/// Deja una novela lista para abrirse.
+///
+/// En el escritorio, una ruta ya es un archivo y no hay nada que hacer. En
+/// Android el selector devuelve un URI `content://`, que no es una ruta: el
+/// archivo se copia a la carpeta de la aplicacion y se abre la copia, porque
+/// SQLite solo sabe abrir archivos de verdad.
+pub fn preparar_proyecto_para_abrir(
+    app: &tauri::AppHandle,
+    ruta: &str,
+) -> Result<PathBuf, String> {
+    if !crate::filepick::es_uri(ruta) {
+        return Ok(PathBuf::from(ruta));
+    }
+
+    // Un URI `file://` solo es una ruta con otra forma.
+    if let Ok(path) = crate::filepick::como_file_path(ruta).into_path() {
+        return Ok(path);
+    }
+
+    let dir = crate::paths::projects_dir()?;
+
+    let nombre = crate::filepick::nombre_del_archivo(app, ruta)
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| "novela.aer".to_string());
+    let nombre = if nombre.to_lowercase().ends_with(".aer") {
+        nombre
+    } else {
+        format!("{}.aer", nombre)
+    };
+
+    let destino = nombre_libre(&dir, &nombre);
+
+    let datos = crate::filepick::leer_bytes(app, ruta)?;
+    fs::write(&destino, datos).map_err(|e| format!("No se pudo copiar la novela: {}", e))?;
+
+    Ok(destino)
 }

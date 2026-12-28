@@ -683,6 +683,57 @@ const CategoryView: React.FC<{
   );
 };
 
+// ─── Confirmacion de borrado ─────────────────────────────────────────────────
+
+/**
+ * Confirmacion de que se va a borrar una entrada.
+ *
+ * Sustituye a `window.confirm`, que en el WebView de Android se descarta
+ * automaticamente —devuelve false sin que nadie la pulse— y dejaba el borrado
+ * sin hacer nunca.
+ */
+const ConfirmarBorradoDialog: React.FC<{
+  nombre: string;
+  onConfirmar: () => void;
+  onCancelar: () => void;
+}> = ({ nombre, onConfirmar, onCancelar }) => {
+  const { t } = useI18n();
+
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div className="lib-ring flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-2xl">
+        {/* Cabecera */}
+        <div className="flex items-start gap-3 border-b border-[var(--color-border)] px-6 py-5">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-danger)]" />
+          <div className="min-w-0">
+            <h2 className="lib-serif text-lg font-semibold text-[var(--color-text-primary)]">
+              {t('universe.entryView.areYouSureDelete')} "{nombre}"?
+            </h2>
+          </div>
+        </div>
+
+        {/* Pie */}
+        <div className="flex items-center justify-end gap-3 border-t border-[var(--color-border)] px-6 py-4">
+          <button
+            type="button"
+            onClick={onCancelar}
+            className="lib-ring rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
+          >
+            {t('common.cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirmar}
+            className="lib-ring rounded-lg bg-[var(--color-danger)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            {t('common.delete')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ─── SceneEditor: RichTextEditor con auto-guardado para App.tsx ──────────────
 
 interface SceneEditorProps {
@@ -811,6 +862,11 @@ export const UniversePanel: React.FC = () => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
+  /** Entrada que espera confirmacion antes de borrarse. */
+  const [entradaPendienteDeBorrar, setEntradaPendienteDeBorrar] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const isInsideCategory = selectedCategoryId !== null;
 
@@ -975,8 +1031,23 @@ export const UniversePanel: React.FC = () => {
     );
   };
 
+  /**
+   * Borrar una entrada no se puede deshacer, asi que pide confirmacion.
+   *
+   * En Android el `window.confirm` del WebView se descarta solo, asi que la
+   * confirmacion la hace un modal de la propia aplicacion.
+   */
   const handleDeleteEntry = (id: string) => {
-    if (!selectedCategory) return;
+    const entrada = categories.flatMap((cat) => cat.entries).find((e) => e.id === id);
+    if (!entrada) return;
+    setEntradaPendienteDeBorrar({ id, name: entrada.name });
+  };
+
+  /** El borrado, ya confirmado por la persona. */
+  const confirmarBorrado = () => {
+    if (!entradaPendienteDeBorrar || !selectedCategory) return;
+    const { id } = entradaPendienteDeBorrar;
+
     setCategories((current) =>
       current.map((cat) =>
         cat.id === selectedCategory.id
@@ -987,30 +1058,53 @@ export const UniversePanel: React.FC = () => {
     if (selectedEntryId === id) {
       setSelectedEntryId(null);
     }
+    setEntradaPendienteDeBorrar(null);
   };
 
   if (!isOpen) return null;
 
   if (isInsideCategory && selectedCategory) {
     return (
-      <CategoryView
-        category={selectedCategory}
-        selectedEntryId={selectedEntryId}
-        onSelectEntry={handleSelectEntry}
-        onUpdateEntry={handleUpdateEntry}
-        onAddFolder={handleAddFolder}
-        onAddEntry={handleAddEntry}
-        onDeleteEntry={handleDeleteEntry}
-        onBack={handleBackToCategories}
-      />
+      <>
+        <CategoryView
+          category={selectedCategory}
+          selectedEntryId={selectedEntryId}
+          onSelectEntry={handleSelectEntry}
+          onUpdateEntry={handleUpdateEntry}
+          onAddFolder={handleAddFolder}
+          onAddEntry={handleAddEntry}
+          onDeleteEntry={handleDeleteEntry}
+          onBack={handleBackToCategories}
+        />
+
+        {/* La confirmacion del borrado */}
+        {entradaPendienteDeBorrar && (
+          <ConfirmarBorradoDialog
+            nombre={entradaPendienteDeBorrar.name}
+            onConfirmar={confirmarBorrado}
+            onCancelar={() => setEntradaPendienteDeBorrar(null)}
+          />
+        )}
+      </>
     );
   }
 
   return (
-    <CategoriesView
-      categories={categories}
-      onSelect={handleSelectCategory}
-      onCreate={handleCreateCategory}
-    />
+    <>
+      <CategoriesView
+        categories={categories}
+        onSelect={handleSelectCategory}
+        onCreate={handleCreateCategory}
+      />
+
+      {/* La confirmacion del borrado */}
+      {entradaPendienteDeBorrar && (
+        <ConfirmarBorradoDialog
+          nombre={entradaPendienteDeBorrar.name}
+          onConfirmar={confirmarBorrado}
+          onCancelar={() => setEntradaPendienteDeBorrar(null)}
+        />
+      )}
+    </>
   );
 };

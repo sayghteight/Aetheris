@@ -720,6 +720,10 @@ fn devolver_universo_a_la_novela(novela_path: &Path, saga_dir: &Path) -> Result<
 /// La carpeta de la saga se crea con el nombre del titulo, terminado en
 /// `.aersaga`, y dentro se prepara la carpeta `novels/` donde iran las novelas
 /// que se creen despues.
+///
+/// Si la carpeta padre viene vacia, la saga se crea dentro de la carpeta de la
+/// aplicacion. Es lo que pasa en Android, donde el selector de carpetas no
+/// existe: la saga vive en el directorio privado de la aplicacion.
 #[tauri::command]
 pub fn create_saga(
     parent_path: String,
@@ -728,13 +732,19 @@ pub fn create_saga(
     genre: Option<String>,
     synopsis: Option<String>,
 ) -> Result<Saga, String> {
-    let padre = Path::new(&parent_path);
-    if !padre.exists() {
-        return Err("La carpeta elegida no existe".to_string());
-    }
-    if !padre.is_dir() {
-        return Err("La ruta elegida no es una carpeta".to_string());
-    }
+    let padre = if parent_path.trim().is_empty() {
+        crate::paths::sagas_dir()?
+    } else {
+        let elegido = Path::new(&parent_path);
+        if !elegido.exists() {
+            return Err("La carpeta elegida no existe".to_string());
+        }
+        if !elegido.is_dir() {
+            return Err("La ruta elegida no es una carpeta".to_string());
+        }
+        elegido.to_path_buf()
+    };
+
     if title.trim().is_empty() {
         return Err("La saga necesita un titulo".to_string());
     }
@@ -782,6 +792,81 @@ pub fn open_saga(path: String) -> Result<Saga, String> {
     }
 
     leer_saga(saga_dir)
+}
+
+/// Novelas y sagas que ya estan en la carpeta de la aplicacion.
+///
+/// En el escritorio esto no se usa: cada novela esta en la carpeta que eligio
+/// la persona, y la biblioteca se arma con los proyectos recientes. En Android
+/// no se puede elegir carpeta, asi que la biblioteca es exactamente lo que hay
+/// en la carpeta de la aplicacion.
+#[tauri::command]
+pub fn get_local_library() -> Result<Vec<RecentProject>, String> {
+    let mut entradas: Vec<RecentProject> = Vec::new();
+
+    // Las novelas sueltas: los archivos `.aer` de la carpeta de novelas.
+    if let Ok(dir) = crate::paths::projects_dir() {
+        if let Ok(lectura) = fs::read_dir(&dir) {
+            for entrada in lectura.flatten() {
+                let ruta = entrada.path();
+                if ruta.extension().map_or(true, |ext| ext != "aer") {
+                    continue;
+                }
+
+                let (titulo, autor, genero, _) = leer_datos_de_novela(&ruta);
+
+                entradas.push(RecentProject {
+                    path: ruta.to_string_lossy().to_string(),
+                    title: titulo,
+                    author: autor,
+                    genre: genero,
+                    last_opened: fecha_de_modificacion(&ruta),
+                    kind: "novel".to_string(),
+                });
+            }
+        }
+    }
+
+    // Las sagas: cada carpeta `.aersaga` de la carpeta de sagas.
+    if let Ok(dir) = crate::paths::sagas_dir() {
+        if let Ok(lectura) = fs::read_dir(&dir) {
+            for entrada in lectura.flatten() {
+                let ruta = entrada.path();
+                if !es_carpeta_de_saga(&ruta) {
+                    continue;
+                }
+
+                let Ok(manifiesto) = leer_manifiesto(&ruta) else {
+                    continue;
+                };
+
+                entradas.push(RecentProject {
+                    path: ruta.to_string_lossy().to_string(),
+                    title: manifiesto.title,
+                    author: manifiesto.author,
+                    genre: manifiesto.genre,
+                    last_opened: manifiesto.updated_at.clone().unwrap_or_default(),
+                    kind: "saga".to_string(),
+                });
+            }
+        }
+    }
+
+    Ok(entradas)
+}
+
+/// Fecha de la ultima modificacion de un archivo, en ISO 8601.
+///
+/// Se usa para ordenar la biblioteca: la novela tocada mas recientemente es la
+/// que esta arriba.
+fn fecha_de_modificacion(ruta: &Path) -> String {
+    fs::metadata(ruta)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .and_then(|d| chrono::DateTime::from_timestamp(d.as_secs() as i64, 0))
+        .map(|dt| dt.to_rfc3339())
+        .unwrap_or_default()
 }
 
 /// La saga a la que pertenece la novela abierta, si la hay.

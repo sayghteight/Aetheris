@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useProjectStore } from '../../store/projectStore';
 import type { RecentProject } from '../../store/projectStore';
-import { useSagaStore } from '../../store/sagaStore';
+import { useSagaStore, esUri } from '../../store/sagaStore';
 import { useI18n } from '../../i18n';
+import { isMobile } from '../../utils/platform';
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { Plus, Feather, Search, X, Sparkles, Settings, Layers } from 'lucide-react';
@@ -27,11 +28,15 @@ export const ProjectSetup: React.FC = () => {
   const [synopsis, setSynopsis] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [createdPath, setCreatedPath] = useState<string | null>(null);
+  /** Lo que se acaba de crear: en el movil no hay ruta que enseñar, solo el titulo. */
+  const [createdTitle, setCreatedTitle] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [progress, setProgress] = useState<ProjectProgress | null>(null);
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
   /** Cuando esta marcada, lo que se crea es una saga y no una novela suelta. */
   const [isSaga, setIsSaga] = useState(false);
+  /** En movil las sagas se eligen de la biblioteca: no hay selector de carpetas. */
+  const [showSagaPicker, setShowSagaPicker] = useState(false);
 
   useEffect(() => {
     loadRecentProjects();
@@ -75,6 +80,24 @@ export const ProjectSetup: React.FC = () => {
     });
   }, [recentProjects, query]);
 
+  // Las sagas de la biblioteca: es lo que se puede abrir en el movil, donde
+  // no existe el selector de carpetas.
+  const sagas = useMemo(
+    () => recentProjects.filter((project) => project.kind === 'saga'),
+    [recentProjects]
+  );
+
+  /**
+   * Nombre del archivo que se enseña bajo la portada.
+   *
+   * En movil la ruta puede ser un URI `content://` del selector de archivos,
+   * que no es un camino del disco: de ahi no sale un nombre de archivo.
+   */
+  const nombreDeArchivo = (project: RecentProject): string => {
+    if (esUri(project.path)) return '';
+    return project.path.split(/[/\\]/).pop() ?? '';
+  };
+
   const handleOpenProject = async () => {
     try {
       clearError();
@@ -92,6 +115,13 @@ export const ProjectSetup: React.FC = () => {
 
   /** Abre una saga que ya esta en el disco, eligiendo su carpeta. */
   const handleOpenSaga = async () => {
+    // En movil el selector de carpetas no funciona: las sagas viven en la
+    // carpeta de la aplicacion, asi que se eligen de la biblioteca.
+    if (isMobile()) {
+      setShowSagaPicker(true);
+      return;
+    }
+
     try {
       clearError();
       clearSagaError();
@@ -108,6 +138,18 @@ export const ProjectSetup: React.FC = () => {
     }
   };
 
+  /** Abre una saga de la biblioteca, la que esta en la carpeta de la aplicacion. */
+  const handleOpenSagaDeLaBiblioteca = async (saga: RecentProject) => {
+    try {
+      clearError();
+      clearSagaError();
+      setShowSagaPicker(false);
+      await openSaga(saga.path);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleCreateProject = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) return;
@@ -118,16 +160,35 @@ export const ProjectSetup: React.FC = () => {
 
       if (isSaga) {
         // Una saga es una carpeta: se elige donde vive y dentro se crea con
-        // el nombre de la saga.
-        const parent = await open({
-          directory: true,
-          multiple: false,
-          title: t('saga.chooseFolder'),
-        });
-        if (!parent || typeof parent !== 'string') return;
+        // el nombre de la saga. En movil no hay selector de carpetas: la saga
+        // se crea dentro de la carpeta de la aplicacion.
+        let parent = '';
+        if (!isMobile()) {
+          const elegido = await open({
+            directory: true,
+            multiple: false,
+            title: t('saga.chooseFolder'),
+          });
+          if (!elegido || typeof elegido !== 'string') return;
+          parent = elegido;
+        }
 
         const saga = await createSaga(parent, title.trim(), author.trim(), genre, synopsis.trim());
         setCreatedPath(saga.path);
+        setCreatedTitle(saga.title);
+
+        // En movil la biblioteca se arma con lo que hay en la carpeta de la
+        // aplicacion: hay que releerla para que la saga nueva aparezca.
+        if (isMobile()) loadRecentProjects();
+        return;
+      }
+
+      // En movil no hay dialogo de guardado: el backend crea la novela
+      // dentro de la carpeta de la aplicacion y devuelve sus metadatos.
+      if (isMobile()) {
+        const metadata = await createProject('', title, author, genre, synopsis);
+        setCreatedTitle(metadata.title);
+        setCreatedPath(useProjectStore.getState().activePath);
         return;
       }
 
@@ -152,7 +213,7 @@ export const ProjectSetup: React.FC = () => {
         await openSaga(project.path);
         return;
       }
-      await openProject(project.path);
+      await openProject(project.path, project.kind);
     } catch (err) {
       console.error(err);
     }
@@ -161,11 +222,13 @@ export const ProjectSetup: React.FC = () => {
   const startCreating = () => {
     setShowForm(true);
     setCreatedPath(null);
+    setCreatedTitle(null);
   };
 
   const goBack = () => {
     setShowForm(false);
     setCreatedPath(null);
+    setCreatedTitle(null);
     setTitle('');
     setAuthor('');
     setGenre('');
@@ -397,7 +460,8 @@ export const ProjectSetup: React.FC = () => {
                               </span>
                             )}
                             <span>
-                              {formatDate(project.last_opened)} · {project.path.split(/[/\\]/).pop()}
+                              {formatDate(project.last_opened)}
+                              {nombreDeArchivo(project) && ` · ${nombreDeArchivo(project)}`}
                             </span>
                           </p>
                         </button>
@@ -458,13 +522,15 @@ export const ProjectSetup: React.FC = () => {
               </div>
             )}
 
-            {createdPath && (
+            {(createdPath || createdTitle) && (
               <div className="bg-emerald-950/30 border border-emerald-800/50 text-emerald-200 text-sm rounded-xl p-4 mb-6">
                 <p className="font-medium flex items-center gap-2">
                   <Sparkles className="w-4 h-4" />
                   {t('setup.created')}
                 </p>
-                <p className="text-xs text-emerald-400/70 mt-1 truncate">{createdPath}</p>
+                {/* En el escritorio se enseña donde quedo el archivo. En el movil
+                    la ruta no le dice nada a la autora, asi que va el titulo. */}
+                <p className="text-xs text-emerald-400/70 mt-1 truncate">{createdTitle ?? createdPath}</p>
               </div>
             )}
 
@@ -588,6 +654,56 @@ export const ProjectSetup: React.FC = () => {
       </main>
 
       <AppSettingsDialog open={appSettingsOpen} onClose={() => setAppSettingsOpen(false)} />
+
+      {/* Picker de sagas: en movil no existe el selector de carpetas, asi que
+          se eligen las sagas que hay en la carpeta de la aplicacion. */}
+      {showSagaPicker && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
+          onClick={() => setShowSagaPicker(false)}
+        >
+          <div
+            className="lib-ring w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="lib-serif text-lg font-semibold">{t('saga.openSaga')}</h3>
+              <button
+                onClick={() => setShowSagaPicker(false)}
+                aria-label={t('setup.cancel')}
+                className="lib-ring flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {sagas.length === 0 ? (
+              <p className="mt-4 text-sm text-[var(--color-text-muted)]">{t('saga.noSagas')}</p>
+            ) : (
+              <ul className="mt-4 max-h-72 space-y-2 overflow-y-auto">
+                {sagas.map((saga) => (
+                  <li key={saga.path}>
+                    <button
+                      onClick={() => handleOpenSagaDeLaBiblioteca(saga)}
+                      className="lib-ring flex w-full items-center gap-3 rounded-xl border border-[var(--color-border)] p-3 text-left transition-colors hover:border-[var(--color-accent)]"
+                    >
+                      <Layers className="h-5 w-5 shrink-0 text-[var(--color-accent)]" />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{saga.title}</span>
+                        <span className="block truncate text-sm text-[var(--color-text-muted)]">
+                          {[saga.author, saga.genre ? getGenreLabel(saga.genre) : null]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

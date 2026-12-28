@@ -47,6 +47,18 @@ interface MenuState {
 
 const MENU_MARGIN = 8;
 
+/** Milisegundos que hay que mantener el dedo pulsado para abrir el menu. */
+const LONG_PRESS_DELAY = 500;
+
+/** Pixels que puede moverse el dedo antes de que la pulsacion se cancele. */
+const LONG_PRESS_TOLERANCE = 10;
+
+/**
+ * Tiempo que se espera al `contextmenu` de Android antes de dejar de
+ * descartaarlo: si no llega, el menu nativo ya no va a aparecer.
+ */
+const CONTEXT_MENU_GRACE = 1500;
+
 export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useI18n();
   const scopesRef = useRef<ContextMenuScope[]>([]);
@@ -70,6 +82,72 @@ export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ c
    * modo el usuario perderia el cursor al terminar de usar una accion.
    */
   const focusRestoreRef = useRef<HTMLElement | null>(null);
+
+  /**
+   * Pulsacion larga en curso: el dedo esta apoyado sobre la pantalla y
+   * todavia no se sabe si va a terminar en un menu o en un desplazamiento.
+   */
+  const longPressRef = useRef<{ timer: number; x: number; y: number } | null>(null);
+
+  /**
+   * El menu se acaba de abrir con el dedo: el clic que el navegador
+   * sintetiza al levantar el dedo no debe cerrarlo.
+   */
+  const ignoreSyntheticMouseRef = useRef(false);
+
+  /**
+   * El `contextmenu` que dispara Android tras la pulsacion larga se
+   * descarta: el menu ya esta abierto y no hay que abrir otro.
+   */
+  const discardContextMenuRef = useRef(false);
+
+  /**
+   * Abre el menu en un punto de la pantalla.
+   *
+   * Lo usan el clic derecho y la pulsacion larga con el dedo: es el mismo
+   * menu, solo cambia como se pide. Devuelve si el menu se ha abierto.
+   */
+  const openMenuAt = useCallback(
+    (target: Node | null, x: number, y: number): boolean => {
+      if (!target) return false;
+
+      focusRestoreRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      itemRefs.current = [];
+
+      const scope = scopesRef.current.find((candidate) => {
+        try {
+          return candidate.matches(target);
+        } catch {
+          return false;
+        }
+      });
+
+      if (scope) {
+        const items = scope.build();
+        if (items.length === 0) return false;
+        setActiveIndex(-1);
+        setMenu({ x, y, items, run: scope.run });
+        return true;
+      }
+
+      // Fuera del editor: acciones basicas de edicion para los campos de texto.
+      const editable = findEditableElement(target);
+      if (!editable) return false;
+
+      const snapshot: EditableSelection = captureEditableSelection(editable);
+
+      setActiveIndex(-1);
+      setMenu({
+        x,
+        y,
+        items: buildEditableItems(editable, t),
+        run: (itemId) => runEditableAction(itemId, editable, snapshot),
+      });
+      return true;
+    },
+    [t]
+  );
 
   const close = useCallback(() => {
     focusRestoreRef.current = null;
@@ -106,47 +184,101 @@ export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
       event.preventDefault();
 
-      const target = event.target as Node | null;
-      if (!target) return;
-
-      const scope = scopesRef.current.find((candidate) => {
-        try {
-          return candidate.matches(target);
-        } catch {
-          return false;
-        }
-      });
-
-      focusRestoreRef.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      itemRefs.current = [];
-
-      if (scope) {
-        const items = scope.build();
-        if (items.length === 0) return;
-        setActiveIndex(-1);
-        setMenu({ x: event.clientX, y: event.clientY, items, run: scope.run });
+      // Este `contextmenu` es el que dispara Android tras la pulsacion
+      // larga: el menu ya esta abierto, asi que este evento se anula.
+      if (discardContextMenuRef.current) {
+        discardContextMenuRef.current = false;
+        event.stopPropagation();
         return;
       }
 
-      // Fuera del editor: acciones basicas de edicion para los campos de texto.
-      const editable = findEditableElement(target);
-      if (!editable) return;
-
-      const snapshot: EditableSelection = captureEditableSelection(editable);
-
-      setActiveIndex(-1);
-      setMenu({
-        x: event.clientX,
-        y: event.clientY,
-        items: buildEditableItems(editable, t),
-        run: (itemId) => runEditableAction(itemId, editable, snapshot),
-      });
+      openMenuAt(event.target as Node | null, event.clientX, event.clientY);
     };
 
     document.addEventListener('contextmenu', handleContextMenu);
     return () => document.removeEventListener('contextmenu', handleContextMenu);
-  }, [t]);
+  }, [openMenuAt]);
+
+  /**
+   * Pulsacion larga: en una pantalla tactil no hay clic derecho, asi que
+   * mantener el dedo pulsado abre el mismo menu.
+   *
+   * El `pointerdown` no se cancela nunca, para que un toque corto siga
+   * poniendo el cursor donde toca; el menu solo aparece si el dedo se
+   * queda quieto el tiempo suficiente.
+   */
+  useEffect(() => {
+    const cancelLongPress = () => {
+      if (longPressRef.current) {
+        window.clearTimeout(longPressRef.current.timer);
+        longPressRef.current = null;
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      // Cada pulsacion nueva empieza de cero.
+      ignoreSyntheticMouseRef.current = false;
+      cancelLongPress();
+
+      // Con el raton ya hay clic derecho: la pulsacion larga es solo del dedo.
+      if (event.pointerType !== 'touch') return;
+
+      const target = event.target as Node | null;
+      if (!target) return;
+
+      // Dentro del menu no se abre otro menu.
+      if (menuRef.current?.contains(target)) return;
+
+      const timer = window.setTimeout(() => {
+        longPressRef.current = null;
+
+        // El evento ya se ha despachado, asi que esto solo deja constancia
+        // de la intencion: lo que de verdad evita el menu nativo es el
+        // `contextmenu` de arriba.
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (!openMenuAt(target, event.clientX, event.clientY)) return;
+
+        // El menu nativo de Android no debe aparecer encima del nuestro.
+        discardContextMenuRef.current = true;
+        ignoreSyntheticMouseRef.current = true;
+        window.setTimeout(() => {
+          discardContextMenuRef.current = false;
+        }, CONTEXT_MENU_GRACE);
+      }, LONG_PRESS_DELAY);
+
+      longPressRef.current = { timer, x: event.clientX, y: event.clientY };
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const press = longPressRef.current;
+      if (!press) return;
+
+      // Si el dedo se mueve, es un arrastre o un desplazamiento: no hay menu.
+      if (
+        Math.abs(event.clientX - press.x) > LONG_PRESS_TOLERANCE ||
+        Math.abs(event.clientY - press.y) > LONG_PRESS_TOLERANCE
+      ) {
+        cancelLongPress();
+      }
+    };
+
+    const handlePointerUp = () => cancelLongPress();
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('pointermove', handlePointerMove);
+    document.addEventListener('pointerup', handlePointerUp);
+    document.addEventListener('pointercancel', handlePointerUp);
+
+    return () => {
+      cancelLongPress();
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('pointerup', handlePointerUp);
+      document.removeEventListener('pointercancel', handlePointerUp);
+    };
+  }, [openMenuAt]);
 
   /**
    * Mantiene el menu dentro de los limites de la ventana. Se mide con el menu
@@ -180,6 +312,9 @@ export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     const handlePointerDown = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        // El menu se abrio con el dedo y el dedo puede seguir apoyado: el
+        // clic que el navegador sintetiza al levantarlo no lo cierra.
+        if (ignoreSyntheticMouseRef.current) return;
         close();
       }
     };
@@ -286,7 +421,7 @@ export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ c
           aria-label={t('contextMenu.label')}
           onKeyDown={handleMenuKeyDown}
           onContextMenu={(event) => event.preventDefault()}
-          className="fixed z-[9999] bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg shadow-xl py-1 min-w-[200px] outline-none overflow-hidden"
+          className="fixed z-[9999] bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg shadow-xl py-1 min-w-[200px] outline-none overflow-hidden [touch-action:manipulation] [-webkit-touch-callout:none]"
           style={{ left: 0, top: 0 }}
         >
           {menu.items.map((item, index) => {

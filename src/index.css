@@ -582,3 +582,36 @@ body {
 .bg-canvas { background-color: var(--color-canvas); }
 .bg-surface { background-color: var(--color-surface); }
 .bg-surface-hover { background-color: var(--color-surface-hover); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOVIL
+   Ajustes que solo tienen sentido en Android, donde el dedo sustituye al raton
+   y la pantalla es estrecha.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* La app ocupa la pantalla entera y no debe "tirar" hacia abajo ni dejar que
+   el gesto de recarga del sistema se active sobre el contenido. */
+html,
+body,
+#root {
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+/* El menu propio de Aetheria sustituye al menu nativo del WebView: sin esto,
+   en Android sale el menu del sistema al mantener pulsado y se solapa con el
+   nuestro. */
+.menu-propio {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Los paneles anchos (el arbol del manuscrito, el panel del universo) no caben
+   en un movil: en vez de recortarse, se muestran a pantalla completa. */
+@media (max-width: 767px) {
+  .panel-ancho {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
