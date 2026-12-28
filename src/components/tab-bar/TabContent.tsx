@@ -14,6 +14,7 @@ import { CharacterTrackingView } from '../../features/characterTracking/Characte
 import { MetricsPanel } from '../../features/metrics/MetricsPanel';
 import { StylePanel } from '../../features/style/StylePanel';
 import { CorkboardPanel } from '../../features/corkboard/CorkboardPanel';
+import { PromptGeneratorPanel } from '../../features/prompts/PromptGeneratorPanel';
 
 interface TabContentProps {
   wordCount?: number;
@@ -65,6 +66,8 @@ export const TabContent: React.FC<TabContentProps> = ({
         return <ExportPanel />;
       case 'character-tracking':
         return <CharacterTrackingView />;
+      case 'prompts':
+        return <PromptGeneratorPanel />;
       default:
         return (
           <div className="flex items-center justify-center h-full text-[var(--color-text-muted)]">

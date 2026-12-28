@@ -27,10 +27,11 @@ import {
   Users,
   ScrollText,
   Layers,
+  Wand2,
 } from 'lucide-react';
 
 // Type for navigation views that can be opened as tabs
-type MainViewTabType = 'metrics' | 'style' | 'corkboard' | 'manuscript' | 'universe' | 'timeline' | 'calendars' | 'settings' | 'about' | 'versioning' | 'import' | 'export' | 'character-tracking';
+type MainViewTabType = 'metrics' | 'style' | 'corkboard' | 'manuscript' | 'universe' | 'timeline' | 'calendars' | 'settings' | 'about' | 'versioning' | 'import' | 'export' | 'character-tracking' | 'prompts';
 
 interface WorkspaceLayoutProps {
   children: React.ReactNode;
@@ -255,6 +256,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             {([
               { view: 'import' as MainViewTabType, icon: FileUp, labelKey: 'nav.import' },
               { view: 'export' as MainViewTabType, icon: FileDown, labelKey: 'nav.export' },
+              { view: 'prompts' as MainViewTabType, icon: Wand2, labelKey: 'nav.prompts' },
             ] as { view: MainViewTabType; icon: React.ComponentType<{ className?: string }>; labelKey: string }[]).map((item) => {
               const Icon = item.icon;
               return (

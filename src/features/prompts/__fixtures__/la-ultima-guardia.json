@@ -1,0 +1,2323 @@
+{
+  "metadatos": {
+    "title": "La última guardia",
+    "author": "Darthar",
+    "genre": null,
+    "synopsis": null
+  },
+  "categorias": [
+    {
+      "id": "characters",
+      "name": "Personajes",
+      "description": "Define perfiles, relaciones y motivaciones.",
+      "sort_order": 0
+    },
+    {
+      "id": "places",
+      "name": "Lugares",
+      "description": "Organiza ubicaciones, ambientes y secretos.",
+      "sort_order": 1
+    },
+    {
+      "id": "items",
+      "name": "Objetos",
+      "description": "Guarda artefactos, reliquias y símbolos.",
+      "sort_order": 2
+    },
+    {
+      "id": "09ffc2ff-6b8d-40e8-8505-64fc7a771983",
+      "name": "Testing",
+      "description": "",
+      "sort_order": 3
+    },
+    {
+      "id": "cat-plotlines",
+      "name": "Lineas narrativas",
+      "description": "Tramas que atraviesan la historia",
+      "sort_order": 8
+    }
+  ],
+  "tiposEntrada": [
+    {
+      "id": "character",
+      "name_es": "Personaje",
+      "name_en": "Character",
+      "detect_mentions": true
+    },
+    {
+      "id": "location",
+      "name_es": "Lugar",
+      "name_en": "Location",
+      "detect_mentions": true
+    },
+    {
+      "id": "faction",
+      "name_es": "Facción",
+      "name_en": "Faction",
+      "detect_mentions": true
+    },
+    {
+      "id": "kingdom",
+      "name_es": "Reino",
+      "name_en": "Kingdom",
+      "detect_mentions": true
+    },
+    {
+      "id": "creature",
+      "name_es": "Criatura",
+      "name_en": "Creature",
+      "detect_mentions": true
+    },
+    {
+      "id": "item",
+      "name_es": "Objeto",
+      "name_en": "Item",
+      "detect_mentions": true
+    },
+    {
+      "id": "event",
+      "name_es": "Evento",
+      "name_en": "Event",
+      "detect_mentions": true
+    },
+    {
+      "id": "concept",
+      "name_es": "Concepto",
+      "name_en": "Concept",
+      "detect_mentions": true
+    },
+    {
+      "id": "other",
+      "name_es": "Otro",
+      "name_en": "Other",
+      "detect_mentions": true
+    },
+    {
+      "id": "plotline",
+      "name_es": "Linea narrativa",
+      "name_en": "Plotline",
+      "detect_mentions": false
+    }
+  ],
+  "entradas": [
+    {
+      "id": "entry-lyra",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Kaelen Voss",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"17:1-17:450;1053-1502\">Enviado por el Consejo para tomar el mando de Vhar-Kor, Kaelen llega a la fortaleza sin conocer más que nombres y notas leídas durante la marcha. Su verdadero cargo no es defender un muro, sino convertir a doce hombres que se odian en un solo cuerpo capaz de morir el uno por el otro. Lo consigue, al menos por una noche, con un discurso que no promete hermandad sino algo más pequeño y más duro: que nadie abandone a nadie mientras dure la guardia.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"19:1-19:563;1504-2066\">Lo que lo distingue no es la autoridad —que empieza a resquebrajarse en cuanto llegan las muertes— sino la honestidad brutal con la que ejerce el mando: no oculta el hambre, no finge que las provisiones alcanzan, no castiga a quien trae malas noticias. Por las noches escribe cartas que quizá nunca lleguen, a un Consejo que no responde y a una mujer que espera en algún lugar lejos del frío. Esa costumbre —doblar la carta, guardarla en el jubón, \"por costumbre\"— es lo único blando que se permite en un hombre que, de puertas afuera, tiene que sostener a diez.<br></p></h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060420432-82q0cy",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Draven",
+      "brief_description": "",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060440226-ne79pq",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Rurik",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"41:1-41:380;3867-4246\">Es el primero en dar un paso al frente la noche del juramento, \"con la rudeza de quien aún duda pero no ve otra salida\". Esa frase lo define entero: Rurik no cree del todo en la unidad de Vhar-Kor, pero actúa como si creyera, cargando el doble de peso que le corresponde sin que nadie se lo pida —quizá, apunta el propio Kaelen, porque nadie le había pedido nada en toda su vida.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"43:1-43:368;4248-4615\">Es también el más rápido en encender la mecha cuando el miedo busca a quién culpar: se enfrenta a Sael por una acusación velada, se enfrenta a Marek cuando este propone huir hacia el oeste llamándolo traición. Rurik no discute por estrategia; discute porque el juramento que hizo esa primera noche es, hasta ahora, lo único de lo que no está dispuesto a desprenderse.</p>\n\n</h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060465013-fun9rz",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Sael",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"49:1-49:387;4659-5045\">Un hombre grande, de manos torpes según la primera impresión de Kaelen, que desmiente esa torpeza sacando él solo tres sacos podridos del granero sin una queja. Es el bromista de la mesa la primera noche —el jabalí \"más grande que un caballo\" que crece cada vez que lo cuenta— y el primero en quedarse sin nada que decir cuando el hambre y las muertes empiezan a devorar ese buen humor.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"51:1-51:293;5047-5339\">Se ofrece voluntario para el puesto de guardia que deja libre la deserción de Marek, no por valentía declarada sino porque necesita tener las manos ocupadas en algo, lo que sea. Es él quien encuentra el cuerpo de Marek clavado contra la piedra, y quien grita con todas sus fuerzas al hacerlo.</p>\n\n</h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060501173-g7yup2",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Kade",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"57:1-57:382;5377-5758\">De mirada rápida y pasos calculados —Kaelen lo describe midiendo distancias con los ojos, \"como si ya estuviera calculando cuánto tardaría en cruzarlas\"—, Kade es elegido para llevar la primera carta al Consejo pidiendo provisiones. No llega ni a alcanzar el paso principal: el enemigo lo devuelve atado a su propio caballo, con seis flechas clavadas, sin prisa por matarlo rápido.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"59:1-59:210;5760-5969\">Su muerte no es solo una baja: es un mensaje deliberado, la primera prueba de que Vhar-Kor no está tan aislado como parece, y de que quien la orquesta quiere que la fortaleza sepa exactamente lo que le espera.</p>\n\n</h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060516702-qnxlzv",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Toren",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"65:1-65:402;6017-6418\">Curtido y de pocas palabras, parte el pan con calma la primera noche y suelta la broma que cierra la escena: que el jabalí de Sael, de haber visto la cena de Vhar-Kor, se habría marchado por hambre. Ese humor seco convive con una disciplina de veterano: cuando el racionamiento aprieta, no se lo come todo de golpe como Sael, sino que envuelve la mitad de su ración en un trozo de tela para guardarla.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"67:1-67:307;6420-6726\">Es también de los pocos que se atreve a decir en voz alta lo que los demás callan —escupe al suelo tras una discusión, niega con la cabeza cuando nadie más quiere admitir lo evidente— y el primero en apartar la vista cuando encuentran a Marek empalado, aunque también el primero en moverse hacia el cuerpo.</p>\n</h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060532954-u7noc0",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Eldric",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"73:1-73:357;6768-7124\">Se presenta como el contrapunto irónico de la mesa, negando con la cabeza ante las exageraciones de Sael, y rara vez se queja de nada —lo que hace más significativo el bufido que suelta cuando llega el racionamiento. Vigila el paso de montaña en los primeros turnos de guardia junto a Marek, atento al terreno más que a la política interna de la fortaleza.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"75:1-75:275;7126-7400\">Es la segunda víctima de la sombra: clavado con una estaca al poste del pozo, en plena plaza, como advertencia deliberadamente visible para el resto de la guarnición. Su muerte marca el punto en que el miedo dentro de Vhar-Kor deja de ser sospecha y se convierte en certeza.</p>\n\n</h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060552996-aus13o",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Marek",
+      "brief_description": "",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060566548-329v3p",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Harlan",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"89:1-89:486;8242-8727\">Aparece siempre en los márgenes de la tensión, no en su centro: es quien avisa del jinete que trae el cadáver de Kade, quien recuerda al grupo que hay que ocupar el puesto que deja Marek al huir (antes de saber que no ha huido), quien le lleva a Kaelen el recado de que Marek quiere hablar delante de todos \"para que luego no digáis que se lo inventó\". Ese papel de intermediario incómodo lo define: no toma partido, pero tampoco puede evitar quedar atrapado entre los que sí lo hacen.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"91:1-91:218;8729-8946\">Es también de los pocos que protesta, aunque sea entre dientes, cuando llega el racionamiento —un cubo menos de grano no le va a devolver la vida a Kade—, una rabia pequeña que nadie más se atreve a decir en voz alta.</p>\n\n</h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060592734-8dk9jr",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Iven",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"97:1-97:402;9001-9402\">Aparece brevemente como voz de asombro genuino frente al invierno de Vhar-Kor, sin que nadie le dé la razón. Monta guardia en el portón durante el turno de la primera noche de calma tras el incendio del granero, y es la tercera víctima de la sombra: un tajo limpio en la garganta, sin campana, sin forcejeo visible, con el portón entreabierto lo justo para que alguien entrara y saliera sin ser visto.</p>\n<p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"99:1-99:230;9404-9633\">Su muerte es la que enciende por primera vez la sospecha abierta de un traidor dentro de la guarnición, y la que Marek señala sin rodeos: nadie entra y sale de Vhar-Kor sin que se note, a menos que alguien mirara hacia otro lado.</p>\n\n</h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060620130-l29vva",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Ossian",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"105:1-105:425;9665-10089\">Uno de los doce que jura lealtad la primera noche —el tercero, justo después de Rurik y Draven—, pero del que el relato no vuelve a decir una palabra directa: solo existe como la razón por la que Draven trabaja rápido y en silencio, \"como si la actividad lo mantuviera alejado de pensar\" en él. Ossian es, hasta ahora, el fantasma que ya pesaba sobre la guarnición antes de que la sombra empezara a añadir los suyos propios.</p>\n\n</h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060648365-2vz2o1",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "La Sombra",
+      "brief_description": "Poco se sabe de este ser, acecha desde la oscuridad. Su sombra se cierne sobre la Fortaleza.",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "1786060326960-i5v8za",
+      "category_id": "places",
+      "entry_type": "location",
+      "name": "Fortaleza",
+      "brief_description": "<h3><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"9:1-9:518;142-659\">Antes de los personajes, el contexto que los explica. <strong>Drelkin</strong> es un reino que ha unificado por decreto a tribus que llevan generaciones matándose entre sí —al menos las dos que aparecen nombradas, los <strong>kharun</strong> y los <strong>sendai</strong>—. El Consejo de Drelkin, lejos de la frontera y de sus consecuencias, decidió mezclar a esos clanes en las guarniciones fronterizas como gesto simbólico de unidad. Sobre el papel, política. Sobre una muralla helada, doce hombres obligados a hacer guardia junto al asesino de su padre.</p><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"9:1-9:518;142-659\"><br></p><p class=\"font-claude-response-body break-words whitespace-normal\" dir=\"ltr\" data-sourcepos=\"11:1-11:354;661-1014\"><strong>Vhar-Kor</strong> es el resultado de ese olvido: una fortaleza que antaño albergaba a un centenar de soldados y que ahora sostiene su frontera con doce hombres, un anciano y una ruina remendada con hielo donde debería haber piedra. Cae bajo el mando de Kaelen Voss justo cuando algo —humano o no— empieza a contar cadáveres desde dentro de sus propios muros.<br></p></h3>",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    },
+    {
+      "id": "925a41b5-bd9d-4473-ad89-9f30bf84ad28",
+      "category_id": "characters",
+      "entry_type": "character",
+      "name": "Bertrand",
+      "brief_description": "",
+      "is_featured": 0,
+      "tags": "[]",
+      "aliases": "[]"
+    }
+  ],
+  "bloques": [
+    {
+      "id": "352de9fc-ceb5-41af-acd1-20dc002bbf93",
+      "entry_id": "1786060326960-i5v8za",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"9:1-9:518;142-659\\\">Antes de los personajes, el contexto que los explica. <strong>Drelkin</strong> es un reino que ha unificado por decreto a tribus que llevan generaciones matándose entre sí —al menos las dos que aparecen nombradas, los <strong>kharun</strong> y los <strong>sendai</strong>—. El Consejo de Drelkin, lejos de la frontera y de sus consecuencias, decidió mezclar a esos clanes en las guarniciones fronterizas como gesto simbólico de unidad. Sobre el papel, política. Sobre una muralla helada, doce hombres obligados a hacer guardia junto al asesino de su padre.</p><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"9:1-9:518;142-659\\\"><br></p><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"11:1-11:354;661-1014\\\"><strong>Vhar-Kor</strong> es el resultado de ese olvido: una fortaleza que antaño albergaba a un centenar de soldados y que ahora sostiene su frontera con doce hombres, un anciano y una ruina remendada con hielo donde debería haber piedra. Cae bajo el mando de Kaelen Voss justo cuando algo —humano o no— empieza a contar cadáveres desde dentro de sus propios muros.<br></p></h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "d845a3ac-749c-4099-9607-5841372be990",
+      "entry_id": "1786060532954-u7noc0",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"73:1-73:357;6768-7124\\\">Se presenta como el contrapunto irónico de la mesa, negando con la cabeza ante las exageraciones de Sael, y rara vez se queja de nada —lo que hace más significativo el bufido que suelta cuando llega el racionamiento. Vigila el paso de montaña en los primeros turnos de guardia junto a Marek, atento al terreno más que a la política interna de la fortaleza.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"75:1-75:275;7126-7400\\\">Es la segunda víctima de la sombra: clavado con una estaca al poste del pozo, en plena plaza, como advertencia deliberadamente visible para el resto de la guarnición. Su muerte marca el punto en que el miedo dentro de Vhar-Kor deja de ser sospecha y se convierte en certeza.</p>\\n\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "688abf75-4ca0-44b6-acd5-fe337d352ee1",
+      "entry_id": "1786060566548-329v3p",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"89:1-89:486;8242-8727\\\">Aparece siempre en los márgenes de la tensión, no en su centro: es quien avisa del jinete que trae el cadáver de Kade, quien recuerda al grupo que hay que ocupar el puesto que deja Marek al huir (antes de saber que no ha huido), quien le lleva a Kaelen el recado de que Marek quiere hablar delante de todos \\\"para que luego no digáis que se lo inventó\\\". Ese papel de intermediario incómodo lo define: no toma partido, pero tampoco puede evitar quedar atrapado entre los que sí lo hacen.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"91:1-91:218;8729-8946\\\">Es también de los pocos que protesta, aunque sea entre dientes, cuando llega el racionamiento —un cubo menos de grano no le va a devolver la vida a Kade—, una rabia pequeña que nadie más se atreve a decir en voz alta.</p>\\n\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "e8169578-5cb2-42fe-885e-725b539b69a9",
+      "entry_id": "1786060592734-8dk9jr",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"97:1-97:402;9001-9402\\\">Aparece brevemente como voz de asombro genuino frente al invierno de Vhar-Kor, sin que nadie le dé la razón. Monta guardia en el portón durante el turno de la primera noche de calma tras el incendio del granero, y es la tercera víctima de la sombra: un tajo limpio en la garganta, sin campana, sin forcejeo visible, con el portón entreabierto lo justo para que alguien entrara y saliera sin ser visto.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"99:1-99:230;9404-9633\\\">Su muerte es la que enciende por primera vez la sospecha abierta de un traidor dentro de la guarnición, y la que Marek señala sin rodeos: nadie entra y sale de Vhar-Kor sin que se note, a menos que alguien mirara hacia otro lado.</p>\\n\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "4d2217a8-45f1-413c-9b7e-3bd1f2fb6afd",
+      "entry_id": "1786060501173-g7yup2",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"57:1-57:382;5377-5758\\\">De mirada rápida y pasos calculados —Kaelen lo describe midiendo distancias con los ojos, \\\"como si ya estuviera calculando cuánto tardaría en cruzarlas\\\"—, Kade es elegido para llevar la primera carta al Consejo pidiendo provisiones. No llega ni a alcanzar el paso principal: el enemigo lo devuelve atado a su propio caballo, con seis flechas clavadas, sin prisa por matarlo rápido.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"59:1-59:210;5760-5969\\\">Su muerte no es solo una baja: es un mensaje deliberado, la primera prueba de que Vhar-Kor no está tan aislado como parece, y de que quien la orquesta quiere que la fortaleza sepa exactamente lo que le espera.</p>\\n\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "bfdba360-6e73-41a1-a2f3-109efea3699f",
+      "entry_id": "1786060465013-fun9rz",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"49:1-49:387;4659-5045\\\">Un hombre grande, de manos torpes según la primera impresión de Kaelen, que desmiente esa torpeza sacando él solo tres sacos podridos del granero sin una queja. Es el bromista de la mesa la primera noche —el jabalí \\\"más grande que un caballo\\\" que crece cada vez que lo cuenta— y el primero en quedarse sin nada que decir cuando el hambre y las muertes empiezan a devorar ese buen humor.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"51:1-51:293;5047-5339\\\">Se ofrece voluntario para el puesto de guardia que deja libre la deserción de Marek, no por valentía declarada sino porque necesita tener las manos ocupadas en algo, lo que sea. Es él quien encuentra el cuerpo de Marek clavado contra la piedra, y quien grita con todas sus fuerzas al hacerlo.</p>\\n\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "8c7da2cf-a02c-41fd-8b87-acf2c60f1489",
+      "entry_id": "1786060516702-qnxlzv",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"65:1-65:402;6017-6418\\\">Curtido y de pocas palabras, parte el pan con calma la primera noche y suelta la broma que cierra la escena: que el jabalí de Sael, de haber visto la cena de Vhar-Kor, se habría marchado por hambre. Ese humor seco convive con una disciplina de veterano: cuando el racionamiento aprieta, no se lo come todo de golpe como Sael, sino que envuelve la mitad de su ración en un trozo de tela para guardarla.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"67:1-67:307;6420-6726\\\">Es también de los pocos que se atreve a decir en voz alta lo que los demás callan —escupe al suelo tras una discusión, niega con la cabeza cuando nadie más quiere admitir lo evidente— y el primero en apartar la vista cuando encuentran a Marek empalado, aunque también el primero en moverse hacia el cuerpo.</p>\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "f88ea657-c5a9-456b-8207-e0f58ce0a1ab",
+      "entry_id": "1786060440226-ne79pq",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"41:1-41:380;3867-4246\\\">Es el primero en dar un paso al frente la noche del juramento, \\\"con la rudeza de quien aún duda pero no ve otra salida\\\". Esa frase lo define entero: Rurik no cree del todo en la unidad de Vhar-Kor, pero actúa como si creyera, cargando el doble de peso que le corresponde sin que nadie se lo pida —quizá, apunta el propio Kaelen, porque nadie le había pedido nada en toda su vida.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"43:1-43:368;4248-4615\\\">Es también el más rápido en encender la mecha cuando el miedo busca a quién culpar: se enfrenta a Sael por una acusación velada, se enfrenta a Marek cuando este propone huir hacia el oeste llamándolo traición. Rurik no discute por estrategia; discute porque el juramento que hizo esa primera noche es, hasta ahora, lo único de lo que no está dispuesto a desprenderse.</p>\\n\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "85609f32-2f82-454c-9fd7-4a060f0fa35b",
+      "entry_id": "1786060620130-l29vva",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"105:1-105:425;9665-10089\\\">Uno de los doce que jura lealtad la primera noche —el tercero, justo después de Rurik y Draven—, pero del que el relato no vuelve a decir una palabra directa: solo existe como la razón por la que Draven trabaja rápido y en silencio, \\\"como si la actividad lo mantuviera alejado de pensar\\\" en él. Ossian es, hasta ahora, el fantasma que ya pesaba sobre la guarnición antes de que la sombra empezara a añadir los suyos propios.</p>\\n\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "106d6cd6-2c51-4112-8472-d85cbd20803c",
+      "entry_id": "1786060420432-82q0cy",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"33:1-33:542;3056-3597\\\">Trabaja rápido y en silencio, y el propio texto sugiere por qué: la actividad lo mantiene alejado de pensar en Ossian, otro de los doce que juró aquella primera noche y del que después no vuelve a saberse nada. Draven es, junto con Bertrand, la voz más calmada del grupo: separa peleas, inspecciona murallas grieta a grieta, se obliga a bajar el cuerpo de Eldric del poste cuando nadie más es capaz. Es el que, ante la primera sospecha de traidor interno, recuerda al grupo que sospechar de los suyos es exactamente lo que quiere el enemigo.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"35:1-35:230;3599-3828\\\">Su dolor no se nombra dos veces, pero sostiene cada decisión fría que toma: Draven ya perdió a alguien por esta guerra de clanes antes de que empezara la historia, y parece decidido a no perder a nadie más por las mismas razones.<br></p></h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "4117973d-9f5a-4427-aabb-0c82050e3ac6",
+      "entry_id": "1786060420432-82q0cy",
+      "block_order": 1,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "4ad7dc74-9af4-482e-b574-9bce534c2922",
+      "entry_id": "925a41b5-bd9d-4473-ad89-9f30bf84ad28",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "04892cdb-c891-44c7-abd4-79aeb30cac56",
+      "entry_id": "entry-lyra",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"17:1-17:450;1053-1502\\\">Enviado por el Consejo para tomar el mando de Vhar-Kor, Kaelen llega a la fortaleza sin conocer más que nombres y notas leídas durante la marcha. Su verdadero cargo no es defender un muro, sino convertir a doce hombres que se odian en un solo cuerpo capaz de morir el uno por el otro. Lo consigue, al menos por una noche, con un discurso que no promete hermandad sino algo más pequeño y más duro: que nadie abandone a nadie mientras dure la guardia.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"19:1-19:563;1504-2066\\\">Lo que lo distingue no es la autoridad —que empieza a resquebrajarse en cuanto llegan las muertes— sino la honestidad brutal con la que ejerce el mando: no oculta el hambre, no finge que las provisiones alcanzan, no castiga a quien trae malas noticias. Por las noches escribe cartas que quizá nunca lleguen, a un Consejo que no responde y a una mujer que espera en algún lugar lejos del frío. Esa costumbre —doblar la carta, guardarla en el jubón, \\\"por costumbre\\\"— es lo único blando que se permite en un hombre que, de puertas afuera, tiene que sostener a diez.<br></p></h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "d13f8394-8396-4241-911a-c412ac20947f",
+      "entry_id": "1786060552996-aus13o",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"81:1-81:423;7438-7860\\\">Es el primero en poner en palabras lo que varios ya piensan: que quedarse en Vhar-Kor a esperar la próxima muerte no tiene sentido, y que existe otro paso hacia el oeste —el que usaba su padre para comerciar antes de que la fortaleza fuera un puesto militar—. Pide permiso para intentarlo, no perdón; se planta ante el grupo entero, no a solas con Kaelen, precisamente para que nadie pueda después decir que se lo inventó.</p>\\n<p class=\\\"font-claude-response-body break-words whitespace-normal\\\" dir=\\\"ltr\\\" data-sourcepos=\\\"83:1-83:339;7862-8200\\\">Kaelen le concede tres días. No le hacen falta: la sombra lo saca del portón esa misma noche y lo deja clavado a la piedra con su propia lanza, mirando para siempre hacia el paso que quería cruzar. Es la muerte que más pesa sobre la guarnición, porque confirma lo que todos temían sin decirlo: intentar irse no es más seguro que quedarse.</p>\\n\\n</h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "24ebd8d8-429f-4ef8-bef7-ab89b40c207f",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 0,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<h3><p dir=\\\"ltr\\\">Vaelith nació en las tribus fronterizas, las mismas que durante generaciones han peleado contra el avance del Imperio de Eryndor, y de ese conflicto interminable surgió la Orden del Velo Negro, aunque llamarla \\\"orden\\\" o \\\"secta\\\" se queda corto porque en realidad es lo que sobrevivió de una tradición guerrera muy antigua, una que no le teme a la muerte porque la entiende como algo que se prepara con calma en vez de algo que simplemente ocurre.<br><br></p><p dir=\\\"ltr\\\">Adoran a una figura que llaman El Silente, y según sus textos no fue quien creó la muerte sino quien creó el instante justo antes de ella, ese hueco silencioso donde según creen toda persona guarda una última palabra que todavía no ha llegado a decir, y el trabajo de sus sacerdotes consiste precisamente en encontrar esa palabra antes de que sea demasiado tarde para pronunciarla.<br><br></p><p dir=\\\"ltr\\\">Vaelith fue una de esos sacerdotes durante mucho tiempo, hasta que algo cambió durante su iniciación.<br><br></p><p dir=\\\"ltr\\\"><p dir=\\\"ltr\\\"></p></p><p dir=\\\"ltr\\\"><span>La </span><span>encerraron nueve </span><span>noches en una cámara </span><span>completamente a </span><span>oscuras, sin compañía </span><span>y sin más luz que la </span><span>que ella misma </span><span>pudiera recordar del </span><span>mundo exterior, y </span><span>nadie sabe con </span><span>certeza qué ocurrió </span><span>durante esas noches </span><span>porque ella nunca lo </span><span>contó del todo. </span><span>Cuando por fin salió </span><span>de ahí, ya no podía o </span><span>ya no quería mostrar </span><span>su rostro, así que </span><span>empezó a cubrirlo con </span><span>vendas negras y, </span><span>junto con la cara, </span><span>dejó también su </span><span>nombre atrás. Para la </span><span>Orden aquello solo </span><span>podía significar una </span><span>cosa, que El Silente </span><span>la había visto con </span><span>sus propios ojos, </span><span>aunque para Vaelith </span><span>el motivo siempre fue </span><span>mucho más sencillo </span><span>que cualquier </span><span>interpretación </span><span>religiosa: </span><span>simplemente ya no le </span><span>hacía falta un rostro </span><span>para seguir </span><span>existiendo.</span></p></h3>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "5efef127-6f01-4856-bfa6-0089937946a9",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 2,
+      "block_type": "divider",
+      "content": "{\"style\":\"line\",\"type\":\"divider\"}",
+      "title": null
+    },
+    {
+      "id": "deb7fdc3-94ff-41ca-a39c-eb1689c95d77",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 1,
+      "block_type": "gallery",
+      "content": "{\"assetIds\":[\"4fb20105-e93a-41c2-bd6c-2d9f61b5833a\"],\"layout\":\"masonry\",\"type\":\"gallery\"}",
+      "title": null
+    },
+    {
+      "id": "e04e4469-bbaf-4e2d-a9e0-56dbf01209a4",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 3,
+      "block_type": "key-info",
+      "content": "{\"fields\":[{\"icon\":\"\",\"label\":\"Nombre\",\"value\":\"Vaelith\"},{\"icon\":\"\",\"label\":\"Apellido\",\"value\":\"Nyr\"},{\"icon\":\"\",\"label\":\"Apodo\",\"value\":\"La Sombra\"},{\"icon\":\"\",\"label\":\"Afilación\",\"value\":\"La Orden del Velo Negro\"},{\"icon\":\"\",\"label\":\"Religión\",\"value\":\"Desconocida\"}],\"type\":\"key-info\"}",
+      "title": null
+    },
+    {
+      "id": "6407d4ac-cf99-49f9-828f-ddd0ca906ff6",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 4,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<p dir=\\\"ltr\\\"><strong>¿Por qué está en Vhar-Kor?<br><br></strong></p><p dir=\\\"ltr\\\">Vhar-Kor nunca se construyó únicamente como una fortaleza fronteriza, porque mucho antes de que Bertrand llegara siquiera a nacer, el ala este ya albergaba una cámara antigua que pertenecía a la Orden del Velo Negro, y los señores que gobernaron la fortaleza generaciones atrás llegaron a un acuerdo con ellos para que pudieran usar aquel espacio como prisión, como santuario y también como sala de interrogatorios cuando hiciera falta.<br><br></p><p dir=\\\"ltr\\\">Con el paso de los años la Orden fue desapareciendo poco a poco de la memoria de la gente, hasta convertirse en poco más que una leyenda que ya nadie tomaba en serio. O eso creían todos en la fortaleza.<br><br></p><p dir=\\\"ltr\\\">Porque Vaelith ha vuelto, y se ha instalado de nuevo justo en ese mismo lugar que su Orden ocupó siglos atrás.</p><p dir=\\\"ltr\\\">\\n\\n\\n\\n<p dir=\\\"ltr\\\"></p></p><p dir=\\\"ltr\\\"><br>Así que cuando Bertrand dice <em>\\\"Una bodega vieja. Nada que os interese\\\"</em>, en realidad no está mintiendo del todo, porque él sabe perfectamente que ese cuarto existe bajo sus propios pies. Lo que probablemente no sabe, y lo que quizás nunca llegue a descubrir a tiempo, es quién anda ahora mismo ahí dentro esperando.</p>\\n<p dir=\\\"ltr\\\"></p>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "39c4ed6b-0a47-40ad-b016-4241d01c017f",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 5,
+      "block_type": "rich-text",
+      "content": "{\"html\":\"<p dir=\\\"ltr\\\"><strong>Su relación con el comandante</strong></p>\\n<p dir=\\\"ltr\\\">Vaelith no quiere simplemente matar al comandante como ha matado a los demás, sino que quiere convertirlo en su última víctima dentro de todo este proceso que ella misma ha ido construyendo desde que llegó a la fortaleza.<br><br></p>\\n<p dir=\\\"ltr\\\">Por eso lleva la cuenta exacta de los soldados que van cayendo, y por eso deja los cuerpos acomodados siempre de una manera muy particular que nadie más entiende del todo, y por eso además utiliza las propias armas de sus víctimas para matarlas en vez de recurrir a las suyas. Nada de esto es teatro ni una simple forma de provocar miedo entre los hombres de la guarnición, porque para ella cada muerte representa en realidad un paso más dentro de algo mucho más grande, un proceso ceremonial que termina siempre con el comandante ocupando el lugar central de todo el ritual.<br><br></p>\\n<p dir=\\\"ltr\\\">Por eso cuando le dice <em>\\\"A ti te dejaré para el final\\\"</em>, no lo está amenazando como haría cualquier enemigo común, sino que en realidad se lo está prometiendo, porque dentro de la doctrina del Último Silencio la muerte que de verdad importa siempre tiene que ser la última, y esa además nunca se puede apresurar bajo ninguna circunstancia.</p>\",\"type\":\"rich-text\"}",
+      "title": null
+    },
+    {
+      "id": "f5840be6-23b8-4a11-a496-ef83b7b1b389",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 6,
+      "block_type": "divider",
+      "content": "{\"style\":\"line\",\"type\":\"divider\"}",
+      "title": null
+    },
+    {
+      "id": "51a2b4fd-25bd-4a03-b7e3-dd79350aee27",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 7,
+      "block_type": "quote",
+      "content": "{\"attribution\":\"Vaelith Nyr\",\"source\":\"Escritos del Silente - Tomo 1\",\"text\":\"\\\"No me molesto en contar los cuerpos que voy dejando atrás, porque lo que en realidad cuento son las palabras que esos hombres ya nunca llegarán a decir.\\\"\",\"type\":\"quote\"}",
+      "title": null
+    },
+    {
+      "id": "4567ece8-e0da-46f6-a954-069fc89986d8",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 8,
+      "block_type": "quote",
+      "content": "{\"attribution\":\"Vaelith Nyr\",\"source\":\"Enfrentamiento en Vhar'Khor con el comandate.\",\"text\":\"\\\"Tu miedo no me interesa lo más mínimo, comandante, lo único que de verdad me interesa es descubrir qué ibas a decir tú justo cuando se te acabara el tiempo.\\\"\",\"type\":\"quote\"}",
+      "title": null
+    },
+    {
+      "id": "d7378a61-6f6a-4436-aed1-f63871e36ef1",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 9,
+      "block_type": "quote",
+      "content": "{\"attribution\":\"Vaelith Nyr\",\"source\":\"Escritos del Silente - Tomo 1\",\"text\":\"\\\"El Silente jamás castiga a nadie, solamente espera con paciencia infinita, pero yo hace mucho que me cansé de esperar como él.\\\"\",\"type\":\"quote\"}",
+      "title": null
+    },
+    {
+      "id": "242540c0-6f4d-4b04-82cf-442e94f784f0",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 10,
+      "block_type": "quote",
+      "content": "{\"attribution\":\"Vaelith Nyr\",\"source\":\"Encontrada junto a un cuerpo, escrita con carboncillo sobre la piedra\",\"text\":\"\\\"Este no tenía nada importante que decir, así que todo terminó bastante rápido para él.\\\"\",\"type\":\"quote\"}",
+      "title": null
+    },
+    {
+      "id": "98d86a7d-486d-4ce5-9128-152ef0055c1d",
+      "entry_id": "1786060648365-2vz2o1",
+      "block_order": 11,
+      "block_type": "arc",
+      "content": "{\"beats\":[{\"direction\":\"up\",\"id\":\"48497731-f890-4b88-b7c1-6b582cc7528e\",\"note\":\"\",\"title\":\"Es un personaje que es sanguinaria\"}],\"type\":\"arc\"}",
+      "title": null
+    }
+  ],
+  "relaciones": [],
+  "nodos": [
+    {
+      "id": "b412ccf9-0677-4cd7-8dc9-b34cdacedaf2",
+      "parent_id": null,
+      "title": "Prólogo",
+      "type": "chapter",
+      "sort_order": 1,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+      "parent_id": "b412ccf9-0677-4cd7-8dc9-b34cdacedaf2",
+      "title": "Vhar-Kors",
+      "type": "scene",
+      "sort_order": 1,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "76b54054-58c3-47ac-89c9-8b1f025ae74a",
+      "parent_id": null,
+      "title": "Día 2",
+      "type": "chapter",
+      "sort_order": 2,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+      "parent_id": "76b54054-58c3-47ac-89c9-8b1f025ae74a",
+      "title": "La Advertencia",
+      "type": "scene",
+      "sort_order": 1,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "f5fe4456-8c4f-4f97-8c98-7ebaf837d0e2",
+      "parent_id": null,
+      "title": "Día 3",
+      "type": "chapter",
+      "sort_order": 3,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+      "parent_id": "f5fe4456-8c4f-4f97-8c98-7ebaf837d0e2",
+      "title": "Los que ya no se miran igual",
+      "type": "scene",
+      "sort_order": 1,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "4adfbfce-a192-48bc-ae20-d2224fa76935",
+      "parent_id": null,
+      "title": "Día 4",
+      "type": "chapter",
+      "sort_order": 4,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "8b449722-c76d-46b6-96d0-61e1680c3b0e",
+      "parent_id": null,
+      "title": "Día 5",
+      "type": "chapter",
+      "sort_order": 5,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "4c321008-a9ce-406c-be78-1d2634f3cd4b",
+      "parent_id": null,
+      "title": "Día 6",
+      "type": "chapter",
+      "sort_order": 6,
+      "status": "final",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "4ca92135-ff6c-462a-80e3-b02ec7d1b500",
+      "parent_id": null,
+      "title": "Día 7",
+      "type": "chapter",
+      "sort_order": 7,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "1aa3259d-21f3-4c82-9659-921174703d8e",
+      "parent_id": null,
+      "title": "Día 8",
+      "type": "chapter",
+      "sort_order": 8,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+      "parent_id": "4adfbfce-a192-48bc-ae20-d2224fa76935",
+      "title": "Luna de Sangre",
+      "type": "scene",
+      "sort_order": 1,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+      "parent_id": "8b449722-c76d-46b6-96d0-61e1680c3b0e",
+      "title": "Luna de Sangre (2)",
+      "type": "scene",
+      "sort_order": 1,
+      "status": "draft",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    },
+    {
+      "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+      "parent_id": "4c321008-a9ce-406c-be78-1d2634f3cd4b",
+      "title": "La silente",
+      "type": "scene",
+      "sort_order": 1,
+      "status": "final",
+      "tags": null,
+      "synopsis": null,
+      "writing_goals": null,
+      "author_notes": null
+    }
+  ],
+  "escenas": [
+    {
+      "node_id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+      "plain_text": "El viento batía la nieve contra mi capa, empujándome de vuelta. Delante, entre la niebla densa, apenas se distinguía la silueta de la  fortaleza . Los caballos resoplaban, extenuados tras doce días de marcha forzada. A mi espalda caminaban doce hombres. Nadie hablaba; el silencio dejaba claro que cualquiera de ellos habría preferido estar en otro lugar.  Me habían enviado a tomar el mando de Vhar-Kor. En el pergamino sellado que llevaba contra el pecho, mi nombre iba seguido de un título: Comandante.  Dicho sin rodeos: mi trabajo consistía en convertir a doce hombres que se odiaban a muerte en una fuerza capaz de defender una muralla vieja y helada. Una ruina olvidada por casi todos que, sin embargo, seguía siendo la frontera del reino.  Al Consejo le había parecido una idea brillante mezclar a las distintas tribus sobre el mapa para demostrar la unidad de Drelkin. Pero sobre una muralla, a veinte grados bajo cero, esa brillantez se traducía en obligar a un soldado a compartir guardia con el hombre que tal vez había matado a su padre. Los juramentos ante los nobles no borraban el odio; el rencor seguía ahí, enterrado bajo años de sangre, esperando la primera chispa para salir a la superficie.  Mientras el enemigo permaneciera al otro lado de la frontera, quedaba una oportunidad. Pero si la pelea estallaba dentro, Vhar-Kor caería mucho antes de que el primer soldado imperial avistara los muros.  No conocía a la tropa. Solo había tenido tiempo de memorizar un puñado de nombres y notas durante el viaje. Tenía veteranos, cazadores y proscritos. Uno había sobrevivido a tres campañas; otro arrastraba el destierro por asesinar al hijo de su propio jefe tribal; dos eran hermanos que llevaban años sin hablarse bajo el mismo estandarte. Esos eran mis hombres. De mí dependía que se cubrieran las espaldas cuando llegara el momento, en lugar de hundirse un cuchillo entre las costillas.  Cuando por fin entramos, Vhar-Kor resultó ser peor de lo imaginado. Las murallas mostraban grietas burdamente remendadas con piedra de otro color. Los estandartes colgaban deshilachados, tan gastados que costaba adivinar sus emblemas. Conté las antorchas de las almenas dos veces, convencido de haber visto mal. No llegaban a diez.  Las puertas de madera ni siquiera estaban cerradas. Una de ellas, carcomida, permanecía entornada, apuntalada por un tronco ennegrecido. Al empujarla, el chirrido rasgó el patio como si el lugar llevara años sin escuchar un alma.  De las caballerizas emergió una sombra. Cuando cruzó el haz de luz de una antorcha, distinguimos a un anciano que se apoyaba en un bastón de madera y cargaba una funda de espada desgastada.  —Habéis tardado —dijo con voz áspera. Miró a los hombres, luego a los caballos y, finalmente, el estandarte de Drelkin—. Creí que el Consejo se había olvidado de estas piedras.  —Soy  Kaelen Voss  —respondí—. Vengo a tomar el mando de la guarnición.  El viejo me sostuvo la mirada, sopesando si valía la pena responder.  — Bertrand  —soltó al fin—. Llevo aquí más inviernos de los que tú tienes de vida. —Desvió los ojos hacia los doce jinetes—. Doce... Antes necesitábamos un centenar para dormir tranquilos.  Se dio la vuelta y empezó a caminar hacia el interior.  —Entrad. El frío de estas montañas mata más despacio que los hombres, pero es igual de eficaz.  Lo seguimos a paso lento por el patio, rompiendo la nieve bajo las botas mientras el viento silbaba entre las grietas. A cada paso, la  fortaleza  mostraba una nueva herida. El patio de armas estaba desierto, jalonado por muñecos de práctica podridos y soportes de lanzas vacíos. El pozo tenía una gruesa capa de hielo y la fragua llevaba tanto tiempo apagada que la nieve cubría el yunque.   Bertrand  señaló un edificio alargado.  —Los barracones.  Empujó la puerta y nos recibió un vaho de humedad y polvo. Filas de literas vacías se alineaban hasta el fondo. Muchas estaban rotas; otras seguían hechas, como si sus dueños hubieran salido a hacer la guardia para no regresar jamás. En un rincón quedaban escudos carcomidos; en otro, un casco oxidado sobre una mesa.  —Aquí dormían más de cien soldados —murmuró  Bertrand —. Ahora el silencio ocupa sus camas.  Avanzamos hasta el patio central. Allí, en un mástil torcido, ondeaba el trapo viejo que alguna vez fue el estandarte de Drelkin. El clima lo había reducido a jirones grises.  Me acerqué al mástil. A sus pies había una caja de madera para el grano. Me subí a ella y miré a los doce hombres que me habían seguido hasta el fin del mundo. Vi desconfianza. Vi a guerreros que habrían preferido combatir junto a un enemigo antes que al lado del compañero que tenían a la par.  Alcé la voz:  —Sé por qué estáis aquí. No os voy a pedir que os tratéis como hermanos. Tampoco que os caigáis bien. Sé quiénes sois y sé de dónde venís. Sé que algunos habéis perdido sangre y familia por culpa de la tribu del que tenéis al lado. No soy tan imbécil como para creer que un discurso va a borrar años de matanzas.  Sostuve la mirada del grupo antes de continuar.  —Pero os exijo una cosa. Mirad esas murallas. Cuando el enemigo llame a las puertas, olvidad el nombre de vuestro clan. Al imperial que intente abriros la cabeza le dará exactamente igual si sois kharun o sendai. Y cuando os atraviese con el hierro, tampoco le importará al hombre que tenga que arrastrar vuestro cadáver para que no lo devoren los lobos.  Bajé de la caja y caminé entre ellos, despacio.  —Mirad al que tenéis al lado. Puede que lo odiéis. Puede que lo sigáis odiando dentro de diez años.  Pero si atacan Vhar-Kor, él será quien os cubra el flanco. Él os sacará de la melé si caéis heridos. Y él morirá con vosotros si la posición cae. No os pido confianza; eso se gana. Lo único que os exijo es que, mientras llevéis esta armadura, ningún hombre de Vhar-Kor abandone a otro. Juradlo.   Bertrand  golpeó con fuerza el suelo con su bastón.  —Juradlo —repitió el anciano, con voz firme.   Rurik  dio un paso al frente.  —Lo juro —dijo, con la rudeza de quien aún duda pero no ve otra salida.   Draven   fue el segundo. Luego  Rurik . Uno a uno, los demás repitieron la palabra hasta que las doce voces se fundieron con la ventisca. Por un instante, fue imposible distinguir a qué tribu pertenecía cada hombre.  Cuando el último calló, el viento volvió a adueñarse del patio. Pero por primera vez desde que cruzamos la puerta, ya no soplaba entre doce rivales.  Esto es una prueba porque claro, no se si esta funcionando."
+    },
+    {
+      "node_id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+      "plain_text": "«Kade... fue valiente, a veces la vida nos da papeles que nadie pide y él, sin saberlo, cargó con el suyo hasta el final». &nbsp;Eso fue lo único que se me ocurrió decir mientras Rurik terminaba de cubrir la fosa junto al muro sur, con la tierra aún medio helada resistiéndose a la pala.  No soy hombre de discursos, y menos aún de despedidas. Pero algo había que decir, aunque fueran cuatro palabras, con los hombres detrás de mí, mirando el montículo de tierra en silencio.  Nadie añadió nada más. Sael, que el día anterior no paraba de hablar, se quedó con la mandíbula apretada, los ojos fijos en la fosa. Rurik clavó la pala en la tierra al terminar y se quedó de pie.  —En Drelkin decimos que un guerrero no muere del todo mientras alguien recuerde por qué cayó —pronunció Bertrand a mi lado, apoyado en su bastón —. Kade cayó por esta fortaleza. Que nadie lo olvide mientras quede uno de nosotros en pie.  Fue todo el funeral que pudimos darle. No había tiempo ni tantas manos como para más.  Los reuní después, junto a la fosa recién cerrada. Once rostros esperando órdenes que yo no estaba seguro de saber dar.  —Seis flechas —dije al fin—. Alguien quería que supiéramos que no fue el azar del camino ni una bestia. Fue un mensaje.  —¿Y cuál es el mensaje, comandante? —preguntó Draven.  No sabía muy bien qué decir sin asustar más de lo necesario. Que estabamos solos, que el paso se había vuelto una frontera que nadie iba a dejarnos cruzar, y que el Consejo, aunque quisiera ayudarnos, quizá no llegara a tiempo.  —El mensaje es que, a partir de hoy, nadie sale solo de estos muros —dije en su lugar—. Y que las provisiones se racionan desde ahora. No porque falten todavía, sino porque no sabemos cuánto vamos a tener que aguantar sin que llegue nada de fuera.  Hubo algunas reacciones negativas a esas palabras. Harlan masculló algo entre dientes sobre que un cubo menos de grano no iba a devolverle la vida a Kade. Marek cruzó los brazos y apartó la mirada, como si el racionamiento fuera una ofensa personal. Incluso Eldric, que rara vez se quejaba de nada, soltó un bufido y negó con la cabeza.  Pero todos estaban demasiado cansados, o demasiado asustados, para llevar la protesta más allá de un murmullo. Nadie me miró directamente al hablar. Se limitaron a aceptar la orden con resignación, discutir no iba a cambiar nada, y el hambre, tarde o temprano, nos habría dado la razón a todos por igual.  Repartí las tareas casi de memoria. Rurik y Sael volvieron a la madera, con menos bromas que el día anterior. Draven regresó a la muralla oeste, a terminar la lista de grietas que había empezado antes de todo esto. Eldric y Marek subieron a las almenas. Yo mismo ocupé el portón una hora, solo por tener las manos en algo que no fuera cerrarle los ojos a un muerto.  Fue Bertrand quien vino a buscarme a media mañana, mientras yo volvía a contar los sacos del granero por segunda vez.  —Deberíais enviarme fuera —dijo, apoyado en el marco de la puerta.  —El Consejo no moverá un dedo por una carta —siguió—. Pero un anciano plantado en su puerta es más difícil de ignorar.  —Después de lo de Kade, no —respondí—. No voy a enviar a nadie más al paso.  —A mí no me van a dedicar seis flechas, comandante. —Esbozó algo parecido a una sonrisa—. El camino no le teme tanto a un viejo que ya no sirve para las murallas ni para las guardias.  No supe qué contestar. Le dije que lo pensaría, aunque en realidad no tenía intención de mandarlo a ninguna parte. Simplemente no quería discutir con él en ese momento.  Más tarde, camino de las almenas, volví a pasar frente a la puerta de hierro del ala este. Los barriles vacíos seguían apilados delante, igual que el día anterior. Me detuve un momento y seguí caminando. Tenía once hombres, un anciano empeñado en salir de aquí, y una fortaleza sostenida con hielo donde debería haber piedra. No era el momento de ponerme a investigar puertas viejas.  Esa noche, antes de la guardia, me encerré en mis aposentos. No para escribir al Consejo, sino para escribirle a mi mujer, algo que llevaba posponiendo desde que salí de casa.   «Amor mio,    No sé si esto te va a llegar. Kade no llegó, lo encontraron con seis flechas clavadas y nadie sabe de dónde vinieron. Así que si lees esto, ya es un milagro, y si no lo lees, pues... al menos lo dije en algún lado.    Te echo de menos. Así de simple, no le voy a dar más vueltas. Echo de menos que estuvieras cerca, oírte trastear por ahí, el ruido de que estuvieras viva y cerca de mí. Aquí no hay nada de eso. Hay piedra y frío y gente que ya casi no habla.    No sé cuántos días más voy a poder escribir. No sé si voy a volver. Y eso me jode más de lo que pensaba que me iba a joder, porque uno cree que está preparado para esto hasta que le toca de verdad.    Si no vuelvo, quiero que sepas que pensé en ti hasta el final.    Siempre tuyo,    Kaelen»   La doblé y la guardé bajo el jubón, en el mismo sitio donde Kade había llevado la anterior. No sé por qué lo hice ahí exactamente. Quizá solo por costumbre.  Salí a hacer la ronda antes de acostarme. Bertrand seguía despierto, sentado junto al fuego casi apagado del salón principal.  —¿Ya la habéis escrito? —preguntó, sin volverse.  Asentí. Él asintió también y no dijo nada más.  Me retiré poco después. El primer turno —Toren en las almenas, Iven en el portón— llevaba ya un par de horas cuando el grito rompió la noche.  No fue una campana esta vez. Fue la voz de Iven, cortada a media palabra.  Salí a medio vestir, con la espada en la mano, y crucé el patio corriendo. Cuando llegué al portón, Toren ya había bajado de las almenas y Marek sostenía una antorcha que le temblaba en la mano.  Iven estaba en el suelo, junto a la puerta, con un tajo limpio en la garganta. Esta vez no había flechas ni caballo. Solo el portón entreabierto unos palmos, lo justo para que alguien hubiera entrado y salido sin que nadie lo viera.  —Estaba aquí hace un momento —dijo Marek—. Le oí decir algo y luego...  Draven revisó el portón, la cerradura, las marcas en la madera. No encontró nada que explicara cómo había entrado alguien sin que sonara ninguna alarma.  —Diez —dije en voz alta, sin dirigirme a nadie en particular.  —¿Cómo entró alguien sin que Iven gritara antes? —preguntó Marek, y en su voz había algo más que miedo—. Tuvo que verlo venir.  —¿Qué insinúas? —Toren dio un paso al frente—. ¿Que se durmió? ¿Que dejó que le cortaran el cuello por gusto?  —Digo que algo no encaja —replicó Marek—. Nadie entra y sale de aquí sin que se note, a menos que alguien mirara para otro lado.  —Cuidado con lo que dices. —Rurik se puso entre los dos—. Aquí no hay traidores, hay diez hombres asustados y uno menos que ayer.  —Eso lo dices tú, que llevas dos días sin apartarte de la madera —masculló Sael—. Puede que sea más fácil vigilar leños que vigilar un portón.  —¿Qué has dicho? —Rurik se giró hacia él.  —¡Basta! —grité, más fuerte de lo que quería—. Nos atacan desde fuera y desde dentro, y lo único que vais a conseguir peleando entre vosotros es ponérselo más fácil a quien esté haciendo esto.  Nadie se movió, pero tampoco bajaron la mirada del todo. Draven fue el primero en hablar.  —El comandante tiene razón. Sospechar de los nuestros es justo lo que querría quien está detrás de esto.  —Puede que sea uno de los nuestros —insistió Marek, más bajo.  —Y puede que no —corté—. Hasta que no tengamos algo más que miedo, nadie va a señalar a nadie. ¿Está claro?  Hubo un murmullo de asentimiento, desganado. Rurik y Sael se quedaron mirándose un momento más de lo necesario antes de que el primero diera media vuelta hacia los barracones. Toren negó con la cabeza y escupió al suelo antes de seguirlo.  Bertrand esperó a que se dispersaran para acercarse.  —Esto no ha hecho más que empezar, comandante —dijo—. El hambre y el miedo no necesitan flechas para matar. A veces les basta con una mesa compartida y un plato de menos.  No respondí. No hacía falta.  No hubo tiempo de pensar mucho más en ello. Apenas una hora después, cuando el cielo empezaba a clarear y yo seguía junto al cuerpo de Iven, vi un resplandor anaranjado por la ventana de mis aposentos, donde no debería haber fuego encendido.  —¡El granero! —gritó Eldric desde las almenas.  Salí corriendo, y el resto detrás de mí. Las llamas ya trepaban por un lateral de madera, alimentadas por la paja seca que Rurik y Sael habían amontonado el día anterior para reforzar el tejado.  —¡Agua, rápido! —grité, aunque el pozo no iba a bastar para apagar aquello a tiempo.  Formamos una cadena de cubos mientras Draven y Toren intentaban derribar parte del muro con hachas, para cortar el avance del fuego antes de que llegara a los sacos del fondo. Sael se metió dentro entre el humo y salió tosiendo, con los brazos llenos de grano y las cejas chamuscadas.  Tardamos casi una hora en apagarlo. Cuando el humo se disipó lo suficiente para entrar a ver los daños, el panorama era peor de lo que esperaba.  Bertrand contó los sacos conmigo, los dos agachados entre las cenizas. Lo que antes alcanzaba para dos semanas ajustadas, ahora no llegaba ni a una.  —Menos de siete días —dijo—. Racionando al mínimo.  Reuní de nuevo a los hombres, frente a los restos humeantes del granero. Nadie necesitaba que le explicara lo que acababan de perder.  —¿Ha sido un accidente? —preguntó Harlan, aunque no sonaba muy convencido de su propia pregunta.  —No lo sabemos —respondí, y era verdad.  Draven inspeccionó los restos, apartando maderos con la bota.  —No hay indicios de un rayo ni de una chispa de la fragua. El fuego empezó por dentro, en la parte donde guardábamos la paja.  Nadie dijo la palabra que todos teníamos en la cabeza. No hacía falta.  Miré a los diez hombres que me quedaban, con la cara cubierta de hollín, y pensé que la fortaleza ya no se sostenía solo con hielo donde debería haber piedra. Empezaba a sostenerse con poco más que la voluntad de no rendirse todavía.  —A partir de ahora, un cubo de grano al día por cabeza, y nada más —dije—. Y quiero guardias también junto a lo que queda del granero. Si alguien intenta algo así otra vez, quiero que lo veamos venir.  Nadie protestó.  &nbsp;asdasdasdas"
+    },
+    {
+      "node_id": "da1b05e7-8272-41d2-a164-81840afc8373",
+      "plain_text": "Amanecí antes de que sonara ninguna campana, algo que no me pasaba desde que llegué a Vhar'Kor. Me quedé un rato tumbado, escuchando el viento contra las contraventanas, pensando en cuánto grano quedaría exactamente después de lo de anoche, como si repetir la cuenta en mi cabeza fuera a cambiar el resultado.  Bertrand ya estaba en pie cuando salí, removiendo con un palo los restos fríos del hogar principal.  —Diez hombres y un cubo de grano cada uno —dijo, sin levantar la vista—. No va a alcanzar ni para que trabajen bien, comandante.  —Lo sé —respondí, y no añadí nada más porque no tenía nada mejor que decir.  Sael cogió su ración y se la comió de pie, en un par de bocados, en lugar de sentarse con el resto. Toren envolvió la mitad de la suya en un trozo de tela y se la guardó.  Fue Harlan quien vino a buscarme primero, antes incluso de empezar las tareas.  —Marek quiere hablar con vos —dijo, incómodo, como si le hubieran encargado un recado que no le gustaba—. Prefiere hacerlo delante de todos.  —¿Por qué delante de todos?  Harlan se encogió de hombros.  —Dice que si lo dice a solas, luego decís que se lo inventó.  Reuní a los hombres en el patio, junto a los restos aún negros del granero. Diez rostros: Marek en el centro, un paso adelantado del resto, como quien ya ha decidido que va a hablar pase lo que pase.  —Comandante —empezó, sin rodeos—, llevamos dos noches enterrando gente y una tarde apagando fuegos. Y todo eso mientras el Consejo, que sepamos, ni siquiera sabe que Kade murió intentando avisarles.  —¿Adónde quieres llegar, Marek?  —A que esto no tiene sentido. —Recorrió al grupo con la mirada antes de seguir—. Nos quedan seis días de comida racionando al mínimo. Y encima puede que tengamos algo, o alguien, matándonos desde dentro. ¿Por qué íbamos a quedarnos a esperar a ver quién es el próximo en caer?  Un par de hombres asintieron, despacio. Rurik, en cambio, negó con la cabeza.  —¿Y adónde propones ir? —pregunté—. El mismo camino que mató a Kade sigue ahí fuera.  —Hay otro paso. Más al oeste, más largo, pero menos vigilado. Lo usaba mi padre para comerciar antes de que esto fuera un puesto militar. —Marek dio otro paso hacia mí—. No os pido que abandonéis la fortaleza, comandante. Os pido que me dejéis intentarlo. Yo, y quien quiera venir.  —Y si no vuelves, ¿qué? —dijo Rurik, con la voz cargada de un desprecio que no se molestó en disimular—. ¿Contamos otro nombre menos y ya está?  —Mejor eso que diez de nosotros esperando aquí a que La Sombra termine el trabajo que parece que está haciendo.  —Eso es traición —soltó Rurik, dando un paso hacia él—. Nosotros juramos defender este muro juntos.  —Nosotros juramos defenderlo, no morir por orgullo.  Draven se interpuso entre ambos antes de que la distancia se cerrara del todo, manteniendo la calma.  —Basta los dos. Esto lo decide el comandante, no vosotros a gritos.  Miré a Marek. Tenía razón en parte, y eso era lo peor de todo: no podía rebatirle con datos, solo con autoridad, y la autoridad ya empezaba a flaquear dentro de la fortaleza.  —Nadie sale hoy —dije al fin—. Ni tú, ni nadie. Dame tres días. Si para entonces no hay ninguna señal del Consejo ni forma de aguantar aquí dentro, hablamos de tu paso hacia el oeste. Con más de uno, con provisiones repartidas, y con mi permiso. No a escondidas.  Marek me sostuvo la mirada un momento, calculando, imagino, si valía la pena discutir más delante de todos.  —Tres días —repitió, como si quisiera dejarlo grabado en algún sitio donde no pudiera negarlo después—. Contad con que os lo voy a recordar, comandante.  —Cuento con ello.  Se dio la vuelta y se alejó hacia los barracones sin esperar a que lo relevaran de nada. Harlan lo siguió con la mirada, y por un instante creí que iba a ir tras él, pero se quedó donde estaba.  El grupo se dispersó despacio, sin el orden de otros días. Rurik pasó a mi lado sin decir nada, con la mandíbula apretada, y me quedó claro que aquello no había terminado, solo se había aplazado.  Bertrand se acercó cuando ya casi todos se habían ido, apoyado en su bastón, mirando hacia donde Marek había desaparecido.  —Tres días es mucho tiempo para gente que ya no confía los unos en los otros, comandante.  —Era eso o perderlo hoy mismo, delante de todos.  —Puede. —Se quedó callado un momento—. En Drelkin, cuando un clan empieza a mirar hacia la salida, ya no hay vuelta atrás del todo. Aunque se quede. La cabeza ya se fue antes que el cuerpo.  No supe qué contestarle. Me limité a mirar hacia los barracones, donde Marek se había encerrado, y a preguntarme cuántos de los diez que quedaban en el patio pensaban ya lo mismo que él, aunque no hubieran tenido el valor —o la necesidad— de decirlo en voz alta todavía.  El resto del día transcurrió en un silencio distinto al de ayer. No era el silencio del miedo compartido, sino algo más parecido a la desconfianza: hombres trabajando en parejas que antes no se buscaban, conversaciones que se cortaban en cuanto yo me acercaba, miradas que evitaban cruzarse por encima del fuego durante la cena.  Sael y Rurik ni siquiera se sentaron cerca. Toren comió en silencio, con la vista fija en su plato. Solo Draven y Eldric mantuvieron algo parecido a una conversación normal, hablando en voz baja sobre el estado de la muralla oeste, como si aferrarse al trabajo fuera la única forma de no pensar en lo demás.  Antes de retirarme, hice la ronda como cada noche. Marek montaba guardia en el portón, solo, con la vista fija en la oscuridad del paso de montaña. No dijo nada cuando pasé a su lado, y yo tampoco.  Yo fui hacia mi catre, acostándome sin quitarme la espada. El viento golpeaba las murallas constantemente, y durante un rato solo escuché el crepitar de las brasas.  Conseguí conciliar el sueño, no sé cuánto tiempo estuve durmiendo, pero un grito en la noche me despertó. Salí del barracón, encontré a varios hombres en la plaza, rodeando el pozo. Cuando por fin me hicieron sitio, pude ver con mis ojos a Eldric clavado con una estaca a un pequeño poste del pozo, con la boca abierta.  —¡Qué esperáis, mirar el campamento de arriba abajo en grupos de...! —un momento. Miré extrañado al grupo de hombres—. ¿Dónde está Marek?  Nadie respondió. Toren negó con la cabeza, despacio, como si el propio gesto le costara. Bertrand se apoyó más fuerte en su bastón y clavó la vista en la oscuridad, más allá del pozo, hacia los barracones.  —Draven, Sael, conmigo —dije—. El resto, en parejas, registrad la muralla y los graneros. Nadie sale solo esta noche, ¿entendido? Nadie.  Nos movimos deprisa, con las antorchas bajas, siguiendo el borde de la plaza hacia el portón donde Marek había hecho guardia. Estaba vacío. La lanza apoyada contra la piedra, tal como la había dejado, pero de él ni rastro.  Fue Sael quien la vio primero. Se detuvo en seco, sujetándome del brazo sin decir nada, y señaló hacia el rincón donde el muro tuerce junto a la puerta de hierro que cierra el paso al sótano viejo.  Había algo allí. No del todo una forma, sino más bien la ausencia de una, un pedazo de noche más denso que el resto, pegado a la piedra como si llevara tiempo esperando que alguien lo mirase. La antorcha de Draven tembló al acercarse, y por un instante creí que era solo La Sombra de uno de nosotros, mal proyectada. Entonces se movió, y ninguno de nosotros se había movido.  Se giró hacia mí. No tenía rostro que girar, y aun así supe que me miraba.  —Comandante —dijo, y la voz no venía de ningún lugar en concreto, sonaba dentro del oído más que fuera de él—. Ese lloraba mientras se lo llevaba, ¿sabéis? Lloraba como un crío, y aun así pedía perdón, como si fuera él quien os hubiera fallado a vos. Me gustó eso. Me gustó mucho. Contad bien esta noche, comandante, y disfrutad contando, porque yo pienso disfrutar mucho más restando.  Draven levantó la antorcha, dio un paso al frente. La Sombra no se apartó del muro, pero sí de la puerta de hierro, como quien rodea algo que le repugna tanto como le teme.  —Esa puerta seguirá cerrada —añadió, y algo parecido a una risa se arrastró detrás de las palabras—. Por ahora. Y cuando se abra, comandante, rezad por que sea yo quien entre primero. Lo que hay al otro lado no sabe pedir perdón como el vuestro.  Y entonces, sin prisa, como quien tiene todo el tiempo del mundo, se deslizó por la piedra y se deshizo en la oscuridad del rincón, dejando tras de sí solo el frío y el silencio de los tres que la habíamos visto, ninguno con valor todavía para decir en voz alta lo que acababa de ocurrir.  Tardamos en movernos. Cuando por fin reunimos al resto en la plaza, la noche seguía cerrada sobre la fortaleza, sin un solo rastro de claridad por el este. Registramos la muralla entera, los graneros, el pozo dos veces, incluso el sótano viejo por fuera, sin acercarnos a la puerta de hierro más de lo necesario. De Marek, nada. Ni rastro de pisadas, ni sangre, ni la lanza movida de donde la había dejado.  —Puede que se marchara —dijo Bertrand, sin sonar muy convencido de sus propias palabras—. Adelantó el paso hacia el oeste tres días antes de lo pactado.  Nadie contestó. Ninguno quería decir en voz alta que aquello no explicaba lo que habíamos visto junto a la puerta de hierro, ni que una sombra que habla no necesita que nadie desaparezca para hacerte sentir que ya ha ganado.  Bajar a Eldric del poste nos llevó un buen rato. Nadie quería tocar la estaca, así que al final fue Draven quien se obligó, con la mandíbula apretada y sin decir palabra, mientras Bertrand sostenía el cuerpo para que no cayera de golpe. Lo tendimos junto al muro, cubierto con una manta, y ahí se quedaron todos un rato, sin moverse, como si irse fuera abandonarlo otra vez.  Fue Harlan quien rompió el silencio, para recordar que Marek había huido y que alguien tenía que ocupar su puesto. Sael se ofreció; creo que necesitaba tener las manos ocupadas en algo, lo que fuera.  Cuando Sael por fin se acercó al portón, gritó con todas sus fuerzas.  Marek estaba allí, contra la piedra. De pie, casi, sostenido más por la lanza que por sus propias piernas: su propia lanza, la misma que había dejado apoyada contra el muro, ahora clavada de parte a parte y hundida en la piedra de detrás, como si alguien hubiera querido dejarlo fijado ahí, mirando para siempre hacia el paso de montaña.  Nadie se acercó de inmediato. Toren fue el primero en moverse, y también el primero en apartar la vista.  La oímos otra vez, sin verla, viniendo de algún punto por encima de la muralla oeste. O de ningún sitio.  —Ese ni siquiera gritó, comandante. Se lo llevé antes de que le diera tiempo, y qué pena, porque los gritos son la mejor parte. No me gustan los desertores, ¿sabéis? Este estaba de camino al paso del oeste. Le enseñé lo que pasa cuando alguien intenta irse sin permiso. Contad bien esta noche. O debería decir, que quedan ocho ahora. Os prometo que a vos, comandante, os voy a dejar para el final, para poder hacerlo despacio.  &nbsp;"
+    },
+    {
+      "node_id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+      "plain_text": "Amanecí con el cuerpo entumecido de dormir con la espada puesta, como llevaba haciendo desde la primera noche. Fuera, el cielo tenía ese gris sucio que no promete lluvia ni sol, solo más de lo mismo. Me quedé un rato tumbado, escuchando los pasos de alguien —Toren, por el ritmo— yendo y viniendo por la plaza, como si hubiera montado guardia toda la noche sin que nadie se lo pidiera.  Cuando salí, encontré a Draven sentado junto a los restos del hogar, mirando al vacío, con las manos todavía manchadas de la sangre seca de Marek aunque se las había lavado dos veces la noche anterior. No dijo nada al verme. Yo tampoco supe qué decirle.  Sael llegó poco después, los ojos hinchados de no dormir, y se sentó junto al fuego sin hablar, como si necesitara más el calor que la compañía. Toren volvió de su ronda arrastrando los pies, y entre los dos apenas cruzaron una mirada antes de sentarse cada uno en un extremo del hogar.  Reuní al grupo para el reparto de la ración, aunque cada vez costaba más llamarlo así. Bertrand repartió lo que quedaba entre los que estábamos: él mismo, Sael, Toren, Harlan, Rurik, Draven, Ossian y yo. Ocho, contándome. Le temblaban un poco las manos al medir las porciones, y tuvo que sentarse a hacerlo, con el saco entre las rodillas, porque llevaba media hora de pie y ya se le notaba en la espalda. Cada muerte alargaba un poco la comida de los que quedábamos, y todos hicimos esa cuenta espantosa sin decirla en voz alta. Ossian miró su ración un buen rato antes de tocarla, y luego, sin decir nada, empujó la mitad hacia Sael, que tenía el brazo peor que nadie esa mañana por el frío nocturno. Sael negó con la cabeza. Ossian volvió a empujarla. Al final Sael la aceptó, y fue lo más parecido a una conversación que tuvieron entre los dos.  —Cinco días —dijo Bertrand, después de revisar el granero pequeño otra vez—. Si nadie más muere.  Nadie contestó a eso. ¿Qué se podía decir?  Toren rompió el silencio con una pregunta que llevaba días rondando y que nadie se había atrevido a soltar así, de sopetón.  —Comandante, ¿de verdad creéis que el Consejo va a mandar ayuda? Han pasado cuatro días. Kade murió intentando llegar hasta ellos y ni siquiera sabemos si logró acercarse lo suficiente para que alguien supiera que estábamos aquí.  —No lo sé, Toren —respondí, porque mentirle a esas alturas me pareció peor que la verdad—. Pero seguimos vivos, y eso no cambia lo que tenemos que hacer hoy.  —¿Y qué tenemos que hacer hoy? —soltó Rurik, con ese tono cortante que se le había pegado desde la muerte de Marek—. ¿Esperar en fila a ver a quién le toca esta noche?  —Hoy vamos a estar preparados como no lo estuvimos anoche —dije, más fuerte de lo necesario para que quedara claro que no era una pregunta abierta a debate—. Y para eso necesito que me escuchéis, porque Bertrand descubrió algo esta mañana que cambia las cosas.  Todas las miradas se volvieron hacia él. Bertrand carraspeó, incómodo con la atención, y le costó sacarse del abrigo el librito de tapas oscuras que llevaba días cargando de un lado a otro; los dedos no le respondían bien con el frío.  —Lo recordé anoche —dijo, dirigiéndose a todos, no solo a mí, con esa voz un poco quebrada que tenía las mañanas—. Cuando la oí hablar. Hay algo en el tono, en cómo elige las palabras, que ya había oído hace muchos años, contado por un mercader que había cruzado media Drelkin y no sabía guardarse las historias que no le pertenecían. Perdonadme si me repito, a veces ya no sé qué os he contado y qué no.  —¿Qué es? —preguntó Sael, con la voz ronca de horas sin hablar.  —No lo sé bien, y no os voy a engañar diciendo que sí. Lo que tengo son fragmentos, cosas que se cuentan a media voz en las tabernas de allí, nunca igual dos veces. Hablan de engendros. Así los llaman, cuando los llaman de algún modo.  Ossian, que llevaba callado desde el reparto, habló por primera vez esa mañana:  —¿Engendros de qué? ¿De quién?  Bertrand se lo pensó, apoyándose en el bastón antes de contestar, como si necesitara el apoyo también para las palabras.  —Ahí es donde las historias ya no coinciden, muchacho. Unos dicen que los usan para matar a quien no se puede matar de otro modo. Otros dicen que ni siquiera hace falta un objetivo: que a veces los sueltan solo para que un lugar se pudra desde dentro, gente matándose entre sí antes de que llegue ningún ejército. —Bajó la voz—. Y cuando ya no hacen falta, no los matan. Los guardan. Encerrados, esperando. Hasta que vuelven a hacer falta.  Vi cambiar las caras. Harlan, que ya estaba pálido, se puso peor. Draven bajó la vista un instante, recordando sin querer que ya no había un Eldric al que preguntarle nada de esto.  —Entonces esto no es brujería de aldea —dijo Toren, despacio, como si necesitara oírselo decir para creérselo—. Es un arma. Alguien la hizo así, a propósito.  —Eso parece —admití—. Y eso significa que no es invencible. Que tiene una naturaleza, unas reglas, aunque no las conozcamos todavía.  No sé si me creyeron. No sé si yo mismo me creí del todo lo que decía. Pero necesitaban algo a lo que agarrarse que no fuera solo miedo.  El resto de la mañana lo pasamos preparando lo que pudimos. Harlan y Draven revisaron cada antorcha del almacén, separando las que servían de las que la humedad se había comido. Sael afilaba espadas en silencio, una tras otra, con más cara de necesitarlo él mismo que la espada. Toren, con una maña para el trabajo manual que no le conocía, montó un sistema de cuerdas y cencerros viejos alrededor del sótano y de parte de la muralla oeste. Ossian se pasó la mañana cargando cubos de agua del pozo hasta los barracones y reforzando con cuñas de madera la puerta trasera del granero, sin que nadie se lo pidiera; era de los que prefería tener las manos ocupadas a hablar de lo que iba a pasar de noche. Cada vez que pasaba cerca del hogar donde estaba Rurik, aminoraba el paso un segundo, como buscando algo que decirle, y luego seguía sin decirlo.  —No va a detenerla —dijo Toren, ajustando el último cencerro—. Pero si se mueve rápido entre las sombras, esto sonará antes de que la veamos. Un segundo de aviso es mejor que ninguno.  Bertrand siguió releyendo el libro casi toda la mañana, acercándoselo mucho a la cara, porque a media luz ya no le daban las vistas para más. En un momento lo encontré sentado junto a la puerta de hierro del sótano viejo, más cerca de lo que me habría gustado, con el bastón cruzado sobre las piernas y la respiración un poco fatigada, como si le hubiera costado llegar hasta ahí.  —¿Buscando algo ahí dentro? —pregunté, tendiéndole una mano para que no tuviera que levantarse solo.  La aceptó, y por un momento pesó en mi brazo más de lo que me hubiera gustado admitir.  —Buscando el valor para no acercarme más de lo necesario —dijo, ya de pie, resoplando—. Comandante, cuanto más lo pienso, menos me gusta esta puerta. No sé qué guarda, pero sí sé que anoche la sombra la rodeó como quien rodea un fuego que teme. O como quien protege algo que le importa proteger.  —Puede que solo sea la ruta más rápida hacia el interior de la fortaleza, y la evitara por eso.  —Puede —dijo, sin sonar nada convencido, frotándose la rodilla mala con el pulgar—. Pero llevo muchos años viendo a hombres temer cosas por razones prácticas, y esto no tenía pinta de cálculo. Tenía pinta de límite.  No supe qué responder, así que lo dejé apoyado en su bastón, mirando la puerta, y seguí con la ronda.  Al mediodía, Rurik se acercó mientras yo revisaba la muralla este, la única que aún no habíamos comprobado a fondo desde lo de Eldric.  —Comandante, sobre lo de anoche. —Se detuvo, buscando las palabras con más cuidado del que solía gastar—. Sobre Marek. No debí llamarlo traidor delante de todos.  Lo miré, algo sorprendido de que fuera él quien sacara el tema.  —Tenía miedo, como todos —siguió—. Y ahora está muerto por proponer algo que, siendo sincero, cada vez me parece menos una locura.  —¿Sigues pensando que deberíamos intentar el paso del oeste?  Se quedó callado, mirando las montañas grises tras la muralla.  —Ya no sé qué pienso, comandante. Solo sé que éramos doce y ya no llegamos ni a la mitad, y que cada día que pasa aquí dentro parece acercarnos más a cero que a cualquier ayuda del Consejo. Pero también sé que salir ahí fuera de noche, sin saber qué nos espera en el camino... eso mató a Kade. Y puede que también matara a Marek, aunque muriera dentro de las murallas.  No tenía una respuesta que lo tranquilizara de verdad, así que no fingí tenerla.  —Aguanta un poco más, Rurik. Te lo pido a ti especialmente, porque sé que eres de los que más peso llevan encima ahora mismo.  Asintió y volvió a su puesto sin decir nada más.  La tarde pasó con esa lentitud pesada de los días en que todos esperan la noche y al mismo tiempo la temen más que a nada. Comimos temprano, en silencio, alrededor del fuego. Harlan, todavía tenso por lo de la muralla oeste dos noches atrás, apenas tocó su ración. Draven se la terminó de todos modos, como si desperdiciar comida fuera, en ese momento, el único pecado que aún podía permitirse no cometer.  Antes de que oscureciera del todo, reuní otra vez a todos para organizar la guardia.  —Nada de rondas sueltas —repetí, aunque ya lo habíamos hablado por la mañana—. Tres puntos: la plaza, la muralla oeste, el sótano viejo. Antorchas dobles en cada punto, y nadie se separa de su grupo bajo ningún concepto. Si veis algo, gritáis y esperáis. No os acercáis solos.  Repartí los puestos: Draven y Toren conmigo en la plaza, junto al pozo. Rurik, Harlan y Sael en la muralla oeste, con orden expresa de mantenerse a la vista unos de otros. Para el sótano pensé en dejar solo a Bertrand, como la noche anterior, pero fue Ossian el que se plantó delante de mí antes de que terminara de decirlo.  —No —dijo, sin más explicación. Y luego, viendo que yo esperaba algo más—: No va a quedarse ahí abajo solo otra vez, comandante. Con el frío que hace esta noche y las rodillas que tiene, como algo lo sorprenda no va a poder ni levantarse a tiempo. Voy con él.  Bertrand protestó, claro, dijo que no necesitaba niñera, que llevaba más años vigilando cosas de las que Ossian tenía de vida. Pero se le notaba en la cara que, en el fondo, se lo agradecía. Acabaron los dos junto a la puerta de hierro, Bertrand con el libro otra vez abierto sobre las rodillas, Ossian de pie a su lado con una antorcha en una mano y un cuchillo corto en la otra, sin apartar la vista del rincón donde el muro tuerce.  —Estaré bien, comandante —dijo el viejo, con media sonrisa cansada—. A mi edad ya no queda mucho que temer que no haya temido antes. Y ahora, además, tengo compañía.  No le creí del todo, pero los dejé allí y seguí con la ronda."
+    },
+    {
+      "node_id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+      "plain_text": "Las horas pasaron despacio. El viento golpeaba las contraventanas sueltas de los barracones con un ritmo que ya me sabía de memoria. Draven fumaba en silencio una pipa vacía, solo por tener algo entre los dedos. Toren se sentó con la espalda contra el brocal del pozo, mirando fijo hacia la muralla oeste, donde apenas se distinguían las tres siluetas de Rurik, Harlan y Sael a la luz de su antorcha.  Fue pasada la medianoche cuando sonó el primer cencerro.  Un tintineo breve, casi accidental, viniendo de algún punto entre el sótano viejo y la muralla oeste. Nos pusimos en pie a la vez.  —¡Bertrand! —grité, y eché a correr hacia el sótano sin terminar de pensarlo.  Los encontramos de pie, el libro caído a los pies de Bertrand, que se agarraba con las dos manos al bastón como si fuera un arma; Ossian se había puesto delante de él, medio cuerpo interpuesto entre el viejo y el rincón donde el muro tuerce, la antorcha en alto y el cuchillo listo, aunque le temblaba el pulso. No había nadie más allí. Pero el frío del aire, ese frío particular que ya empezábamos a reconocer, dejaba claro que sí lo había habido, hacía apenas un instante.  —Se acercó —dijo Bertrand, sin apartar la vista del rincón, la voz más firme de lo que esperaba dado el temblor de sus manos—. No dijo nada. Solo se quedó ahí, mirándonos, y luego se fue hacia la muralla.  —Iba a por él —dijo Ossian, sin bajar el cuchillo, mirándome como si necesitara que alguien más lo confirmara—. Se quedó mirándolo a él, comandante, no a mí. Como si lo estuviera... midiendo.  Un grito llegó entonces desde la muralla oeste. Reconocí la voz de Sael antes de distinguir las palabras.  —¡Aquí, está aquí, moveos!  No era un grito de terror paralizado, como las noches anteriores. Era un aviso, de alguien que la había visto venir y había tenido el tiempo justo de gritar antes de que llegara encima.  Corrimos todos hacia allí, y lo que encontramos al pie de la escalera del adarve no fue una cacería tranquila, sino una pelea ya en marcha.  Sael estaba contra la piedra, con un corte en el brazo y la espada caída a un par de pasos, arrastrándose hacia atrás. Rurik y Harlan se habían colocado uno a cada lado, cerrando el paso entre Nyx y el resto de la muralla, como si lo hubieran hablado sin palabras.  Ella ya estaba completamente formada esta vez: el rostro joven, los ojos viejos, el cabello oscuro suelto sobre los hombros.  Rurik atacó primero, un arco amplio que debería haber partido en dos cualquier cosa de carne y hueso. Nyx se apartó con un giro tan fluido que pareció un paso de baile, el pie plantado sobre el borde de la almena como si el vacío detrás no significara nada.  —¡Oh, esto sí que promete! —dijo, riendo, mientras Harlan aprovechaba el giro de Rurik para lanzar una estocada baja, buscando las piernas—. Un poco de deporte antes de la cena. Empezaba a pensar que en esta fortaleza solo sabíais temblar.  Esquivó a Harlan saltando hacia atrás, apoyando ambas manos en la piedra y usando el impulso para lanzarse de nuevo hacia el costado de Rurik. Él giró justo a tiempo, interponiendo el filo, y el golpe de Nyx —sin arma visible, solo la mano abierta, dedos curvados como garras— chocó contra el metal con un chasquido seco, como si su carne fuera más dura que hueso.  —Vaya, vaya —dijo, apartando la mano con gesto teatral—. El grandullón sabe usar eso. Qué agradable cambio.  —¡Cállate! —rugió Rurik, otra estocada que ella esquivó agachándose bajo su brazo, tan cerca que el filo le rozó un mechón de pelo.  —Ay, qué carácter —canturreó, ya detrás de él, y le propinó un golpe seco en la espalda que lo lanzó dos pasos hacia delante—. No hace falta ponerse así, cariño, si solo estamos jugando.  Retrocedió un par de pasos y nos miró a los tres —a Rurik, a Harlan, a Sael, aún de rodillas— con una especie de cortesía burlona.  —Me llamo Nyx —dijo, ladeando la cabeza—. No os molestéis en buscarlo en ningún libro viejo, aunque vuestro amigo del sótano se esfuerce tanto con ese suyo. No pertenezco a los Arcontes ni a nada que él haya leído. Esa historia habla de otros, de niños con menos suerte que yo. Yo respondo a algo bastante más antiguo, y bastante más simple.  —¿Qué quieres de nosotros? —grité, todavía corriendo hacia la muralla junto a Draven y Toren.  No apartó los ojos de Rurik ni de Harlan al responder, como si contestarme a mí fuera solo un trámite mientras decidía a cuál atacar primero.  —Qué pregunta tan directa, comandante, para una noche tan entretenida. Está bien, os lo diré, porque hasta ahora habéis peleado mejor de lo que esperaba. Tengo un encargo. Muy sencillo: mataros a todos, uno por uno. O, si preferís la otra versión... impedir que esa puerta de hierro se abra. Lo que llegue primero.  —¿Qué hay detrás de esa puerta? —grité, ya casi en la escalera.  Se rió, un sonido bajo, casi cariñoso, que no encajaba con las garras que aún llevaba por dedos.  —Ay, comandante. Esa es la pregunta que de verdad me gustaría veros responder solos, antes de morir.  Harlan cargó por el flanco mientras ella hablaba, y por primera vez algo pareció costarle de verdad: tuvo que girarse a medio camino de la frase, torciendo el cuerpo en un ángulo que no debería haber sido posible sin romperse algo, y el filo de Harlan le abrió un corte en el antebrazo.  No sangró rojo. Sangró oscuro, casi negro, y la sonrisa de Nyx se torció un instante en algo parecido a una mueca real.  —Eso no debería haber pasado —dijo, más baja, mirando el corte con curiosidad ofendida—. Qué grosero, cortar a alguien en mitad de una presentación.  —¡Ahora! —gritó Rurik, ya recuperado, lanzándose de nuevo desde el lado contrario.  Por un momento pareció que de verdad la habían acorralado contra la almena. Draven llegó corriendo con la antorcha, gritando algo que no llegué a distinguir. Sael intentó incorporarse para ayudar, pero la herida del brazo lo mantuvo de rodillas.  Nyx se rió. No de miedo: una risa genuina, la de alguien que ve un truco de magia salirle exactamente como esperaba.  —«Ahora» —repitió, imitando el tono de Rurik—. Qué dramático. Me encanta cuando os ponéis dramáticos.  Y saltó. No hacia ellos, no hacia atrás: hacia arriba, por encima de las dos espadas cruzándose donde un segundo antes había estado su cuerpo, girando en el aire con una gracia que no tenía nada de humano, para caer de pie sobre la almena misma, el equilibrio perfecto sobre un borde de apenas un palmo, la caída mortal justo detrás de sus talones.  —Vuestro problema —dijo, sacudiéndose el polvo de la manga— es que peleáis como si yo fuera a quedarme quieta esperando el golpe. Qué anticuado.  Rurik cargó de nuevo, ciego de rabia, sin esperar a Harlan. Fue el error que ella llevaba toda la pelea esperando.  Se dejó caer hacia dentro del adarve, no hacia fuera, aterrizando justo detrás de él en un movimiento que ninguno de nosotros llegó a ver completo. Cuando quisimos entender qué pasaba, ya tenía los dos brazos alrededor de Rurik, y de cada uno le había brotado algo oscuro y afilado, como acero forjado de su propia carne: dos hojas gemelas que le atravesaron el costado, cruzándose casi a la altura del corazón.  Rurik se quedó rígido, la boca abierta en un grito que tardó un instante entero en salir. Nyx acercó los labios a su oído, y aunque el resto solo vimos el gesto —cómo le susurró algo, despacio, casi con ternura, mientras las hojas seguían clavadas— ninguno oyó las palabras. Solo el efecto: la mirada de Rurik, ya vidriosa de dolor, se fijó un instante en algo mucho más lejano que la propia muerte.  Gritó, un grito largo, desgarrado, y Nyx retiró las hojas con la misma facilidad con que las había clavado, dejándolo caer de rodillas.  Harlan se lanzó hacia ella, desesperado. Nyx giró hacia él con una velocidad que ya no tenía nada de juguetona. Lo que pasó después ocurrió demasiado rápido para que ninguno pudiera describirlo con precisión luego: un giro, un brazo que llegaba donde no debería, y Harlan cayendo contra las almenas con un corte que ya no era el rasguño de antes.  —Ups —dijo, incorporándose despacio, los bordes de su figura empezando a temblar y deshacerse otra vez en negrura, como si mantener aquella forma humana durante una pelea de verdad le pasara factura—. Se me fueron las ganas de esperar. Sois mejores de lo que pensaba. Hacía tiempo que nadie me hacía sangrar.  Draven se lanzó con la antorcha, más como amenaza que como arma. Toren corrió a sujetar a Rurik antes de que cayera del todo, la sangre oscureciéndole ya el costado entero. Sael, de rodillas, apretaba su propio corte sin apartar la vista de Nyx.  Nyx retrocedió hacia el borde de la muralla, la mitad del cuerpo ya disuelta en sombra.  —Contad bien esta noche, comandante —dijo—. Y decidle a vuestro guerrero, si sobrevive, que la próxima vez que quiera jugar así conmigo, que se prepare para que yo también juegue en serio desde el principio.  —¡Nyx! —grité—. ¿Por qué esta fortaleza? ¿Por qué nosotros?  Se detuvo un instante, ya casi disuelta, y giró lo que quedaba de rostro hacia mí.  —Esa, comandante, es la única pregunta de esta noche que de verdad merece respuesta. Lástima que no penséis dármela todavía.  Y se deshizo en la noche.  Bajamos a los heridos como pudimos. Bertrand, que había subido detrás de nosotros con Ossian a pesar de que le costaba las escaleras y de que le grité que se quedara abajo, improvisó vendajes de tela hervida con las manos temblando, primero para Sael, cuyo corte resultó aparatoso pero no profundo, y después para Rurik, cuya herida no dejaba de sangrar por más paños que se le pusieran encima. Ossian sostenía la antorcha y, cada pocos segundos, le preguntaba a Bertrand si necesitaba algo, agua, más tela, algo, incapaz de quedarse quieto sin hacer nada.  —No cierra como debería —murmuró Bertrand, con el ceño fruncido, presionando con fuerza—. Esto no es una herida corriente, comandante. No sé qué le clavó, pero no era acero normal.  Rurik, pálido, con los ojos entrecerrados de dolor, apenas parecía escuchar. Murmuraba cosas sueltas, entre gemidos. En un momento abrió los ojos de golpe, mirando a un punto vacío por encima de nuestras cabezas, y dijo, con una claridad que no encajaba con su estado:  —Dice que le gustó cómo grité.  Bertrand y yo cruzamos una mirada.  —¿Rurik? —lo llamé.  —Dice que fue sincero. Que aprecia la sinceridad. —Me miró entonces, de verdad, como si acabara de volver de algún sitio muy lejano—. ¿Qué me hizo, comandante? Sentí las dos espadas atravesándome a la vez, y ella... me habló al oído mientras lo hacía. No he podido dejar de oírla desde entonces.  —¿Qué te dijo? —pregunté, aunque algo en mí ya no quería saber la respuesta.  Cerró los ojos, y por un momento pensé que se había desmayado. Volvió a hablar, en un susurro que apenas alcancé a oír por encima del viento.  —Dijo que la sangre de un hombre orgulloso sabe distinta. Que por eso me eligió a mí primero, entre los dos. Dijo que volvería a buscarme cuando terminara con los demás, porque los orgullosos siempre tardan más en romperse del todo, y ella prefiere guardar lo mejor para el final.  Draven, sentado al otro lado del fuego con la mordedura todavía sin vendar, se tapó la boca con la mano libre. Sael, sin fuerza para levantarse, alargó el brazo bueno hacia Rurik como si con eso pudiera sujetarlo a este lado de lo que fuera que le estaba pasando, aunque no llegara a tocarlo. Toren no dejaba de repetir «aguanta, aguanta» en voz baja, más para sí mismo que para Rurik.  Durante un rato pareció calmarse, la respiración menos entrecortada, casi como si el sueño fuera a llevárselo a un lugar más tranquilo.  Duró poco.  Fue Ossian quien lo notó primero, agachado a su lado, vigilando de cerca porque no se fiaba de que aquello hubiera terminado.  —Comandante. —Su voz sonó rara, tensa—. Mirad sus ojos.  Me acerqué. Rurik tenía los ojos abiertos, fijos en el cielo nocturno, y por un instante, a la luz del fuego, me pareció que el color había cambiado. No del todo, no de forma que pudiera jurarlo. Pero había algo distinto en cómo reflejaban la luz.  —¿Rurik? —lo llamé de nuevo.  Giró la cabeza hacia mí, despacio, con una sonrisa que no era la suya.  —Contad bien esta noche, comandante —dijo, con su propia voz pero con una cadencia ajena—. Es lo único que os pido. Que contéis bien.  Se incorporó de golpe, más rápido de lo que su estado debería haberle permitido, y antes de que reaccionáramos ya tenía la daga de su cinto en la mano, buscando a Draven, que estaba más cerca, desprevenido, arrodillado junto al fuego.  —¡Rurik, no! —grité, lanzándome hacia él.  Llegué a tiempo de desviarle el brazo, la daga clavándose en la tierra junto a Draven en vez de en su cuello. Ossian se echó encima sin pensarlo, agarrándole el brazo de la daga con las dos manos, gritando algo que ni él mismo pareció entender. Rurik forcejeó con una fuerza que no tenía sentido en un hombre con esa herida, gruñendo, los dientes apretados, mientras algo detrás de sus ojos luchaba —de verdad luchaba, pude verlo— contra lo que se le había metido dentro.  —¡No puedo sujetarlo solo! —gritó Ossian, y Draven y Toren se lanzaron a ayudarlo entre los tres, pero Rurik, incluso reducido, seguía retorciéndose hacia la daga caída, hacia cualquiera de nosotros.  —Comandante. —La voz de Rurik cambió otra vez, más fría, más ajena—. Dejadme terminar lo que ella empezó. Es lo único que queda de bueno en mí a estas alturas.  Bertrand se acercó, tan deprisa como se lo permitían las piernas, apoyándose en el bastón con una mano y en el hombro de Sael con la otra.  —Es lo que temía —dijo, casi sin aliento por el esfuerzo—. No lo hirió solo para hacerle sangrar, comandante. Le dejó algo dentro. Un ancla. Y esa ancla tira de él hacia ella, aunque ya no esté aquí.  —¿Se puede detener?  Bertrand no respondió enseguida, y ese silencio me dijo más que cualquier palabra.  Rurik volvió a forcejear, con más fuerza, y Draven soltó un grito cuando los dientes de Rurik le alcanzaron el antebrazo, buscando cualquier forma de liberarse. Entre los tres apenas conseguían mantenerlo contra el suelo.  —¡Comandante! —gritó Ossian, con la voz rota—. ¡No aguantamos mucho más, decidid algo!  Miré a Rurik. Por un instante sus ojos volvieron a ser los suyos del todo, mirándome con una claridad desesperada.  —Comandante —dijo, con voz propia, temblorosa pero firme en lo que pedía—. No dejéis que os haga daño a través de mí. No dejéis que ella gane también esto.  —Rurik, aguanta, vamos a...  —No hay tiempo para eso, y los dos lo sabemos. —Una lágrima le resbaló por la sien, aunque el resto de su rostro seguía sereno—. Hacedlo vos. Con vuestras manos, no con las de ellos. No quiero que carguen con esto el resto de sus vidas. Vos ya cargáis con suficiente, un peso más no os va a hundir.  —No te voy a... —Aparté la mirada.  —Comandante. —Su voz se quebró, pero no la mirada—. Os lo pido como un favor. El último. Fui de los que dudó de vos, de los que casi se marcha con Marek, de los que os llamó necio delante de todos más de una vez. Dejadme, al menos, elegir cómo termino esto.  Sael dijo «no» en voz baja, como para sí mismo, sin fuerza para decir nada más. Draven, todavía sujetándole el brazo, negaba con la cabeza sin soltarlo, la cara mojada, murmurando que tenía que haber otra forma, que aguantara un poco, que Bertrand pensara en algo. Bertrand no dijo nada. Se quedó mirando a Rurik con los ojos brillantes, y por primera vez desde que yo lo conocía pareció verdaderamente cansado, no de sueño, sino de años.  Sentí que algo se me rompía por dentro, algo que llevaba días sosteniendo a base de pura terquedad. Desenvainé la espada, con las manos más firmes de lo que tenía derecho a esperar.  —Rurik —dije, con la voz apenas sostenida—, has sido de los mejores hombres que he tenido bajo mi mando. Quiero que lo sepas antes de nada más.  Sonrió, con su propio rostro, sin rastro ya de lo que había estado luchando por salir.  —Contadle al Consejo, si algún día lográis hablar con ellos, que Rurik de la guarnición de Vhar'Kor murió de pie, comandante. No arrastrado por ninguna sombra. De pie, y por su propia voluntad.  —Lo haré.  —Entonces estoy listo.  Ossian y Toren lo sujetaron una última vez —Draven no pudo, se apartó dos pasos con las manos en la cabeza— y hundí la espada de un solo golpe, limpio, directo al corazón. Rurik no gritó. Solo suspiró, un sonido casi de alivio, y sus ojos —sus propios ojos, hasta el final— se quedaron fijos en algún punto por encima de mi hombro.  Murió con una expresión que no tenía nada de terror. Tenía algo mucho más parecido al orgullo.  Nadie dijo nada durante un rato largo. Draven se sentó en el suelo con la cabeza entre las manos, la mordedura sangrando sin que pareciera importarle, hasta que Ossian, con las manos aún temblando, se arrodilló a su lado y empezó a vendársela él mismo, sin preguntar, solo por hacer algo. Toren se quedó de pie, inmóvil, mirando el cuerpo de Rurik como si esperara que se levantara de nuevo. Sael no dijo una palabra; se santiguó despacio, con la mano buena, y luego se quedó con la cabeza apoyada contra la piedra, agotado. Bertrand se dejó caer sentado junto al fuego, más que sentarse, como si las piernas hubieran dejado de sostenerlo de golpe, y se quedó ahí, con el libro cerrado sobre el regazo, sin abrirlo.  Fue el único que se acercó a mí después.  —Hicisteis lo que él os pidió, comandante. Eso cuenta para algo.  —No sé si cuenta para algo —respondí, con la voz vacía—. Solo sé que la maté yo mismo, con mis propias manos, y que ella lo sabía. Sabía que esto pasaría desde el momento en que le clavó esas dos espadas.  —Sí —dijo Bertrand, en voz baja, mirando hacia la oscuridad más allá de las murallas—. Lo sabía. Y por eso lo hizo así. No para matarlo esa noche. Para que lo mataseis vosotros, después, con vuestras propias manos. Ese es el juego, ¿no lo veis? No solo quiere que contemos los muertos. Quiere que carguemos con ellos.  No respondí. Me quedé mirando el cuerpo de Rurik, ya cubierto con una manta, pensando en su última sonrisa, en el «de pie, comandante» que se había llevado con él, y preguntándome cuánto tiempo más podría yo seguir contando bien, como ella pedía, antes de que el propio contar me destrozara por dentro tanto como a cualquiera de ellos.  El amanecer llegó gris, como el día anterior, sin que ninguno de nosotros hubiera dormido un minuto.  Quedábamos seis."
+    },
+    {
+      "node_id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+      "plain_text": "Aquella noche no hubo celebraciones, solo un silencio pesado por la muerte de un amigo y, para mí, la pérdida de un soldado. La sangre de  Rurik  seguía manchando mis manos; mi hoja, antes limpia, estaba ahora sucia por haber matado a un compañero de armas.  La  fortaleza  permanecía callada. Solo quedábamos seis, cuando habíamos sido doce al llegar. En menos de cinco días, la guarnición se había reducido a la mitad. El temor y la injusticia vivida ya hacían mella en nosotros.  Me acerqué a la mesa y proseguí escribiendo a mi amada y a mi hijo, ese al que apenas había visto nacer y al que su madre había puesto por nombre Tharic. La carta tenía como destino Oakhaven y, aunque no había nadie que pudiera llevarla, guardaba la esperanza de que llegara.   «    Mi querida esposa:    No sé si estas palabras llegarán a tus manos, pero necesito escribirlas de todos modos, aunque sea para recordar que aún soy un hombre y no solo un soldado.    Hoy enterramos a  Rurik . Fui yo quien tuvo que hacerlo, y ese peso no se lava con agua ni con tiempo. Éramos doce cuando llegamos a este lugar olvidado por los dioses; ahora somos seis, y no sé si veré el amanecer de la próxima semana.    Piensa en mí cuando el viento sople sobre Oakhaven, porque yo haré lo mismocada noche que consiga cerrar los ojos.    Y a ti, Tharic, hijo mío, que apenas conocí antes de que me llamaran a esta guerra que no elegí: si tu madre te lee estas palabras, quiero que sepas que tu padre nunca se rindió. Crece fuerte, y no dejes que la ira del mundo te convierta en lo que yo he tenido que convertirme para sobrevivir.    Con todo lo que me queda de corazón,   Tu padre,  Kaelen Voss »   Doblé el papel con cuidado, como si aquel gesto pudiera protegerlo de todo lo que nos rodeaba. Sabía que no había mensajero, ni camino seguro hasta Oakhaven, ni garantía de que mis palabras sobrevivieran más que yo. Aun así, la guardé junto al pecho, cerca del corazón, como si eso bastara para acercarla un poco más a casa.  Salí de los barracones con mi espada, los ojos aún cargados del cansancio de haber dormido pocas horas. Me senté junto al pozo y comencé a sacar brillo a la hoja, pasando el paño una y otra vez sobre el acero. De vez en cuando alzaba la vista hacia el sol, suspiraba, y seguía limpiándola, como si de tanto insistir pudiera borrar también lo que había hecho con ella.   Ossian  apareció bordeando la esquina y se me acercó. Era el más callado de todos; casi nunca hablaba, y cuando lo hacía, parecía que cada palabra le costara el doble que a cualquier otro. Se quedó de pie a mi lado un momento, sin decir nada, mirando el mismo trozo de acero que yo llevaba media hora fingiendo limpiar. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo.  —Comandante... —dijo, y se quedó callado otra vez, buscando el resto de la frase en algún lugar que parecía no encontrar.  Lo miré con ojos cansados; la noche había sido larga y mi voz no tenía la fuerza de aquel primer discurso que di al llegar.  — Ossian ... ¿Te estás preparando para la guardia? —pregunté, sin apartar la mirada de él.  Negó despacio con la cabeza. Tardó en contestar, como si la respuesta tuviera que recorrer un camino más largo que la pregunta.  —Todavía no me toca, comandante. —Bajó la vista hacia la hoja que yo seguía frotando—. Vine a ver cómo estabas.  No respondí. Volví a pasar el paño sobre el acero, aunque ya no quedaba nada que limpiar. Era solo un gesto, una excusa para mantener las manos ocupadas y la mirada baja, lejos de los ojos de  Ossian , de cualquiera que pudiera ver lo que realmente había detrás de mi silencio.  Él se quedó a mi lado, de pie, sin decir nada. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo.  —No fue tu culpa —dijo al fin, tragando saliva—.  Rurik  lo sabía. Todos lo sabíamos.  Alcé la cara hacia el cielo; los rayos del sol me quemaban la piel. No contesté. Sentía que cualquier palabra que saliera de mi boca saldría atragantada, y ahora mismo no tenía fuerzas para ser autoritario.   Ossian  retiró la mano, como si de pronto hubiera notado que se había quedado allí más tiempo del que un gesto así debía durar. Volvió la vista hacia el pozo, buscando quizá algo que decir que no sonara vacío.  —Fue rápido —murmuró, con la voz más baja que antes—. No sufrió.  No supe si lo decía para consolarme a mí o para convencerse a sí mismo. Quise creerle, con todas mis fuerzas, que esas tres palabras bastaran para aliviar el peso que llevaba en el pecho desde que mi hoja atravesó el cuerpo de  Rurik . Pero un hombre no olvida la sensación de la carne cediendo bajo el acero, ni el sonido que hizo al arrebatar una vida, ni la forma en que sus ojos me buscaron en ese último instante, como si aún esperara que yo encontrara otra salida.  Esbocé una sonrisa amarga, maldiciéndome por no haberla encontrado.  —Comandante —insistió él, esta vez con voz más firme—, si no hubiera sido tu espada, podría ser la mía, o la de Thoren, o la de cualquiera de nosotros. Él ya no era él. Tú lo sabes.  Lo sabía. Claro que lo sabía. Había visto  la sombra  tomar a otros antes que a  Rurik ; lo que quedaba de un hombre cuando terminaba su trabajo. Lo que enfrenté aquella noche no era mi amigo, sino la cáscara vacía en la que se había convertido. Y aun así, saberlo no cambiaba nada. El cuerpo que cayó era el suyo. Las manos que lo sostuvieron mientras dejaba de respirar fueron las mías.  —Lo sé,  Ossian  —dije por fin—. Sé que lo que hice no fue matar a un amigo, pero eso no quita la culpa de no haberlo protegido. —Tragué saliva—. Y es ese remordimiento lo que me tiene perdido.   Ossian  asintió sin añadir nada más. Se quedó conmigo hasta que los últimos rayos del sol empezaron a ocultarse para dar paso a la noche, y ella seguramente volvería a salir a cazar.  Entonces apareció  Bertrand , caminando torpemente, apoyado en su bastón; la edad parecía hacer mella en él.  —Comandante, mis piernas ya no son lo que eran, pero necesito hablar con usted lo antes posible —dijo, mirándome fijamente a los ojos.   Vaelith"
+    }
+  ],
+  "apariciones": {
+    "6a3249f7-07f1-4700-aabe-fe06a391cf90": [
+      "Fortaleza",
+      "Rurik",
+      "Ossian",
+      "La Sombra",
+      "Bertrand",
+      "Kaelen Voss"
+    ],
+    "700b4ee7-862d-4a41-9893-48a1e5de4fcb": [
+      "Fortaleza",
+      "Draven",
+      "Rurik",
+      "Sael",
+      "Kade",
+      "Toren",
+      "Eldric",
+      "Marek",
+      "Harlan",
+      "Iven",
+      "Bertrand"
+    ],
+    "95535364-7bab-4a4f-aed6-95b57b83629f": [
+      "Fortaleza",
+      "Draven",
+      "Rurik",
+      "Bertrand",
+      "Kaelen Voss"
+    ],
+    "b23d1f80-5747-46d9-b220-0951f7e13e23": [
+      "Fortaleza",
+      "Draven",
+      "Rurik",
+      "Sael",
+      "Toren",
+      "Marek",
+      "Harlan",
+      "Ossian",
+      "Bertrand"
+    ],
+    "da1b05e7-8272-41d2-a164-81840afc8373": [
+      "Fortaleza",
+      "Draven",
+      "Rurik",
+      "Sael",
+      "Kade",
+      "Toren",
+      "Eldric",
+      "Marek",
+      "Harlan",
+      "La Sombra",
+      "Bertrand"
+    ],
+    "e4759b8e-d18b-4256-a48a-9142bb63ffeb": [
+      "Fortaleza",
+      "Draven",
+      "Rurik",
+      "Sael",
+      "Kade",
+      "Toren",
+      "Eldric",
+      "Marek",
+      "Harlan",
+      "Ossian",
+      "La Sombra",
+      "Bertrand"
+    ]
+  },
+  "estilo": {
+    "totalWords": 11187,
+    "totalSentences": 856,
+    "averageSentenceLength": 13.06892523364486,
+    "dialogueShare": 16.340395101457048,
+    "adverbCount": 16,
+    "sceneCount": 6,
+    "repeatedPhrases": [
+      {
+        "phrase": "la puerta de hierro",
+        "count": 7,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…él en ese momento. Más tarde, camino de las almenas, volví a pasar frente a la puerta de hierro del ala este. Los barriles vacíos seguían apilados delante, igual que el día…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 4,
+            "sample": "…brazo sin decir nada, y señaló hacia el rincón donde el muro tuerce junto a la puerta de hierro que cierra el paso al sótano viejo. Había algo allí. No del todo una forma,…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 2,
+            "sample": "…ya no le daban las vistas para más. En un momento lo encontré sentado junto a la puerta de hierro del sótano viejo, más cerca de lo que me habría gustado, con el bastón cruza…"
+          }
+        ]
+      },
+      {
+        "phrase": "a la puerta de hierro",
+        "count": 6,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…n él en ese momento. Más tarde, camino de las almenas, volví a pasar frente a la puerta de hierro del ala este. Los barriles vacíos seguían apilados delante, igual que el día…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 3,
+            "sample": "…el brazo sin decir nada, y señaló hacia el rincón donde el muro tuerce junto a la puerta de hierro que cierra el paso al sótano viejo. Había algo allí. No del todo una forma,…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 2,
+            "sample": "…z ya no le daban las vistas para más. En un momento lo encontré sentado junto a la puerta de hierro del sótano viejo, más cerca de lo que me habría gustado, con el bastón cruza…"
+          }
+        ]
+      },
+      {
+        "phrase": "negó con la cabeza",
+        "count": 5,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 2,
+            "sample": "…a personal. Incluso Eldric, que rara vez se quejaba de nada, soltó un bufido y negó con la cabeza. Pero todos estaban demasiado cansados, o demasiado asustados, para llevar la pro…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 2,
+            "sample": "…el próximo en caer? Un par de hombres asintieron, despacio. Rurik, en cambio, negó con la cabeza. —¿Y adónde propones ir? —pregunté—. El mismo camino que mató a Kade sigue a…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 1,
+            "sample": "…ael, que tenía el brazo peor que nadie esa mañana por el frío nocturno. Sael negó con la cabeza. Ossian volvió a empujarla. Al final Sael la aceptó, y fue lo más parecido a u…"
+          }
+        ]
+      },
+      {
+        "phrase": "junto a la puerta",
+        "count": 5,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…ek sostenía una antorcha que le temblaba en la mano. Iven estaba en el suelo, junto a la puerta, con un tajo limpio en la garganta. Esta vez no había flechas ni caballo. Solo e…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 2,
+            "sample": "…dome del brazo sin decir nada, y señaló hacia el rincón donde el muro tuerce junto a la puerta de hierro que cierra el paso al sótano viejo. Había algo allí. No del todo u…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 2,
+            "sample": "…dia luz ya no le daban las vistas para más. En un momento lo encontré sentado junto a la puerta de hierro del sótano viejo, más cerca de lo que me habría gustado, con el bas…"
+          }
+        ]
+      },
+      {
+        "phrase": "junto a la puerta de hierro",
+        "count": 4,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 2,
+            "sample": "…dome del brazo sin decir nada, y señaló hacia el rincón donde el muro tuerce junto a la puerta de hierro que cierra el paso al sótano viejo. Había algo allí. No del todo una forma,…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 2,
+            "sample": "…dia luz ya no le daban las vistas para más. En un momento lo encontré sentado junto a la puerta de hierro del sótano viejo, más cerca de lo que me habría gustado, con el bastón cruza…"
+          }
+        ]
+      },
+      {
+        "phrase": "Contad bien esta noche",
+        "count": 4,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 2,
+            "sample": "…mo si fuera él quien os hubiera fallado a vos. Me gustó eso. Me gustó mucho. Contad bien esta noche, comandante, y disfrutad contando, porque yo pienso disfrutar mucho más restando…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…ó hacia el borde de la muralla, la mitad del cuerpo ya disuelta en sombra. —Contad bien esta noche, comandante —dijo—. Y decidle a vuestro guerrero, si sobrevive, que la próxi…"
+          }
+        ]
+      },
+      {
+        "phrase": "apoyado en su bastón",
+        "count": 4,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…todo mientras alguien recuerde por qué cayó —pronunció Bertrand a mi lado, apoyado en su bastón —. Kade cayó por esta fortaleza. Que nadie lo olvide mientras quede uno de nosotro…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 1,
+            "sample": "…o se había aplazado. Bertrand se acercó cuando ya casi todos se habían ido, apoyado en su bastón, mirando hacia donde Marek había desaparecido. —Tres días es mucho tiempo pa…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 1,
+            "sample": "…e cálculo. Tenía pinta de límite. No supe qué responder, así que lo dejé apoyado en su bastón, mirando la puerta, y seguí con la ronda. Al mediodía, Rurik se acercó mientr…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…olvería a salir a cazar. Entonces apareció Bertrand , caminando torpemente, apoyado en su bastón; la edad parecía hacer mella en él. —Comandante, mis piernas ya no son lo qu…"
+          }
+        ]
+      },
+      {
+        "phrase": "de la muralla oeste",
+        "count": 4,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 2,
+            "sample": "…algo parecido a una conversación normal, hablando en voz baja sobre el estado de la muralla oeste, como si aferrarse al trabajo fuera la única forma de no pensar en lo demás. A…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 2,
+            "sample": "…ontó un sistema de cuerdas y cencerros viejos alrededor del sótano y de parte de la muralla oeste. Ossian se pasó la mañana cargando cubos de agua del pozo hasta los barracones…"
+          }
+        ]
+      },
+      {
+        "phrase": "Contad bien esta noche comandante",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 1,
+            "sample": "…mo si fuera él quien os hubiera fallado a vos. Me gustó eso. Me gustó mucho. Contad bien esta noche, comandante, y disfrutad contando, porque yo pienso disfrutar mucho más restando. Draven le…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…ó hacia el borde de la muralla, la mitad del cuerpo ya disuelta en sombra. —Contad bien esta noche, comandante —dijo—. Y decidle a vuestro guerrero, si sobrevive, que la próxima vez que qui…"
+          }
+        ]
+      },
+      {
+        "phrase": "rincón donde el muro tuerce",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 1,
+            "sample": "…. Se detuvo en seco, sujetándome del brazo sin decir nada, y señaló hacia el rincón donde el muro tuerce junto a la puerta de hierro que cierra el paso al sótano viejo. Había algo al…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 1,
+            "sample": "…a antorcha en una mano y un cuchillo corto en la otra, sin apartar la vista del rincón donde el muro tuerce. —Estaré bien, comandante —dijo el viejo, con media sonrisa cansada—. A mi ed…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 1,
+            "sample": "…n se había puesto delante de él, medio cuerpo interpuesto entre el viejo y el rincón donde el muro tuerce, la antorcha en alto y el cuchillo listo, aunque le temblaba el pulso. No había…"
+          }
+        ]
+      },
+      {
+        "phrase": "con la mandíbula apretada",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…e añadió nada más. Sael, que el día anterior no paraba de hablar, se quedó con la mandíbula apretada, los ojos fijos en la fosa. Rurik clavó la pala en la tierra al terminar y se qu…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 2,
+            "sample": "…ó despacio, sin el orden de otros días. Rurik pasó a mi lado sin decir nada, con la mandíbula apretada, y me quedó claro que aquello no había terminado, solo se había aplazado. Ber…"
+          }
+        ]
+      },
+      {
+        "phrase": "dio un paso al frente",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 1,
+            "sample": "…elo con su bastón. —Juradlo —repitió el anciano, con voz firme. Rurik dio un paso al frente. —Lo juro —dijo, con la rudeza de quien aún duda pero no ve otra salida. Drav…"
+          },
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…ía algo más que miedo—. Tuvo que verlo venir. —¿Qué insinúas? —Toren dio un paso al frente—. ¿Que se durmió? ¿Que dejó que le cortaran el cuello por gusto? —Digo que al…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 1,
+            "sample": "…, porque yo pienso disfrutar mucho más restando. Draven levantó la antorcha, dio un paso al frente. La Sombra no se apartó del muro, pero sí de la puerta de hierro, como quien ro…"
+          }
+        ]
+      },
+      {
+        "phrase": "que el día anterior",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 3,
+            "sample": "…, mirando el montículo de tierra en silencio. Nadie añadió nada más. Sael, que el día anterior no paraba de hablar, se quedó con la mandíbula apretada, los ojos fijos en la…"
+          }
+        ]
+      },
+      {
+        "phrase": "sin apartar la vista",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 1,
+            "sample": "…n de pie a su lado con una antorcha en una mano y un cuchillo corto en la otra, sin apartar la vista del rincón donde el muro tuerce. —Estaré bien, comandante —dijo el viejo,…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…í lo había habido, hacía apenas un instante. —Se acercó —dijo Bertrand, sin apartar la vista del rincón, la voz más firme de lo que esperaba dado el temblor de sus manos…"
+          }
+        ]
+      },
+      {
+        "phrase": "el cuerpo de Rurik",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…, sin preguntar, solo por hacer algo. Toren se quedó de pie, inmóvil, mirando el cuerpo de Rurik como si esperara que se levantara de nuevo. Sael no dijo una palabra; se santigu…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…staran para aliviar el peso que llevaba en el pecho desde que mi hoja atravesó el cuerpo de Rurik . Pero un hombre no olvida la sensación de la carne cediendo bajo el acero, ni el…"
+          }
+        ]
+      },
+      {
+        "phrase": "y por un instante",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 2,
+            "sample": "…acones sin esperar a que lo relevaran de nada. Harlan lo siguió con la mirada, y por un instante creí que iba a ir tras él, pero se quedó donde estaba. El grupo se dispersó…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 1,
+            "sample": "…ojos. Me acerqué. Rurik tenía los ojos abiertos, fijos en el cielo nocturno, y por un instante, a la luz del fuego, me pareció que el color había cambiado. No del todo, no de…"
+          }
+        ]
+      },
+      {
+        "phrase": "se quedó de pie",
+        "count": 3,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…ada, los ojos fijos en la fosa. Rurik clavó la pala en la tierra al terminar y se quedó de pie. —En Drelkin decimos que un guerrero no muere del todo mientras alguien recuerde p…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 1,
+            "sample": "…do y empezó a vendársela él mismo, sin preguntar, solo por hacer algo. Toren se quedó de pie, inmóvil, mirando el cuerpo de Rurik como si esperara que se levantara de nuevo.…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…lo hacía, parecía que cada palabra le costara el doble que a cualquier otro. Se quedó de pie a mi lado un momento, sin decir nada, mirando el mismo trozo de acero que yo lle…"
+          }
+        ]
+      },
+      {
+        "phrase": "como quien no está acostumbrado a ofrecer consuelo",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 2,
+            "sample": "…a fingiendo limpiar. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo. —Comandante... —dijo, y se quedó callado otra vez, buscando el resto de la fra…"
+          }
+        ]
+      },
+      {
+        "phrase": "torpe como quien no está acostumbrado a ofrecer",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 2,
+            "sample": "…dia hora fingiendo limpiar. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo. —Comandante... —dijo, y se quedó callado otra vez, buscando el r…"
+          }
+        ]
+      },
+      {
+        "phrase": "un gesto torpe como quien no está acostumbrado",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 2,
+            "sample": "…levaba media hora fingiendo limpiar. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo. —Comandante... —dijo, y se quedó callado otra vez, bus…"
+          }
+        ]
+      },
+      {
+        "phrase": "gesto torpe como quien no está acostumbrado a",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 2,
+            "sample": "…aba media hora fingiendo limpiar. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo. —Comandante... —dijo, y se quedó callado otra vez, busca…"
+          }
+        ]
+      },
+      {
+        "phrase": "el hombro con un gesto torpe como quien",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 2,
+            "sample": "…acero que yo llevaba media hora fingiendo limpiar. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo. —Comandante... —dijo, y se quedó…"
+          }
+        ]
+      },
+      {
+        "phrase": "hombro con un gesto torpe como quien no",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 2,
+            "sample": "…ero que yo llevaba media hora fingiendo limpiar. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo. —Comandante... —dijo, y se quedó ca…"
+          }
+        ]
+      },
+      {
+        "phrase": "Contad bien esta noche comandante dijo",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…ó hacia el borde de la muralla, la mitad del cuerpo ya disuelta en sombra. —Contad bien esta noche, comandante —dijo—. Y decidle a vuestro guerrero, si sobrevive, que la próxima vez que quiera jugar…"
+          }
+        ]
+      },
+      {
+        "phrase": "con un gesto torpe como quien no está",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 2,
+            "sample": "…yo llevaba media hora fingiendo limpiar. Después me puso la mano en el hombro, con un gesto torpe, como quien no está acostumbrado a ofrecer consuelo. —Comandante... —dijo, y se quedó callado…"
+          }
+        ]
+      }
+    ],
+    "fillerWords": [
+      {
+        "word": "mas",
+        "count": 99,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 3,
+            "sample": "…do si valía la pena responder. — Bertrand —soltó al fin—. Llevo aquí más inviernos de los que tú tienes de vida. —Desvió los ojos hacia los doce jine…"
+          },
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 22,
+            "sample": "…trás de mí, mirando el montículo de tierra en silencio. Nadie añadió nada más. Sael, que el día anterior no paraba de hablar, se quedó con la mandíbula apre…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 14,
+            "sample": "…para que trabajen bien, comandante. —Lo sé —respondí, y no añadí nada más porque no tenía nada mejor que decir. Sael cogió su ración y se la comió de…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 22,
+            "sample": "…noche. Fuera, el cielo tenía ese gris sucio que no promete lluvia ni sol, solo más de lo mismo. Me quedé un rato tumbado, escuchando los pasos de alguien —Toren…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 30,
+            "sample": "…orcha en alto y el cuchillo listo, aunque le temblaba el pulso. No había nadie más allí. Pero el frío del aire, ese frío particular que ya empezábamos a recono…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 8,
+            "sample": "…ni camino seguro hasta Oakhaven, ni garantía de que mis palabras sobrevivieran más que yo. Aun así, la guardé junto al pecho, cerca del corazón, como si eso bas…"
+          }
+        ],
+        "suggestions": [
+          "aún más",
+          "en mayor medida",
+          "más todavía"
+        ]
+      },
+      {
+        "word": "ya",
+        "count": 56,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 1,
+            "sample": "…vió a adueñarse del patio. Pero por primera vez desde que cruzamos la puerta, ya no soplaba entre doce rivales. Esto es una prueba porque claro, no se si esta f…"
+          },
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 8,
+            "sample": "…bozó algo parecido a una sonrisa—. El camino no le teme tanto a un viejo que ya no sirve para las murallas ni para las guardias. No supe qué contestar. Le dij…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 10,
+            "sample": "…como si repetir la cuenta en mi cabeza fuera a cambiar el resultado. Bertrand ya estaba en pie cuando salí, removiendo con un palo los restos fríos del hogar p…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 13,
+            "sample": "…e a hacerlo, con el saco entre las rodillas, porque llevaba media hora de pie y ya se le notaba en la espalda. Cada muerte alargaba un poco la comida de los que qu…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 20,
+            "sample": "…l viento golpeaba las contraventanas sueltas de los barracones con un ritmo que ya me sabía de memoria. Draven fumaba en silencio una pipa vacía, solo por tener…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 4,
+            "sample": "…, la guarnición se había reducido a la mitad. El temor y la injusticia vivida ya hacían mella en nosotros. Me acerqué a la mesa y proseguí escribiendo a mi a…"
+          }
+        ],
+        "suggestions": [
+          "entonces",
+          "para entonces",
+          "en aquel momento"
+        ]
+      },
+      {
+        "word": "solo",
+        "count": 43,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 1,
+            "sample": "…de que el primer soldado imperial avistara los muros. No conocía a la tropa. Solo había tenido tiempo de memorizar un puñado de nombres y notas durante el viaje…"
+          },
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 5,
+            "sample": "…quizá no llegara a tiempo. —El mensaje es que, a partir de hoy, nadie sale solo de estos muros —dije en su lugar—. Y que las provisiones se racionan desde a…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 9,
+            "sample": "…nía razón en parte, y eso era lo peor de todo: no podía rebatirle con datos, solo con autoridad, y la autoridad ya empezaba a flaquear dentro de la fortaleza.…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 9,
+            "sample": "…mera noche. Fuera, el cielo tenía ese gris sucio que no promete lluvia ni sol, solo más de lo mismo. Me quedé un rato tumbado, escuchando los pasos de alguien —…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 15,
+            "sample": "…n ritmo que ya me sabía de memoria. Draven fumaba en silencio una pipa vacía, solo por tener algo entre los dedos. Toren se sentó con la espalda contra el brocal…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 4,
+            "sample": "Aquella noche no hubo celebraciones, solo un silencio pesado por la muerte de un amigo y, para mí, la pérdida de un sold…"
+          }
+        ],
+        "suggestions": [
+          "únicamente",
+          "solamente",
+          "meramente"
+        ]
+      },
+      {
+        "word": "asi",
+        "count": 18,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 3,
+            "sample": "…egó, lo encontraron con seis flechas clavadas y nadie sabe de dónde vinieron. Así que si lees esto, ya es un milagro, y si no lo lees, pues... al menos lo dije en…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 3,
+            "sample": "…sotros se había movido. Se giró hacia mí. No tenía rostro que girar, y aun así supe que me miraba. —Comandante —dijo, y la voz no venía de ningún lugar…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 6,
+            "sample": "…í al grupo para el reparto de la ración, aunque cada vez costaba más llamarlo así. Bertrand repartió lo que quedaba entre los que estábamos: él mismo, Sael, Tor…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 3,
+            "sample": "…o en la espalda que lo lanzó dos pasos hacia delante—. No hace falta ponerse así, cariño, si solo estamos jugando. Retrocedió un par de pasos y nos miró a los…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 3,
+            "sample": "…hasta Oakhaven, ni garantía de que mis palabras sobrevivieran más que yo. Aun así, la guardé junto al pecho, cerca del corazón, como si eso bastara para acercarl…"
+          }
+        ],
+        "suggestions": [
+          "de ese modo",
+          "de aquella manera",
+          "de tal manera"
+        ]
+      },
+      {
+        "word": "apenas",
+        "count": 13,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 1,
+            "sample": "…a nieve contra mi capa, empujándome de vuelta. Delante, entre la niebla densa, apenas se distinguía la silueta de la fortaleza . Los caballos resoplaban, extenuados…"
+          },
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…. No respondí. No hacía falta. No hubo tiempo de pensar mucho más en ello. Apenas una hora después, cuando el cielo empezaba a clarear y yo seguía junto al cuer…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 2,
+            "sample": "…la compañía. Toren volvió de su ronda arrastrando los pies, y entre los dos apenas cruzaron una mirada antes de sentarse cada uno en un extremo del hogar. Reuní…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 7,
+            "sample": "…a espalda contra el brocal del pozo, mirando fijo hacia la muralla oeste, donde apenas se distinguían las tres siluetas de Rurik, Harlan y Sael a la luz de su antorch…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 2,
+            "sample": "…e acerqué a la mesa y proseguí escribiendo a mi amada y a mi hijo, ese al que apenas había visto nacer y al que su madre había puesto por nombre Tharic. La carta t…"
+          }
+        ],
+        "suggestions": [
+          "casi",
+          "difícilmente",
+          "a duras penas"
+        ]
+      },
+      {
+        "word": "un momento",
+        "count": 12,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 3,
+            "sample": "…rriles vacíos seguían apilados delante, igual que el día anterior. Me detuve un momento y seguí caminando. Tenía once hombres, un anciano empeñado en salir de aquí,…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 3,
+            "sample": "…ones repartidas, y con mi permiso. No a escondidas. Marek me sostuvo la mirada un momento, calculando, imagino, si valía la pena discutir más delante de todos. —Tres…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 2,
+            "sample": "…elo mucho a la cara, porque a media luz ya no le daban las vistas para más. En un momento lo encontré sentado junto a la puerta de hierro del sótano viejo, más cerca d…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 3,
+            "sample": "…gritó Rurik, ya recuperado, lanzándose de nuevo desde el lado contrario. Por un momento pareció que de verdad la habían acorralado contra la almena. Draven llegó cor…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…da palabra le costara el doble que a cualquier otro. Se quedó de pie a mi lado un momento, sin decir nada, mirando el mismo trozo de acero que yo llevaba media hora fingie…"
+          }
+        ],
+        "suggestions": [
+          "un instante",
+          "un segundo",
+          "un rato"
+        ]
+      },
+      {
+        "word": "entonces",
+        "count": 9,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 3,
+            "sample": "…—Nadie sale hoy —dije al fin—. Ni tú, ni nadie. Dame tres días. Si para entonces no hay ninguna señal del Consejo ni forma de aguantar aquí dentro, hablamos de…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 1,
+            "sample": "…ando sin querer que ya no había un Eldric al que preguntarle nada de esto. —Entonces esto no es brujería de aldea —dijo Toren, despacio, como si necesitara oírse…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 4,
+            "sample": "…a él, comandante, no a mí. Como si lo estuviera... midiendo. Un grito llegó entonces desde la muralla oeste. Reconocí la voz de Sael antes de distinguir las palabra…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…ltarse para dar paso a la noche, y ella seguramente volvería a salir a cazar. Entonces apareció Bertrand , caminando torpemente, apoyado en su bastón; la edad parec…"
+          }
+        ],
+        "suggestions": [
+          "así",
+          "en aquel momento",
+          "acto seguido"
+        ]
+      },
+      {
+        "word": "un poco",
+        "count": 8,
+        "scenes": [
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 5,
+            "sample": "…ael, Toren, Harlan, Rurik, Draven, Ossian y yo. Ocho, contándome. Le temblaban un poco las manos al medir las porciones, y tuvo que sentarse a hacerlo, con el saco ent…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…echaba el giro de Rurik para lanzar una estocada baja, buscando las piernas—. Un poco de deporte antes de la cena. Empezaba a pensar que en esta fortaleza solo sabía…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…guardé junto al pecho, cerca del corazón, como si eso bastara para acercarla un poco más a casa. Salí de los barracones con mi espada, los ojos aún cargados del…"
+          }
+        ],
+        "suggestions": [
+          "apenas",
+          "levemente",
+          "un tanto",
+          "algo"
+        ]
+      },
+      {
+        "word": "un rato",
+        "count": 6,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 3,
+            "sample": "…ninguna campana, algo que no me pasaba desde que llegué a Vhar'Kor. Me quedé un rato tumbado, escuchando el viento contra las contraventanas, pensando en cuánto gra…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 1,
+            "sample": "…a ese gris sucio que no promete lluvia ni sol, solo más de lo mismo. Me quedé un rato tumbado, escuchando los pasos de alguien —Toren, por el ritmo— yendo y vinie…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…«aguanta, aguanta» en voz baja, más para sí mismo que para Rurik. Durante un rato pareció calmarse, la respiración menos entrecortada, casi como si el sueño fu…"
+          }
+        ],
+        "suggestions": [
+          "un momento",
+          "un rato largo",
+          "un buen rato"
+        ]
+      },
+      {
+        "word": "cosas",
+        "count": 5,
+        "scenes": [
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 4,
+            "sample": "…que me escuchéis, porque Bertrand descubrió algo esta mañana que cambia las cosas. Todas las miradas se volvieron hacia él. Bertrand carraspeó, incómodo con la…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 1,
+            "sample": "…álido, con los ojos entrecerrados de dolor, apenas parecía escuchar. Murmuraba cosas sueltas, entre gemidos. En un momento abrió los ojos de golpe, mirando a un pun…"
+          }
+        ],
+        "suggestions": [
+          "asuntos",
+          "elementos",
+          "detalles"
+        ]
+      },
+      {
+        "word": "muy",
+        "count": 5,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 2,
+            "sample": "…nsaje. —¿Y cuál es el mensaje, comandante? —preguntó Draven. No sabía muy bien qué decir sin asustar más de lo necesario. Que estabamos solos, que el pa…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 1,
+            "sample": "…e donde la había dejado. —Puede que se marchara —dijo Bertrand, sin sonar muy convencido de sus propias palabras—. Adelantó el paso hacia el oeste tres dí…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…porque hasta ahora habéis peleado mejor de lo que esperaba. Tengo un encargo. Muy sencillo: mataros a todos, uno por uno. O, si preferís la otra versión... impe…"
+          }
+        ],
+        "suggestions": [
+          "bastante",
+          "en extremo",
+          "de lo más"
+        ]
+      },
+      {
+        "word": "por fin",
+        "count": 5,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 1,
+            "sample": "…egara el momento, en lugar de hundirse un cuchillo entre las costillas. Cuando por fin entramos, Vhar-Kor resultó ser peor de lo imaginado. Las murallas mostraban gri…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 3,
+            "sample": "…del barracón, encontré a varios hombres en la plaza, rodeando el pozo. Cuando por fin me hicieron sitio, pude ver con mis ojos a Eldric clavado con una estaca a un pe…"
+          },
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…eron mientras dejaba de respirar fueron las mías. —Lo sé, Ossian —dije por fin—. Sé que lo que hice no fue matar a un amigo, pero eso no quita la culpa de no ha…"
+          }
+        ],
+        "suggestions": [
+          "al fin",
+          "por fin",
+          "llegando a ser"
+        ]
+      },
+      {
+        "word": "asi que",
+        "count": 4,
+        "scenes": [
+          {
+            "id": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+            "title": "La Advertencia",
+            "count": 1,
+            "sample": "…egó, lo encontraron con seis flechas clavadas y nadie sabe de dónde vinieron. Así que si lees esto, ya es un milagro, y si no lo lees, pues... al menos lo dije en alg…"
+          },
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 1,
+            "sample": "…ajar a Eldric del poste nos llevó un buen rato. Nadie quería tocar la estaca, así que al final fue Draven quien se obligó, con la mandíbula apretada y sin decir pal…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 2,
+            "sample": "…no tenía pinta de cálculo. Tenía pinta de límite. No supe qué responder, así que lo dejé apoyado en su bastón, mirando la puerta, y seguí con la ronda. Al me…"
+          }
+        ],
+        "suggestions": [
+          "por lo tanto",
+          "de modo que",
+          "y entonces"
+        ]
+      },
+      {
+        "word": "a la vez",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…o de algún punto entre el sótano viejo y la muralla oeste. Nos pusimos en pie a la vez. —¡Bertrand! —grité, y eché a correr hacia el sótano sin terminar de pensarlo.…"
+          }
+        ],
+        "suggestions": [
+          "al mismo tiempo",
+          "a un tiempo",
+          "juntas"
+        ]
+      },
+      {
+        "word": "al final",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "da1b05e7-8272-41d2-a164-81840afc8373",
+            "title": "Los que ya no se miran igual",
+            "count": 1,
+            "sample": "…dric del poste nos llevó un buen rato. Nadie quería tocar la estaca, así que al final fue Draven quien se obligó, con la mandíbula apretada y sin decir palabra, mie…"
+          },
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 1,
+            "sample": "…na por el frío nocturno. Sael negó con la cabeza. Ossian volvió a empujarla. Al final Sael la aceptó, y fue lo más parecido a una conversación que tuvieron entre l…"
+          }
+        ],
+        "suggestions": [
+          "al cabo",
+          "con el tiempo",
+          "a la postre"
+        ]
+      },
+      {
+        "word": "bastante",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 2,
+            "sample": "…historia habla de otros, de niños con menos suerte que yo. Yo respondo a algo bastante más antiguo, y bastante más simple. —¿Qué quieres de nosotros? —grité,…"
+          }
+        ],
+        "suggestions": [
+          "muy",
+          "de sobra",
+          "en demasia"
+        ]
+      },
+      {
+        "word": "cosa",
+        "count": 2,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 1,
+            "sample": "…atanzas. Sostuve la mirada del grupo antes de continuar. —Pero os exijo una cosa. Mirad esas murallas. Cuando el enemigo llame a las puertas, olvidad el nombre de…"
+          },
+          {
+            "id": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+            "title": "Luna de Sangre (2)",
+            "count": 1,
+            "sample": "…urik atacó primero, un arco amplio que debería haber partido en dos cualquier cosa de carne y hueso. Nyx se apartó con un giro tan fluido que pareció un paso de…"
+          }
+        ],
+        "suggestions": [
+          "asunto",
+          "elemento",
+          "detalle"
+        ]
+      },
+      {
+        "word": "de pronto",
+        "count": 1,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…ismo no tenía fuerzas para ser autoritario. Ossian retiró la mano, como si de pronto hubiera notado que se había quedado allí más tiempo del que un gesto así deb…"
+          }
+        ],
+        "suggestions": [
+          "de golpe",
+          "sin aviso",
+          "de improviso",
+          "de repente"
+        ]
+      },
+      {
+        "word": "en el fondo",
+        "count": 1,
+        "scenes": [
+          {
+            "id": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+            "title": "Luna de Sangre",
+            "count": 1,
+            "sample": "…lando cosas de las que Ossian tenía de vida. Pero se le notaba en la cara que, en el fondo, se lo agradecía. Acabaron los dos junto a la puerta de hierro, Bertrand con el…"
+          }
+        ],
+        "suggestions": [
+          "en el fondo de cuentas",
+          "a la larga",
+          "con el tiempo"
+        ]
+      },
+      {
+        "word": "realmente",
+        "count": 1,
+        "scenes": [
+          {
+            "id": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+            "title": "La silente",
+            "count": 1,
+            "sample": "…irada baja, lejos de los ojos de Ossian , de cualquiera que pudiera ver lo que realmente había detrás de mi silencio. Él se quedó a mi lado, de pie, sin decir nada.…"
+          }
+        ],
+        "suggestions": [
+          "de verdad",
+          "ciudadamente",
+          "en serio"
+        ]
+      },
+      {
+        "word": "sin embargo",
+        "count": 1,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 1,
+            "sample": "…de defender una muralla vieja y helada. Una ruina olvidada por casi todos que, sin embargo, seguía siendo la frontera del reino. Al Consejo le había parecido una idea br…"
+          }
+        ],
+        "suggestions": [
+          "no obstante",
+          "aun así",
+          "con todo"
+        ]
+      },
+      {
+        "word": "tal vez",
+        "count": 1,
+        "scenes": [
+          {
+            "id": "95535364-7bab-4a4f-aed6-95b57b83629f",
+            "title": "Vhar-Kors",
+            "count": 1,
+            "sample": "…ntez se traducía en obligar a un soldado a compartir guardia con el hombre que tal vez había matado a su padre. Los juramentos ante los nobles no borraban el odio; el…"
+          }
+        ],
+        "suggestions": [
+          "quizás",
+          "a lo mejor",
+          "posiblemente"
+        ]
+      }
+    ],
+    "repeatedWords": [
+      {
+        "word": "y",
+        "count": 59,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…muralla oeste, donde apenas se distinguían las tres siluetas de Rurik, Harlan y Sael a la luz de su antorcha. Fue pasada la medianoche cuando sonó el primer c…",
+        "suggestions": []
+      },
+      {
+        "word": "y",
+        "count": 45,
+        "sceneId": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+        "sceneTitle": "La Advertencia",
+        "sample": "«Kade... fue valiente, a veces la vida nos da papeles que nadie pide y él, sin saberlo, cargó con el suyo hasta el final». &nbsp;Eso fue lo único q…",
+        "suggestions": []
+      },
+      {
+        "word": "y",
+        "count": 45,
+        "sceneId": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+        "sceneTitle": "Luna de Sangre",
+        "sample": "…n rato tumbado, escuchando los pasos de alguien —Toren, por el ritmo— yendo y viniendo por la plaza, como si hubiera montado guardia toda la noche sin que nad…",
+        "suggestions": []
+      },
+      {
+        "word": "y",
+        "count": 42,
+        "sceneId": "da1b05e7-8272-41d2-a164-81840afc8373",
+        "sceneTitle": "Los que ya no se miran igual",
+        "sample": "…removiendo con un palo los restos fríos del hogar principal. —Diez hombres y un cubo de grano cada uno —dijo, sin levantar la vista—. No va a alcanzar ni…",
+        "suggestions": []
+      },
+      {
+        "word": "rurik",
+        "count": 36,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…fijo hacia la muralla oeste, donde apenas se distinguían las tres siluetas de Rurik, Harlan y Sael a la luz de su antorcha. Fue pasada la medianoche cuando sonó el…",
+        "suggestions": []
+      },
+      {
+        "word": "dijo",
+        "count": 23,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…ba claro que sí lo había habido, hacía apenas un instante. —Se acercó —dijo Bertrand, sin apartar la vista del rincón, la voz más firme de lo que esperaba…",
+        "suggestions": [
+          "respondió",
+          "añadió",
+          "replicó",
+          "murmuró",
+          "exclamó",
+          "insistió"
+        ]
+      },
+      {
+        "word": "y",
+        "count": 23,
+        "sceneId": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+        "sceneTitle": "La silente",
+        "sample": "…noche no hubo celebraciones, solo un silencio pesado por la muerte de un amigo y, para mí, la pérdida de un soldado. La sangre de Rurik seguía manchando mis…",
+        "suggestions": []
+      },
+      {
+        "word": "comandante",
+        "count": 17,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…mo si necesitara que alguien más lo confirmara—. Se quedó mirándolo a él, comandante, no a mí. Como si lo estuviera... midiendo. Un grito llegó entonces desde la m…",
+        "suggestions": []
+      },
+      {
+        "word": "nadie",
+        "count": 17,
+        "sceneId": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+        "sceneTitle": "La Advertencia",
+        "sample": "«Kade... fue valiente, a veces la vida nos da papeles que nadie pide y él, sin saberlo, cargó con el suyo hasta el final». &nbsp;Eso fue lo…",
+        "suggestions": []
+      },
+      {
+        "word": "y",
+        "count": 16,
+        "sceneId": "95535364-7bab-4a4f-aed6-95b57b83629f",
+        "sceneTitle": "Vhar-Kors",
+        "sample": "…mbres que se odiaban a muerte en una fuerza capaz de defender una muralla vieja y helada. Una ruina olvidada por casi todos que, sin embargo, seguía siendo la fr…",
+        "suggestions": []
+      },
+      {
+        "word": "había",
+        "count": 15,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…, que se agarraba con las dos manos al bastón como si fuera un arma; Ossian se había puesto delante de él, medio cuerpo interpuesto entre el viejo y el rincón dond…",
+        "suggestions": []
+      },
+      {
+        "word": "solo",
+        "count": 15,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…n ritmo que ya me sabía de memoria. Draven fumaba en silencio una pipa vacía, solo por tener algo entre los dedos. Toren se sentó con la espalda contra el brocal…",
+        "suggestions": []
+      },
+      {
+        "word": "marek",
+        "count": 14,
+        "sceneId": "da1b05e7-8272-41d2-a164-81840afc8373",
+        "sceneTitle": "Los que ya no se miran igual",
+        "sample": "…Harlan quien vino a buscarme primero, antes incluso de empezar las tareas. —Marek quiere hablar con vos —dijo, incómodo, como si le hubieran encargado un recad…",
+        "suggestions": []
+      },
+      {
+        "word": "bertrand",
+        "count": 13,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…o entre el sótano viejo y la muralla oeste. Nos pusimos en pie a la vez. —¡Bertrand! —grité, y eché a correr hacia el sótano sin terminar de pensarlo. Los encontr…",
+        "suggestions": []
+      },
+      {
+        "word": "voz",
+        "count": 13,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…instante. —Se acercó —dijo Bertrand, sin apartar la vista del rincón, la voz más firme de lo que esperaba dado el temblor de sus manos—. No dijo nada. Sol…",
+        "suggestions": []
+      },
+      {
+        "word": "dos",
+        "count": 12,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…ntramos de pie, el libro caído a los pies de Bertrand, que se agarraba con las dos manos al bastón como si fuera un arma; Ossian se había puesto delante de él,…",
+        "suggestions": []
+      },
+      {
+        "word": "draven",
+        "count": 12,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…traventanas sueltas de los barracones con un ritmo que ya me sabía de memoria. Draven fumaba en silencio una pipa vacía, solo por tener algo entre los dedos. Toren s…",
+        "suggestions": []
+      },
+      {
+        "word": "manos",
+        "count": 12,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…mos de pie, el libro caído a los pies de Bertrand, que se agarraba con las dos manos al bastón como si fuera un arma; Ossian se había puesto delante de él, medio…",
+        "suggestions": []
+      },
+      {
+        "word": "nyx",
+        "count": 12,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…ás. Rurik y Harlan se habían colocado uno a cada lado, cerrando el paso entre Nyx y el resto de la muralla, como si lo hubieran hablado sin palabras. Ella ya est…",
+        "suggestions": []
+      },
+      {
+        "word": "ojos",
+        "count": 12,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…palabras. Ella ya estaba completamente formada esta vez: el rostro joven, los ojos viejos, el cabello oscuro suelto sobre los hombros. Rurik atacó primero, un ar…",
+        "suggestions": []
+      },
+      {
+        "word": "comandante",
+        "count": 11,
+        "sceneId": "da1b05e7-8272-41d2-a164-81840afc8373",
+        "sceneTitle": "Los que ya no se miran igual",
+        "sample": "…—dijo, sin levantar la vista—. No va a alcanzar ni para que trabajen bien, comandante. —Lo sé —respondí, y no añadí nada más porque no tenía nada mejor que deci…",
+        "suggestions": []
+      },
+      {
+        "word": "había",
+        "count": 11,
+        "sceneId": "6a3249f7-07f1-4700-aabe-fe06a391cf90",
+        "sceneTitle": "La silente",
+        "sample": "…uando habíamos sido doce al llegar. En menos de cinco días, la guarnición se había reducido a la mitad. El temor y la injusticia vivida ya hacían mella en nosotro…",
+        "suggestions": []
+      },
+      {
+        "word": "había",
+        "count": 11,
+        "sceneId": "da1b05e7-8272-41d2-a164-81840afc8373",
+        "sceneTitle": "Los que ya no se miran igual",
+        "sample": "…do sin decir nada, con la mandíbula apretada, y me quedó claro que aquello no había terminado, solo se había aplazado. Bertrand se acercó cuando ya casi todos se…",
+        "suggestions": []
+      },
+      {
+        "word": "harlan",
+        "count": 11,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…acia la muralla oeste, donde apenas se distinguían las tres siluetas de Rurik, Harlan y Sael a la luz de su antorcha. Fue pasada la medianoche cuando sonó el primer…",
+        "suggestions": []
+      },
+      {
+        "word": "paso",
+        "count": 11,
+        "sceneId": "da1b05e7-8272-41d2-a164-81840afc8373",
+        "sceneTitle": "Los que ya no se miran igual",
+        "sample": "…unto a los restos aún negros del granero. Diez rostros: Marek en el centro, un paso adelantado del resto, como quien ya ha decidido que va a hablar pase lo que pase…",
+        "suggestions": []
+      },
+      {
+        "word": "sael",
+        "count": 11,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…uralla oeste, donde apenas se distinguían las tres siluetas de Rurik, Harlan y Sael a la luz de su antorcha. Fue pasada la medianoche cuando sonó el primer cencer…",
+        "suggestions": []
+      },
+      {
+        "word": "vez",
+        "count": 11,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…algún punto entre el sótano viejo y la muralla oeste. Nos pusimos en pie a la vez. —¡Bertrand! —grité, y eché a correr hacia el sótano sin terminar de pensarlo.…",
+        "suggestions": []
+      },
+      {
+        "word": "dijo",
+        "count": 10,
+        "sceneId": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+        "sceneTitle": "Luna de Sangre",
+        "sample": "…angre seca de Marek aunque se las había lavado dos veces la noche anterior. No dijo nada al verme. Yo tampoco supe qué decirle. Sael llegó poco después, los ojo…",
+        "suggestions": [
+          "respondió",
+          "añadió",
+          "replicó",
+          "murmuró",
+          "exclamó",
+          "insistió"
+        ]
+      },
+      {
+        "word": "menos",
+        "count": 10,
+        "sceneId": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+        "sceneTitle": "La Advertencia",
+        "sample": "…erra aún medio helada resistiéndose a la pala. No soy hombre de discursos, y menos aún de despedidas. Pero algo había que decir, aunque fueran cuatro palabras, c…",
+        "suggestions": []
+      },
+      {
+        "word": "ossian",
+        "count": 10,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…e Bertrand, que se agarraba con las dos manos al bastón como si fuera un arma; Ossian se había puesto delante de él, medio cuerpo interpuesto entre el viejo y el ri…",
+        "suggestions": []
+      },
+      {
+        "word": "tenía",
+        "count": 10,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…segundo antes había estado su cuerpo, girando en el aire con una gracia que no tenía nada de humano, para caer de pie sobre la almena misma, el equilibrio perfecto s…",
+        "suggestions": []
+      },
+      {
+        "word": "bertrand",
+        "count": 9,
+        "sceneId": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+        "sceneTitle": "Luna de Sangre",
+        "sample": "…rupo para el reparto de la ración, aunque cada vez costaba más llamarlo así. Bertrand repartió lo que quedaba entre los que estábamos: él mismo, Sael, Toren, Harla…",
+        "suggestions": []
+      },
+      {
+        "word": "fue",
+        "count": 9,
+        "sceneId": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+        "sceneTitle": "La Advertencia",
+        "sample": "«Kade... fue valiente, a veces la vida nos da papeles que nadie pide y él, sin saberlo, carg…",
+        "suggestions": []
+      },
+      {
+        "word": "fuera",
+        "count": 9,
+        "sceneId": "da1b05e7-8272-41d2-a164-81840afc8373",
+        "sceneTitle": "Los que ya no se miran igual",
+        "sample": "…ía exactamente después de lo de anoche, como si repetir la cuenta en mi cabeza fuera a cambiar el resultado. Bertrand ya estaba en pie cuando salí, removiendo con…",
+        "suggestions": []
+      },
+      {
+        "word": "había",
+        "count": 9,
+        "sceneId": "700b4ee7-862d-4a41-9893-48a1e5de4fcb",
+        "sceneTitle": "La Advertencia",
+        "sample": "…e a la pala. No soy hombre de discursos, y menos aún de despedidas. Pero algo había que decir, aunque fueran cuatro palabras, con los hombres detrás de mí, mirand…",
+        "suggestions": []
+      },
+      {
+        "word": "nadie",
+        "count": 9,
+        "sceneId": "da1b05e7-8272-41d2-a164-81840afc8373",
+        "sceneTitle": "Los que ya no se miran igual",
+        "sample": "…on autoridad, y la autoridad ya empezaba a flaquear dentro de la fortaleza. —Nadie sale hoy —dije al fin—. Ni tú, ni nadie. Dame tres días. Si para entonces…",
+        "suggestions": []
+      },
+      {
+        "word": "noche",
+        "count": 9,
+        "sceneId": "e4759b8e-d18b-4256-a48a-9142bb63ffeb",
+        "sceneTitle": "Luna de Sangre",
+        "sample": "…tumecido de dormir con la espada puesta, como llevaba haciendo desde la primera noche. Fuera, el cielo tenía ese gris sucio que no promete lluvia ni sol, solo más de…",
+        "suggestions": []
+      },
+      {
+        "word": "os",
+        "count": 9,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…pecie de cortesía burlona. —Me llamo Nyx —dijo, ladeando la cabeza—. No os molestéis en buscarlo en ningún libro viejo, aunque vuestro amigo del sótano…",
+        "suggestions": []
+      },
+      {
+        "word": "os",
+        "count": 9,
+        "sceneId": "95535364-7bab-4a4f-aed6-95b57b83629f",
+        "sceneTitle": "Vhar-Kors",
+        "sample": "…pañero que tenían a la par. Alcé la voz: —Sé por qué estáis aquí. No os voy a pedir que os tratéis como hermanos. Tampoco que os caigáis bien. Sé qui…",
+        "suggestions": []
+      },
+      {
+        "word": "pie",
+        "count": 9,
+        "sceneId": "b23d1f80-5747-46d9-b220-0951f7e13e23",
+        "sceneTitle": "Luna de Sangre (2)",
+        "sample": "…iendo de algún punto entre el sótano viejo y la muralla oeste. Nos pusimos en pie a la vez. —¡Bertrand! —grité, y eché a correr hacia el sótano sin termi…",
+        "suggestions": []
+      }
+    ],
+    "narrationVerbs": [
+      {
+        "verb": "dijo",
+        "count": 50,
+        "suggestions": [
+          "respondió",
+          "añadió",
+          "replicó",
+          "murmuró",
+          "exclamó",
+          "insistió"
+        ]
+      },
+      {
+        "verb": "gritó",
+        "count": 15,
+        "suggestions": [
+          "aulló",
+          "bramó",
+          "chilló"
+        ]
+      },
+      {
+        "verb": "caminó",
+        "count": 9,
+        "suggestions": [
+          "avanzó",
+          "anduvo",
+          "recorrió",
+          "siguió adelante"
+        ]
+      },
+      {
+        "verb": "volvió",
+        "count": 7,
+        "suggestions": [
+          "regresó",
+          "retrocedió",
+          "se giró"
+        ]
+      },
+      {
+        "verb": "llegó",
+        "count": 6,
+        "suggestions": [
+          "alcanzó",
+          "se plantó en",
+          "hizo punta en"
+        ]
+      },
+      {
+        "verb": "miró",
+        "count": 5,
+        "suggestions": [
+          "observó",
+          "contempló",
+          "reparó en",
+          "fijó la vista"
+        ]
+      },
+      {
+        "verb": "preguntó",
+        "count": 5,
+        "suggestions": [
+          "inquirió",
+          "consultó",
+          "interrogó"
+        ]
+      }
+    ],
+    "topWords": [
+      {
+        "word": "rurik",
+        "count": 61
+      },
+      {
+        "word": "habia",
+        "count": 60
+      },
+      {
+        "word": "dijo",
+        "count": 50
+      },
+      {
+        "word": "comandante",
+        "count": 43
+      },
+      {
+        "word": "solo",
+        "count": 43
+      },
+      {
+        "word": "nadie",
+        "count": 38
+      },
+      {
+        "word": "bertrand",
+        "count": 37
+      },
+      {
+        "word": "vez",
+        "count": 33
+      },
+      {
+        "word": "voz",
+        "count": 33
+      },
+      {
+        "word": "draven",
+        "count": 31
+      },
+      {
+        "word": "sael",
+        "count": 31
+      },
+      {
+        "word": "fue",
+        "count": 30
+      },
+      {
+        "word": "noche",
+        "count": 29
+      },
+      {
+        "word": "tenia",
+        "count": 29
+      },
+      {
+        "word": "dos",
+        "count": 27
+      },
+      {
+        "word": "fuera",
+        "count": 26
+      },
+      {
+        "word": "marek",
+        "count": 26
+      },
+      {
+        "word": "paso",
+        "count": 26
+      },
+      {
+        "word": "toren",
+        "count": 25
+      },
+      {
+        "word": "ossian",
+        "count": 24
+      },
+      {
+        "word": "ojos",
+        "count": 23
+      },
+      {
+        "word": "aunque",
+        "count": 22
+      },
+      {
+        "word": "harlan",
+        "count": 22
+      },
+      {
+        "word": "junto",
+        "count": 22
+      },
+      {
+        "word": "manos",
+        "count": 22
+      }
+    ]
+  }
+}

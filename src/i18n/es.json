@@ -45,6 +45,23 @@
     "closeProject": "Cerrar proyecto",
     "selectGenre": "Seleccionar..."
   },
+  "library": {
+    "novelsTab": "Novelas",
+    "sagasTab": "Sagas",
+    "novelsTitle": "Tus novelas",
+    "novelsSubtitle": "Cada novela es un proyecto completo: con su manuscrito, su universo y su línea temporal.",
+    "sagasTitle": "Tus sagas",
+    "sagasSubtitle": "Una saga agrupa varias novelas bajo un mismo mundo: personajes, lugares, línea temporal y calendarios compartidos.",
+    "shelfNovels": "Novelas",
+    "shelfSagas": "Sagas",
+    "sagasCount": "{{count}} sagas",
+    "sagaSingular": "1 saga",
+    "emptySagas": "Aún no tienes sagas.",
+    "emptySagasHint": "Crea una saga para agrupar varias novelas bajo un mismo mundo.",
+    "newSaga": "Nueva saga",
+    "noResultsNovels": "No hay novelas que coincidan. Prueba con otro título o crea una nueva.",
+    "noResultsSagas": "No hay sagas que coincidan. Prueba con otro título o crea una nueva."
+  },
   "saga": {
     "badge": "Saga",
     "isSaga": "Es una Saga",
@@ -106,7 +123,166 @@
     "import": "Importar",
     "export": "Exportar",
     "settings": "Configuración",
-    "about": "Acerca de"
+    "about": "Acerca de",
+    "prompts": "Prompts"
+  },
+  "prompts": {
+    "title": "Generador de prompts",
+    "subtitle": "Construye un prompt profesional en inglés para llevar a otra IA y que continúe tu manuscrito.",
+    "subtitleUniverse": "Construye un prompt profesional en inglés para llevar a otra IA y que genere el worldbuilding de tu novela.",
+    "none": "Sin especificar",
+    "fields": {
+      "whatHappens": "Qué tiene que pasar",
+      "whatHappensPlaceholder": "Escribe lo que tiene que pasar: la situación, el giro, lo que el lector tiene que sentir...",
+      "whatHappensHint": "Este texto se copia tal cual al prompt.",
+      "startPoint": "Dónde continúa",
+      "startPointNew": "¿Se apoya en algo ya escrito?",
+      "startPointNone": "Nada: se escribe desde cero",
+      "startPointHint": "Se lleva el resumen de la escena y sus últimas líneas, no el texto entero.",
+      "wholeChapter": "Capítulo entero",
+      "ungroupedScenes": "Escenas sueltas",
+      "items": "Items del mundo",
+      "itemsHint": "Personajes, lugares y todo lo que quieras añadir. Puedes elegir varios.",
+      "itemsSearch": "Buscar en el universo",
+      "itemsEmpty": "El universo de este proyecto no tiene ninguna entrada.",
+      "whatToCreate": "Qué quieres crear",
+      "whatToCreatePlaceholder": "El contador que lleva doble libro, el lugar donde se esconden los desertores, la facción que nadie nombra...",
+      "whatToCreateHint": "Este texto se copia tal cual al prompt.",
+      "relatedEntries": "Entradas relacionadas",
+      "relatedEntriesHint": "Las entradas que el mundo ya conoce y con las que se conecta esta. Puedes elegir varias.",
+      "baseEntry": "Ficha a ampliar",
+      "baseEntryNone": "Ninguna: se escribe una ficha nueva",
+      "baseEntryHint": "Lo que hay escrito de esta ficha se lleva al prompt, para que no se contradiga ni se repita.",
+      "entityType": "Tipo de entidad",
+      "entityCategory": "Categoría del universo",
+      "panels": "Paneles a rellenar",
+      "panelsHint": "Cada panel es un bloque del worldbuilding. La IA sabrá cuál usar y con qué campos se rellena.",
+      "style": "Incluir el análisis de estilo del manuscrito",
+      "workType": "Tipo de trabajo narrativo",
+      "genre": "Género literario",
+      "customGenre": "Género (escrito a mano)",
+      "customGenrePlaceholder": "Ej: realismo mágico con ambientación naval",
+      "tone": "Tono narrativo",
+      "pointOfView": "Punto de vista",
+      "length": "Extensión deseada",
+      "language": "Idioma de respuesta",
+      "customLanguage": "Idioma (escrito a mano)",
+      "customLanguagePlaceholder": "Ej: neerlandés",
+      "extra": "Instrucciones adicionales",
+      "extraPlaceholder": "Qué debe suceder, qué debe evitarse, qué personajes intervienen, qué se mantiene en secreto..."
+    },
+    "categories": {
+      "title": "Tipo de encargo",
+      "manuscript": "Manuscrito",
+      "universe": "Universo",
+      "timeline": "Línea de tiempo",
+      "calendar": "Calendario",
+      "soon": "Próximamente"
+    },
+    "modes": {
+      "existing": "Continuar un manuscrito existente",
+      "new": "Escribir algo nuevo"
+    },
+    "universeModes": {
+      "title": "Modo",
+      "existing": "Ampliar una ficha existente",
+      "new": "Crear una ficha nueva"
+    },
+    "actions": {
+      "generate": "Generar prompt",
+      "regenerate": "Regenerar",
+      "copy": "Copiar",
+      "copied": "Copiado"
+    },
+    "result": {
+      "title": "Prompt generado",
+      "empty": "Todavía no hay ningún prompt. Escribe tu idea y pulsa «Generar prompt».",
+      "edited": "Editado a mano",
+      "editedHint": "Tus cambios se conservan: solo se reemplazan cuando pulses «Regenerar».",
+      "characterCount": "{{count}} caracteres"
+    },
+    "hints": {
+      "english": "El prompt se entrega siempre en inglés; el idioma que elijas es el del manuscrito que se te pide.",
+      "noIdea": "Escribe una idea o un fragmento para poder generar el prompt."
+    },
+    "context": {
+      "title": "Contexto del proyecto",
+      "subtitle": "Se lee del proyecto abierto: el universo, el manuscrito y el estilo. Solo lectura.",
+      "loading": "Leyendo el proyecto...",
+      "noProject": "No hay ningún proyecto abierto. Abre una novela para que el prompt incluya sus datos.",
+      "error": "No se ha podido leer el proyecto: {{error}}",
+      "stats": "{{entities}} entidades · {{scenes}} escenas escritas · {{words}} palabras",
+      "reload": "Releer"
+    },
+    "workTypes": {
+      "continueManuscript": "Continuar un manuscrito",
+      "continueScene": "Continuar una escena",
+      "developChapter": "Desarrollar un capítulo",
+      "createScene": "Crear una escena nueva",
+      "developCharacter": "Desarrollar un personaje",
+      "createDialogue": "Crear diálogos",
+      "developPlot": "Desarrollar una trama",
+      "improveScene": "Mejorar una escena existente",
+      "rewriteFragment": "Reescribir un fragmento",
+      "sceneTransition": "Crear una transición entre escenas",
+      "developDescription": "Desarrollar una descripción narrativa",
+      "createEntity": "Crear una ficha de una entidad",
+      "developEntity": "Ampliar una ficha existente",
+      "expandWorld": "Ampliar el mundo con varios elementos",
+      "entityRelations": "Relaciones entre entradas"
+    },
+    "genres": {
+      "fantasy": "Fantasía",
+      "scienceFiction": "Ciencia ficción",
+      "romance": "Romance",
+      "thriller": "Thriller",
+      "mystery": "Misterio",
+      "horror": "Terror",
+      "drama": "Drama",
+      "adventure": "Aventura",
+      "historical": "Histórico",
+      "youngAdult": "Juvenil",
+      "contemporary": "Contemporáneo",
+      "erotic": "Erótico",
+      "other": "Otros"
+    },
+    "tones": {
+      "dark": "Oscuro",
+      "emotional": "Emocional",
+      "cinematic": "Cinematográfico",
+      "poetic": "Poético",
+      "realistic": "Realista",
+      "elegant": "Elegante",
+      "intense": "Intenso",
+      "melancholic": "Melancólico",
+      "mysterious": "Misterioso",
+      "epic": "Épico",
+      "intimate": "Íntimo",
+      "sober": "Sobrio"
+    },
+    "pointsOfView": {
+      "firstPerson": "Primera persona",
+      "thirdLimited": "Tercera persona limitada",
+      "thirdOmniscient": "Tercera persona omnisciente",
+      "secondPerson": "Segunda persona",
+      "keep": "Mantener el del fragmento original"
+    },
+    "lengths": {
+      "short": "Breve",
+      "medium": "Media",
+      "long": "Larga",
+      "veryLong": "Muy extensa"
+    },
+    "languages": {
+      "es": "Español",
+      "en": "Inglés",
+      "fr": "Francés",
+      "it": "Italiano",
+      "de": "Alemán",
+      "pt": "Portugués",
+      "ca": "Catalán",
+      "other": "Otros idiomas"
+    }
   },
   "corkboard": {
     "title": "Corkboard",

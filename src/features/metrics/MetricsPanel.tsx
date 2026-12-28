@@ -380,6 +380,7 @@ export const MetricsPanel: React.FC = () => {
             </div>
           </div>
 
+          <div className="flex items-center gap-2.5">
           {/* Selector de periodo */}
           <div className="relative shrink-0">
             <button
@@ -411,6 +412,14 @@ export const MetricsPanel: React.FC = () => {
                 ))}
               </div>
             )}
+          </div>
+          <button
+            onClick={exportCsv}
+            className="p-2.5 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-brand)] transition-colors"
+            title={t('metrics.export')}
+          >
+            <Download className="w-4 h-4" />
+          </button>
           </div>
         </div>
 
@@ -514,33 +523,6 @@ export const MetricsPanel: React.FC = () => {
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Periodo segmentado */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-xl p-1">
-              {PERIODS.map((item) => (
-                <button
-                  key={item.key}
-                  onClick={() => setPeriod(item.key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                    item.key === period
-                      ? 'bg-emerald-500/20 text-emerald-400'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
-                  }`}
-                >
-                  {t(`metrics.period.short.${item.key}`)}
-                </button>
-              ))}
-            </div>
-
-            <button
-              onClick={exportCsv}
-              className="p-2.5 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-brand)] transition-colors"
-              title={t('metrics.export')}
-            >
-              <Download className="w-4 h-4" />
-            </button>
           </div>
         </div>
 

@@ -47,6 +47,54 @@
   outline-offset: 3px;
 }
 
+/* Conmutador de secciones: las novelas y las sagas nunca comparten estante. */
+.lib-switcher {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  background: var(--color-bg-secondary);
+}
+
+.lib-switcher-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.lib-switcher-tab:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-tertiary);
+}
+
+.lib-switcher-tab.is-active {
+  background: var(--color-accent);
+  color: var(--color-bg-primary);
+  font-weight: 600;
+}
+
+/* El contador de la seccion: cuantas obras guarda. */
+.lib-switcher-count {
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-switcher-tab.is-active .lib-switcher-count {
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--color-bg-primary);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lib-book {
     transition: none;

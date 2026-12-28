@@ -1,25 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useProjectStore } from '../../store/projectStore';
-import type { RecentProject } from '../../store/projectStore';
 import { useSagaStore } from '../../store/sagaStore';
 import { useI18n } from '../../i18n';
-import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { Plus, Feather, Search, X, Sparkles, Settings, Layers } from 'lucide-react';
+import { Feather, Search, X, Sparkles, Settings, Layers } from 'lucide-react';
 import { AppSettingsDialog } from '../settings/AppSettingsDialog';
-import { BookCover, SagaCover } from './BookCover';
-import { GENRES, genreLabel } from './genres';
+import { LibraryView } from './LibraryView';
+import { GENRES } from './genres';
 import './library.css';
-
-interface ProjectProgress {
-  last_scene_title: string | null;
-  scenes_total: number;
-  scenes_written: number;
-}
 
 export const ProjectSetup: React.FC = () => {
   const { t, language } = useI18n();
-  const { createProject, openProject, error, isLoading, clearError, loadRecentProjects, recentProjects, isOpen } = useProjectStore();
+  const { createProject, openProject, error, isLoading, clearError, loadRecentProjects, isOpen } = useProjectStore();
   const { createSaga, openSaga, error: sagaError, clearError: clearSagaError } = useSagaStore();
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
@@ -28,7 +20,6 @@ export const ProjectSetup: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [createdPath, setCreatedPath] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [progress, setProgress] = useState<ProjectProgress | null>(null);
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
   /** Cuando esta marcada, lo que se crea es una saga y no una novela suelta. */
   const [isSaga, setIsSaga] = useState(false);
@@ -36,44 +27,6 @@ export const ProjectSetup: React.FC = () => {
   useEffect(() => {
     loadRecentProjects();
   }, [loadRecentProjects]);
-
-  // La novela más reciente es la que encabeza la biblioteca.
-  const featured = recentProjects[0] ?? null;
-
-  // Una saga no tiene escenas propias: su progreso no se cuenta.
-  const featuredIsSaga = featured?.kind === 'saga';
-
-  useEffect(() => {
-    if (!featured || featured.kind === 'saga') {
-      setProgress(null);
-      return;
-    }
-
-    let cancelled = false;
-    invoke<ProjectProgress>('get_project_progress', { path: featured.path })
-      .then((data) => {
-        if (!cancelled) setProgress(data);
-      })
-      .catch(() => {
-        if (!cancelled) setProgress(null);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [featured?.path, featured?.kind]);
-
-  const filteredProjects = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return recentProjects;
-
-    return recentProjects.filter((project) => {
-      const haystack = [project.title, project.author ?? '', project.genre ?? '']
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(needle);
-    });
-  }, [recentProjects, query]);
 
   const handleOpenProject = async () => {
     try {
@@ -145,20 +98,14 @@ export const ProjectSetup: React.FC = () => {
     }
   };
 
-  const handleRecentProject = async (project: RecentProject) => {
-    try {
-      clearError();
-      if (project.kind === 'saga') {
-        await openSaga(project.path);
-        return;
-      }
-      await openProject(project.path);
-    } catch (err) {
-      console.error(err);
-    }
+  const startCreating = () => {
+    setShowForm(true);
+    setCreatedPath(null);
   };
 
-  const startCreating = () => {
+  /** Crear una saga: el mismo formulario, pero con el interruptor de saga. */
+  const startCreatingSaga = () => {
+    setIsSaga(true);
     setShowForm(true);
     setCreatedPath(null);
   };
@@ -173,47 +120,7 @@ export const ProjectSetup: React.FC = () => {
     setIsSaga(false);
   };
 
-  const formatDate = (dateStr: string) => {
-    try {
-      const date = new Date(dateStr);
-      return date.toLocaleDateString(language === 'en' ? 'en-US' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
-    } catch {
-      return '';
-    }
-  };
-
-  /** Tiempo transcurrido desde la ultima apertura, en lenguaje natural. */
-  const formatRelative = (dateStr: string) => {
-    try {
-      const elapsed = Date.now() - new Date(dateStr).getTime();
-      const minutes = Math.floor(elapsed / 60_000);
-      const hours = Math.floor(elapsed / 3_600_000);
-      const days = Math.floor(elapsed / 86_400_000);
-
-      if (minutes < 1) return t('setup.justNow');
-      if (minutes < 60) return t('setup.minutesAgo', { count: minutes });
-      if (hours < 24) return t('setup.hoursAgo', { count: hours });
-      if (days === 1) return t('setup.dayAgo');
-      if (days < 30) return t('setup.daysAgo', { count: days });
-      return formatDate(dateStr);
-    } catch {
-      return '';
-    }
-  };
-
   const genres = GENRES;
-
-  const getGenreLabel = (genreKey: string) => genreLabel(genreKey, language);
-
-  const progressPercent =
-    progress && progress.scenes_total > 0
-      ? Math.round((progress.scenes_written / progress.scenes_total) * 100)
-      : 0;
-
-  const countLabel =
-    filteredProjects.length === 1
-      ? t('setup.workSingular')
-      : t('setup.worksCount', { count: filteredProjects.length });
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
@@ -285,151 +192,11 @@ export const ProjectSetup: React.FC = () => {
 
       <main className="mx-auto max-w-6xl w-full px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
         {!showForm ? (
-          <>
-            {/* Portada: seguir escribiendo + cubierta destacada */}
-            <section className="grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_260px]">
-              <div>
-                <h1 className="lib-serif text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-                  {t('setup.title')}
-                </h1>
-                <p className="mt-4 max-w-md text-lg text-[var(--color-text-secondary)]">
-                  {t('setup.subtitle')}
-                </p>
-
-                {featured && (
-                  <div className="mt-9 max-w-lg rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-5">
-                    <p className="text-sm text-[var(--color-text-muted)]">{t('setup.continueTitle')}</p>
-                    <h2 className="mt-1 lib-serif text-2xl font-semibold">{featured.title}</h2>
-                    <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                      {featuredIsSaga
-                        ? t('saga.featuredHint')
-                        : progress?.last_scene_title
-                          ? t('setup.lastScene', { title: progress.last_scene_title })
-                          : t('setup.noSceneYet')}
-                      {' · '}
-                      {t('setup.lastEdited', { time: formatRelative(featured.last_opened) })}
-                    </p>
-
-                    {progress && progress.scenes_total > 0 && (
-                      <>
-                        <div className="mt-4 flex items-center gap-3">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--color-border)]">
-                            <div
-                              className="h-full rounded-full bg-[var(--color-accent)] transition-[width] duration-500"
-                              style={{ width: `${progressPercent}%` }}
-                            />
-                          </div>
-                          <span className="text-sm font-medium tabular-nums">{progressPercent} %</span>
-                        </div>
-                        <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                          {t('setup.scenesProgress', {
-                            written: progress.scenes_written,
-                            total: progress.scenes_total,
-                          })}
-                        </p>
-                      </>
-                    )}
-
-                    <button
-                      onClick={() => handleRecentProject(featured)}
-                      className="lib-ring mt-5 rounded-full bg-[var(--color-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--color-bg-primary)] hover:opacity-90"
-                    >
-                      {featuredIsSaga ? t('saga.openSaga') : t('setup.continueWriting')}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {featured && (
-                <button
-                  onClick={() => handleRecentProject(featured)}
-                  className="lib-group lib-ring mx-auto w-52 md:w-full"
-                  aria-label={featuredIsSaga ? t('saga.openSaga') : t('setup.continueWriting')}
-                >
-                  {featuredIsSaga ? (
-                    <SagaCover
-                      title={featured.title}
-                      author={featured.author}
-                      label={t('saga.badge')}
-                    />
-                  ) : (
-                    <BookCover title={featured.title} author={featured.author} />
-                  )}
-                </button>
-              )}
-            </section>
-
-            {/* Estanteria */}
-            <section className="mt-20">
-              <div className="flex items-baseline justify-between border-b border-[var(--color-border)] pb-3">
-                <h2 className="lib-serif text-2xl font-semibold">{t('setup.recent')}</h2>
-                <p className="text-sm text-[var(--color-text-muted)]">{countLabel}</p>
-              </div>
-
-              {recentProjects.length > 0 ? (
-                <>
-                  <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4">
-                    {filteredProjects.map((project) => (
-                      <li key={project.path} className="lib-group">
-                        <button
-                          onClick={() => handleRecentProject(project)}
-                          className="lib-ring block w-full text-left"
-                        >
-                          {project.kind === 'saga' ? (
-                            <SagaCover
-                              title={project.title}
-                              author={project.author}
-                              label={t('saga.badge')}
-                            />
-                          ) : (
-                            <BookCover title={project.title} author={project.author} />
-                          )}
-                          <p className="mt-4 font-medium">{project.title}</p>
-                          <p className="text-sm text-[var(--color-text-muted)]">
-                            {[project.author, project.genre ? getGenreLabel(project.genre) : null]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                          <p className="mt-1 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-                            {project.kind === 'saga' && (
-                              <span className="rounded-full border border-[var(--color-accent-border)] bg-[var(--color-accent-bg)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-accent)]">
-                                {t('saga.badge')}
-                              </span>
-                            )}
-                            <span>
-                              {formatDate(project.last_opened)} · {project.path.split(/[/\\]/).pop()}
-                            </span>
-                          </p>
-                        </button>
-                      </li>
-                    ))}
-
-                    <li className="lib-group">
-                      <button
-                        onClick={startCreating}
-                        className="lib-ring flex aspect-[2/3] w-full flex-col items-center justify-center gap-3 rounded-[4px_10px_10px_4px] border-2 border-dashed border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-text-primary)]"
-                      >
-                        <Plus className="w-7 h-7" />
-                        <span className="text-sm font-medium">{t('setup.newNovel')}</span>
-                      </button>
-                    </li>
-                  </ul>
-
-                  {filteredProjects.length === 0 && (
-                    <p className="mt-10 text-[var(--color-text-muted)]">{t('setup.noResults')}</p>
-                  )}
-                </>
-              ) : (
-                <div className="flex flex-col items-center py-20 text-center">
-                  <div className="w-16 h-16 rounded-2xl bg-[var(--color-bg-secondary)] flex items-center justify-center mb-4">
-                    <Sparkles className="w-8 h-8 text-[var(--color-text-muted)]" />
-                  </div>
-                  <p className="text-sm text-[var(--color-text-secondary)]">{t('setup.empty')}</p>
-                  <p className="text-xs mt-1 text-[var(--color-text-muted)]">{t('setup.emptyHint')}</p>
-                </div>
-              )}
-            </section>
-          </>
+          <LibraryView
+            query={query}
+            onCreateNovel={startCreating}
+            onCreateSaga={startCreatingSaga}
+          />
         ) : (
           // Formulario de creacion
           <div className="max-w-2xl mx-auto">

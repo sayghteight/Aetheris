@@ -45,6 +45,23 @@
     "closeProject": "Close project",
     "selectGenre": "Select..."
   },
+  "library": {
+    "novelsTab": "Novels",
+    "sagasTab": "Sagas",
+    "novelsTitle": "Your novels",
+    "novelsSubtitle": "Every novel is a complete project: with its manuscript, its universe and its timeline.",
+    "sagasTitle": "Your sagas",
+    "sagasSubtitle": "A saga groups several novels under one world: characters, places, timeline and calendars shared by all of them.",
+    "shelfNovels": "Novels",
+    "shelfSagas": "Sagas",
+    "sagasCount": "{{count}} sagas",
+    "sagaSingular": "1 saga",
+    "emptySagas": "You have no sagas yet.",
+    "emptySagasHint": "Create a saga to group several novels under one world.",
+    "newSaga": "New saga",
+    "noResultsNovels": "No novels match. Try another title or create a new one.",
+    "noResultsSagas": "No sagas match. Try another title or create a new one."
+  },
   "saga": {
     "badge": "Saga",
     "isSaga": "This is a Saga",
@@ -106,7 +123,166 @@
     "import": "Import",
     "export": "Export",
     "settings": "Settings",
-    "about": "About"
+    "about": "About",
+    "prompts": "Prompts"
+  },
+  "prompts": {
+    "title": "Prompt generator",
+    "subtitle": "Build a professional English prompt to take to another AI so it can continue your manuscript.",
+    "subtitleUniverse": "Build a professional English prompt to take to another AI so it can generate the worldbuilding of your novel.",
+    "none": "Not specified",
+    "fields": {
+      "whatHappens": "What has to happen",
+      "whatHappensPlaceholder": "Write what has to happen: the situation, the turn, what the reader has to feel...",
+      "whatHappensHint": "This text is copied into the prompt word for word.",
+      "startPoint": "Where it continues from",
+      "startPointNew": "Is it based on something already written?",
+      "startPointNone": "Nothing: it is written from scratch",
+      "startPointHint": "It carries the summary of the scene and its last lines, not the whole text.",
+      "wholeChapter": "Whole chapter",
+      "ungroupedScenes": "Ungrouped scenes",
+      "items": "World entries",
+      "itemsHint": "Characters, places and anything else you want to add. You can pick several.",
+      "itemsSearch": "Search the universe",
+      "itemsEmpty": "The universe of this project has no entries.",
+      "whatToCreate": "What you want to create",
+      "whatToCreatePlaceholder": "The quartermaster who keeps two sets of books, the place where the deserters hide, the faction nobody names...",
+      "whatToCreateHint": "This text is copied into the prompt as it is.",
+      "relatedEntries": "Related entries",
+      "relatedEntriesHint": "The entries the world already knows and that this one connects to. You can pick several.",
+      "baseEntry": "Entry to develop",
+      "baseEntryNone": "None: a new entry is written",
+      "baseEntryHint": "What this entry already says goes into the prompt, so that it is not contradicted or repeated.",
+      "entityType": "Entity type",
+      "entityCategory": "Universe category",
+      "panels": "Panels to fill",
+      "panelsHint": "Each panel is a block of the worldbuilding. The AI will know which one to use and which fields it has.",
+      "style": "Include the style analysis of the manuscript",
+      "workType": "Narrative task",
+      "genre": "Literary genre",
+      "customGenre": "Genre (written by hand)",
+      "customGenrePlaceholder": "E.g. magical realism with a nautical setting",
+      "tone": "Narrative tone",
+      "pointOfView": "Point of view",
+      "length": "Desired length",
+      "language": "Response language",
+      "customLanguage": "Language (written by hand)",
+      "customLanguagePlaceholder": "E.g. Dutch",
+      "extra": "Additional instructions",
+      "extraPlaceholder": "What must happen, what to avoid, which characters take part, what must stay secret..."
+    },
+    "categories": {
+      "title": "Type of task",
+      "manuscript": "Manuscript",
+      "universe": "Universe",
+      "timeline": "Timeline",
+      "calendar": "Calendar",
+      "soon": "Coming soon"
+    },
+    "modes": {
+      "existing": "Continue an existing manuscript",
+      "new": "Write something new"
+    },
+    "universeModes": {
+      "title": "Mode",
+      "existing": "Develop an existing entry",
+      "new": "Create a new entry"
+    },
+    "actions": {
+      "generate": "Generate prompt",
+      "regenerate": "Regenerate",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "result": {
+      "title": "Generated prompt",
+      "empty": "There is no prompt yet. Write your idea and press \"Generate prompt\".",
+      "edited": "Edited by hand",
+      "editedHint": "Your changes are kept: they are only replaced when you press \"Regenerate\".",
+      "characterCount": "{{count}} characters"
+    },
+    "hints": {
+      "english": "The prompt is always delivered in English; the language you choose is the one of the manuscript you are asking for.",
+      "noIdea": "Write an idea or a fragment to be able to generate the prompt."
+    },
+    "context": {
+      "title": "Project context",
+      "subtitle": "Read from the open project: the universe, the manuscript and the style. Read only.",
+      "loading": "Reading the project...",
+      "noProject": "No project is open. Open a novel so the prompt can include its data.",
+      "error": "The project could not be read: {{error}}",
+      "stats": "{{entities}} entities · {{scenes}} written scenes · {{words}} words",
+      "reload": "Reload"
+    },
+    "workTypes": {
+      "continueManuscript": "Continue a manuscript",
+      "continueScene": "Continue a scene",
+      "developChapter": "Develop a chapter",
+      "createScene": "Create a new scene",
+      "developCharacter": "Develop a character",
+      "createDialogue": "Write dialogue",
+      "developPlot": "Develop a plot",
+      "improveScene": "Improve an existing scene",
+      "rewriteFragment": "Rewrite a fragment",
+      "sceneTransition": "Write a transition between scenes",
+      "developDescription": "Develop a narrative description",
+      "createEntity": "Create the entry of an entity",
+      "developEntity": "Develop an existing entry",
+      "expandWorld": "Expand the world with several elements",
+      "entityRelations": "Relations between entries"
+    },
+    "genres": {
+      "fantasy": "Fantasy",
+      "scienceFiction": "Science fiction",
+      "romance": "Romance",
+      "thriller": "Thriller",
+      "mystery": "Mystery",
+      "horror": "Horror",
+      "drama": "Drama",
+      "adventure": "Adventure",
+      "historical": "Historical",
+      "youngAdult": "Young adult",
+      "contemporary": "Contemporary",
+      "erotic": "Erotic",
+      "other": "Other"
+    },
+    "tones": {
+      "dark": "Dark",
+      "emotional": "Emotional",
+      "cinematic": "Cinematic",
+      "poetic": "Poetic",
+      "realistic": "Realistic",
+      "elegant": "Elegant",
+      "intense": "Intense",
+      "melancholic": "Melancholic",
+      "mysterious": "Mysterious",
+      "epic": "Epic",
+      "intimate": "Intimate",
+      "sober": "Sober"
+    },
+    "pointsOfView": {
+      "firstPerson": "First person",
+      "thirdLimited": "Third-person limited",
+      "thirdOmniscient": "Third-person omniscient",
+      "secondPerson": "Second person",
+      "keep": "Keep the one of the original fragment"
+    },
+    "lengths": {
+      "short": "Short",
+      "medium": "Medium",
+      "long": "Long",
+      "veryLong": "Very long"
+    },
+    "languages": {
+      "es": "Spanish",
+      "en": "English",
+      "fr": "French",
+      "it": "Italian",
+      "de": "German",
+      "pt": "Portuguese",
+      "ca": "Catalan",
+      "other": "Other languages"
+    }
   },
   "corkboard": {
     "title": "Corkboard",
