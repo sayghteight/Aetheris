@@ -147,7 +147,7 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
           botones se quedan fijos y solo el contenido se desplaza: sin esto, en
           pantallas bajas el asistente se salia por abajo y no habia forma de
           llegar al final. */}
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col mx-4 rounded-2xl border border-slate-800/80 bg-slate-900/95 shadow-2xl shadow-slate-950/50 overflow-hidden">
+      <div className="relative z-10 flex max-h-[92dvh] w-full min-w-0 max-w-full flex-col mx-0 sm:mx-4 sm:max-w-2xl rounded-t-2xl sm:rounded-2xl border border-slate-800/80 bg-slate-900/95 shadow-2xl shadow-slate-950/50 overflow-hidden">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-800/60 bg-slate-900/50 px-6 py-4">
           <div>
@@ -209,7 +209,7 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   {t('universe.wizard.entryType')}
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {entryTypeConfig.map((type) => {
                     const Icon = type.icon;
                     const color = getEntryTypeColor(type.id);

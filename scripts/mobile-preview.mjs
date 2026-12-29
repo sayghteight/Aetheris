@@ -173,6 +173,7 @@ const MOCK = `
       case 'get_backup_status': return { has_backup: true, pending: false };
       case 'list_snapshots': return [];
       case 'list_scene_revisions': return [];
+      case 'list_project_scene_revisions': return [];
       case 'get_scene_revision': return null;
       case 'get_personal_dictionary': return [];
       case 'get_lore_appearances': return { byEntity: {}, byScene: {} };
@@ -446,6 +447,57 @@ async function irA(devtools, texto) {
 }
 
 /**
+ * Espera a que la aplicacion este en pie.
+ *
+ * Devuelve true si el menu lateral ha aparecido. Da margen porque la
+ * primera vez el servidor de desarrollo tiene que compilar los modulos.
+ */
+async function esperarApp(devtools, intentos = 60) {
+  for (let i = 0; i < intentos; i++) {
+    const lista = await devtools.evaluar(
+      `!!document.querySelector('nav') || !!document.querySelector('main')`
+    );
+    if (lista) {
+      // Un respiro para que la primera vista termine de pintar.
+      await sleep(1500);
+      return true;
+    }
+    await sleep(1000);
+  }
+  return false;
+}
+
+/**
+ * Botones dentro de botones.
+ *
+ * En HTML no se puede anidar un boton dentro de otro: el navegador lo
+ * corrige solo, y en un movil el toque puede acabar en el boton de dentro
+ * cuando se queria pulsar el de fuera.
+ */
+async function buscarNidosInvalidos(devtools) {
+  return devtools.evaluar(`
+    (() => {
+      const malos = [];
+      document.querySelectorAll('button button, button a, a button').forEach((el) => {
+        const padre = el.closest('button, a');
+        if (!padre) return;
+        const describir = (x) =>
+          x.tagName.toLowerCase() +
+          (x.className && typeof x.className === 'string'
+            ? '.' + x.className.split(' ').slice(0, 4).join('.')
+            : '');
+        malos.push({
+          dentro: describir(el),
+          fuera: describir(padre),
+          texto: (padre.textContent || '').trim().slice(0, 30),
+        });
+      });
+      return malos.slice(0, 6);
+    })()
+  `);
+}
+
+/**
  * Los elementos que se salen de la pantalla.
  *
  * Es el sintoma principal de una interfaz que no cabe: el contenido no se
@@ -556,7 +608,14 @@ async function principal() {
     console.log(`\n▸ ${ancho}x${alto}`);
 
     await devtools.enviar('Page.navigate', { url: URL_APP });
-    await sleep(4000);
+
+    // No basta con esperar unos segundos: si la maquina esta ocupada
+    // compilando, la aplicacion puede tardar mas en aparecer. Se espera a
+    // que el menu lateral exista de verdad.
+    const lista = await esperarApp(devtools);
+    if (!lista) {
+      throw new Error('La aplicacion no cargo: no aparece el menu lateral.');
+    }
 
     const etiqueta = `${ancho}x${alto}`;
 
@@ -607,6 +666,14 @@ async function principal() {
         problemas.push(
           `${titulo}: ${desbordamiento.fuera.length} elementos se salen ` +
             `(${desbordamiento.fuera.slice(0, 3).map((e) => e.etiqueta).join(', ')})`
+        );
+      }
+
+      const nidos = await buscarNidosInvalidos(devtools);
+      if (nidos.length > 0) {
+        problemas.push(
+          `${titulo}: ${nidos.length} botones dentro de otros botones ` +
+            `(${nidos.slice(0, 2).map((n) => `${n.dentro} EN ${n.fuera}`).join(', ')})`
         );
       }
     }

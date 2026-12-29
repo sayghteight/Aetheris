@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- `viewport-fit=cover` deja que la pagina use tambien la zona de la
+         barra de estado del movil: si no, el WebView recorta el contenido y
+         queda una banda vacia arriba. Las barras del sistema se esconden
+         solas, pero cuando aparecen un momento, el margen seguro
+         (`env(safe-area-inset-top)`) aparta el contenido para que no quede
+         debajo. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Tauri + React + Typescript</title>
   </head>
 

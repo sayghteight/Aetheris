@@ -113,7 +113,7 @@ export const Tab: React.FC<TabProps> = ({
     <div
       className={`
         group flex items-center gap-2 px-3 py-2 cursor-pointer transition-all duration-150
-        border-b-2 min-w-[120px] max-w-[200px]
+        border-b-2 min-w-[104px] max-w-[180px] sm:min-w-[120px] sm:max-w-[200px]
         ${
           isActive
             ? 'border-[var(--color-accent)] bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)]'

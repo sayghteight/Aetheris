@@ -47,8 +47,10 @@ function ejecutar(ancho, alto, puerto) {
 
     proceso.on('close', (codigo) => {
       const lineas = salida.split('\n');
+      // Los problemas se listan con un guion delante. La frase "Ninguna
+      // seccion se sale de la pantalla" es un exito, no un problema.
       const problemas = lineas
-        .filter((l) => l.trim().startsWith('-') || l.includes('se sale') || l.includes('desplaza'))
+        .filter((l) => /^\s*-\s/.test(l))
         .map((l) => l.trim());
       resolver({ ancho, alto, codigo, problemas, salida });
     });

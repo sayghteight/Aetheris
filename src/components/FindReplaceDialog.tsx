@@ -70,7 +70,7 @@ export const FindReplaceDialog: React.FC<FindReplaceDialogProps> = ({
   };
 
   return (
-    <div className="absolute top-0 right-0 w-80 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50">
+    <div className="absolute inset-0 sm:inset-y-0 sm:left-auto sm:right-0 sm:top-0 w-full sm:w-80 bg-slate-900 border border-slate-700 rounded-none sm:rounded-xl shadow-2xl z-50 overflow-y-auto">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-slate-700">
         <span className="text-xs font-semibold text-slate-200">Find and replace</span>

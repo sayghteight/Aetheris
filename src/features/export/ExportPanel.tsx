@@ -131,10 +131,10 @@ const PreviewModal = ({
   }, [format, sceneIds, options, revisions]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-4xl max-h-[85vh] bg-slate-900 rounded-2xl border border-slate-700/50 shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="w-full min-w-0 max-w-full max-h-[92dvh] bg-slate-900 rounded-t-2xl sm:rounded-2xl border border-slate-700/50 shadow-2xl flex flex-col overflow-hidden sm:max-w-4xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
             <Eye className="w-5 h-5 text-amber-400" />
             <h3 className="text-lg font-semibold text-white">{t('export.preview')}</h3>
@@ -664,7 +664,7 @@ export const ExportPanel: React.FC = () => {
     <div className="flex-1 min-h-0 overflow-y-auto bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
       {/* Header */}
       <div className="border-b border-slate-800/50 bg-slate-900/30 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-6 py-4">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setActiveView('manuscript')}
@@ -715,15 +715,27 @@ export const ExportPanel: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {formats.map((fmt) => {
                   const isExporting = exporting === fmt.id;
+                  const tieneVistaPrevia =
+                    fmt.id === 'html' || fmt.id === 'markdown' || fmt.id === 'txt';
                   return (
-                    <button
+                    // La tarjeta no es un boton: dentro lleva el boton de
+                    // exportar y el de ver la vista previa, y un boton dentro
+                    // de otro boton no es HTML valido. En un movil, ademas,
+                    // el toque se quedaria en el de dentro.
+                    <div
                       key={fmt.id}
-                      onClick={() => handleExport(fmt.id)}
-                      disabled={exporting !== null}
-                      className="group relative flex items-start gap-4 p-5 rounded-2xl border border-slate-800/60 bg-slate-900/40 hover:bg-slate-900/80 hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-200 text-left disabled:opacity-50 disabled:cursor-not-allowed"
+                      className={`group relative flex items-start gap-4 p-5 rounded-2xl border border-slate-800/60 bg-slate-900/40 hover:bg-slate-900/80 hover:border-amber-500/40 hover:shadow-lg hover:shadow-amber-500/5 transition-all duration-200 ${
+                        exporting !== null ? 'opacity-50' : ''
+                      }`}
                     >
+                      <button
+                        onClick={() => handleExport(fmt.id)}
+                        disabled={exporting !== null}
+                        className="absolute inset-0 rounded-2xl disabled:cursor-not-allowed"
+                        aria-label={`${fmt.name} — ${t('export.exportFormat')}`}
+                      />
                       {/* Icon */}
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-600/20 border border-amber-500/20 flex items-center justify-center shrink-0 group-hover:from-amber-500/30 group-hover:to-orange-600/30 transition-all">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-600/20 border border-amber-500/20 flex items-center justify-center shrink-0 group-hover:from-amber-500/30 group-hover:to-orange-600/30 transition-all relative z-10 pointer-events-none">
                         {isExporting ? (
                           <Loader2 className="w-5 h-5 text-amber-400 animate-spin" />
                         ) : (
@@ -732,7 +744,7 @@ export const ExportPanel: React.FC = () => {
                       </div>
 
                       {/* Content */}
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 relative z-10 pointer-events-none">
                         <h3 className="text-white font-semibold mb-0.5 flex items-center gap-2">
                           {fmt.name}
                           {fmt.badge && (
@@ -745,19 +757,20 @@ export const ExportPanel: React.FC = () => {
                       </div>
 
                       {/* Preview button */}
-                      {(fmt.id === 'html' || fmt.id === 'markdown' || fmt.id === 'txt') && !isExporting && (
+                      {tieneVistaPrevia && !isExporting && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             setPreviewFormat(fmt.id);
                           }}
-                          className="absolute -top-2 -right-2 p-1.5 rounded-full bg-slate-800 border border-slate-700 hover:bg-slate-700 hover:border-amber-500/50 transition-all opacity-0 group-hover:opacity-100"
+                          className="absolute -top-2 -right-2 z-20 p-2 rounded-full bg-slate-800 border border-slate-700 hover:bg-slate-700 hover:border-amber-500/50 transition-all sm:opacity-0 sm:group-hover:opacity-100"
                           title={t('ui.preview')}
+                          aria-label={t('ui.preview')}
                         >
-                          <Eye className="w-3 h-3 text-slate-400" />
+                          <Eye className="w-3.5 h-3.5 text-slate-400" />
                         </button>
                       )}
-                    </button>
+                    </div>
                   );
                 })}
               </div>

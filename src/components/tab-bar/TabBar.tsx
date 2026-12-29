@@ -186,7 +186,7 @@ export const TabBar: React.FC<TabBarProps> = ({ onOpenMainView }) => {
         <SortableContext items={tabs.map((tab) => tab.id)} strategy={horizontalListSortingStrategy}>
           <div
             ref={tabBarRef}
-            className="flex items-center flex-1 overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--color-border)] scrollbar-track-transparent"
+            className="flex items-center flex-1 overflow-x-auto overscroll-x-contain scrollbar-thin scrollbar-thumb-[var(--color-border)] scrollbar-track-transparent [-webkit-overflow-scrolling:touch]"
             style={{ scrollbarWidth: 'thin' }}
           >
             {tabs.map((tab) => (

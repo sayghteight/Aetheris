@@ -37,8 +37,8 @@ const Modal: React.FC<{
   const { t } = useI18n();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
-      <div className="lib-ring w-full max-w-lg rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-6">
+      <div className="lib-ring max-h-[92dvh] w-full min-w-0 max-w-full overflow-y-auto rounded-t-2xl border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-4 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6">
         <div className="mb-5 flex items-center justify-between gap-4">
           <h3 className="lib-serif text-xl font-semibold">{title}</h3>
           <button
@@ -96,7 +96,7 @@ const NovelForm: React.FC<{
 
       {!soloTitulo && (
         <>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                 {t('setup.author')}
@@ -262,7 +262,7 @@ export const SagaOverview: React.FC = () => {
     <div className="min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
       {/* Cabecera: volver a la biblioteca, nombre de la saga y acciones */}
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 sm:gap-4 px-4 py-3 sm:px-8 sm:py-4">
           <button
             onClick={closeSaga}
             className="lib-ring flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-secondary)] hover:text-[var(--color-text-primary)]"
@@ -303,7 +303,7 @@ export const SagaOverview: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-12 sm:px-8 sm:pt-16">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-8 sm:px-8 sm:pt-16">
         {/* Portada de la saga */}
         <section className="grid items-center gap-10 md:grid-cols-[minmax(0,1fr)_260px]">
           <div>
@@ -774,7 +774,7 @@ const SagaForm: React.FC<{
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
             {t('setup.author')}

@@ -65,10 +65,10 @@ export const ProjectMigrationDialog: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="lib-ring flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-2xl">
+    <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="lib-ring flex max-h-[92dvh] w-full min-w-0 max-w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] shadow-2xl sm:max-w-2xl sm:rounded-2xl">
         {/* Cabecera */}
-        <div className="flex items-start gap-3 border-b border-[var(--color-border)] px-6 py-5">
+        <div className="flex items-start gap-3 border-b border-[var(--color-border)] px-4 sm:px-6 py-4 sm:py-5">
           <Database className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-accent)]" />
           <div className="min-w-0">
             <h2 className="lib-serif text-xl font-semibold text-[var(--color-text-primary)]">
@@ -81,7 +81,7 @@ export const ProjectMigrationDialog: React.FC = () => {
         </div>
 
         {/* Contenido */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5">
           <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">
             {t('migration.description')}
           </p>
@@ -108,13 +108,13 @@ export const ProjectMigrationDialog: React.FC = () => {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
               {t('migration.dataTitle')}
             </h3>
-            <div className="mt-2 grid grid-cols-3 gap-2">
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
               <Dato etiqueta={t('migration.entries')} valor={info.entries} />
               <Dato etiqueta={t('migration.scenes')} valor={info.scenes} />
               <Dato etiqueta={t('migration.appearances')} valor={info.appearances} />
             </div>
             {detalle > 0 && (
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <Dato etiqueta={t('migration.characters')} valor={info.characters} />
                 <Dato etiqueta={t('migration.locations')} valor={info.locations} />
                 <Dato etiqueta={t('migration.plotlines')} valor={info.plotlines} />
@@ -139,7 +139,7 @@ export const ProjectMigrationDialog: React.FC = () => {
         </div>
 
         {/* Pie */}
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--color-border)] px-6 py-4">
+        <div className="flex flex-col-reverse sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2 sm:gap-3 border-t border-[var(--color-border)] px-4 sm:px-6 py-3 sm:py-4">
           <button
             type="button"
             disabled={working}

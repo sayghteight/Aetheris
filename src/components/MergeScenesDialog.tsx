@@ -73,10 +73,10 @@ export const MergeScenesDialog: React.FC<MergeScenesDialogProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="bg-slate-900 border border-slate-700 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full min-w-0 max-w-full max-h-[92dvh] sm:max-w-4xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-700">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-violet-600/20 flex items-center justify-center">
               <FileText className="w-5 h-5 text-violet-400" />
@@ -95,7 +95,7 @@ export const MergeScenesDialog: React.FC<MergeScenesDialogProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-hidden flex">
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col sm:flex-row sm:overflow-hidden">
           {loading ? (
             <div className="flex-1 flex items-center justify-center">
               <div className="text-slate-400">{t('common.loading') || 'Loading...'}</div>
@@ -103,7 +103,7 @@ export const MergeScenesDialog: React.FC<MergeScenesDialogProps> = ({
           ) : (
             <>
               {/* Scene Selection */}
-              <div className="w-72 border-r border-slate-700 flex flex-col">
+              <div className="w-full sm:w-72 border-b sm:border-b-0 sm:border-r border-slate-700 flex flex-col shrink-0 sm:shrink">
                 <div className="p-4 border-b border-slate-700">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                     {t('manuscript.selectSceneToKeep') || 'Scene to keep'}
@@ -161,7 +161,7 @@ export const MergeScenesDialog: React.FC<MergeScenesDialogProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-700 bg-slate-900/50">
+        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-700 bg-slate-900/50">
           <button
             onClick={onCancel}
             className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors"

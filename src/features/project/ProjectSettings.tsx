@@ -170,7 +170,7 @@ export const ProjectSettings: React.FC = () => {
       {/* ─── Project Tab ─── */}
       {activeTab === 'project' && (
         <>
-          <section className="min-w-[420px] rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl">
+          <section className="min-w-0 w-full max-w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-xl">
             <div className="flex items-center gap-2 mb-4">
               <BookOpen className="w-4 h-4 text-[var(--color-brand)]" />
               <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">{t('setup.title')}</h3>
@@ -302,7 +302,7 @@ export const ProjectSettings: React.FC = () => {
       {/* ─── Shortcuts Tab ─── */}
       {activeTab === 'shortcuts' && (
         <>
-        <section className="min-w-[420px] rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-6 shadow-xl">
+        <section className="min-w-0 w-full max-w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-4 sm:p-6 shadow-xl">
           <div className="flex items-center gap-2 mb-5">
             <Keyboard className="w-4 h-4 text-[var(--color-brand)]" />
             <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">{t('settings.keyboardShortcuts')}</h3>

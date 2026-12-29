@@ -39,5 +39,16 @@ regex = "1"
 [target.'cfg(not(target_os = "android"))'.dependencies]
 dirs = "7"
 
+# Sin esto, la biblioteca nativa de la version de depuracion se lleva dentro
+# toda la informacion de depuracion: 592 MB. Al empaquetarla en el APK, el
+# archivo llega a pesar de 1,2 GB, y no se puede instalar en un movil con
+# razon. Se quitan los simbolos de depuracion y se deja la tabla de simbolos,
+# que es lo justo para leer un fallo nativo.
+#
+# Para depurar de verdad, se compila con simbolos aparte:
+#   cargo build --target aarch64-linux-android --profile release
+[profile.dev]
+strip = "debuginfo"
+
 
 

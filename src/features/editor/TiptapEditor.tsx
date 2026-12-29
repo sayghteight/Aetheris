@@ -407,6 +407,10 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
         bulletList: {},
         orderedList: {},
         blockquote: {},
+        // StarterKit ya incluye el enlace y el subrayado:
+        // se desactivan aqui para configurarlos mas abajo, sin duplicarlos.
+        link: false,
+        underline: false,
         codeBlock: false,
         horizontalRule: false,
         dropcursor: false,
@@ -478,7 +482,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
       attributes: {
         class: inline
           ? 'prose prose-invert prose-sm max-w-none focus:outline-none min-h-[60px] text-[var(--color-text-primary)] leading-relaxed'
-          : 'prose prose-lg max-w-none focus:outline-none min-h-[60vh] text-[var(--color-text-primary)] leading-relaxed',
+          : 'prose prose-lg max-w-none focus:outline-none min-h-[45dvh] sm:min-h-[60vh] text-[var(--color-text-primary)] leading-relaxed',
         // En la variante inline la tipografia es la de la lectura del universo
         // (la de las entradas), no la del editor de escenas.
         style: inline
@@ -692,7 +696,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
     >
       {/* Toolbar */}
       {editable && (!inline || focused) && (
-      <div className="flex flex-wrap items-center gap-1 p-3 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]">
+      <div className="flex flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain p-2 sm:flex-wrap sm:overflow-x-visible sm:p-3 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)] [-webkit-overflow-scrolling:touch]">
         {/* Guardar. En el escritorio el atajo Ctrl+S ya esta, pero en un movil
             no hay teclado fisico: sin este boton no hay forma de guardar a
             mano cuando el autoguardado esta desactivado. */}
@@ -910,7 +914,7 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
           <div
             ref={mentionPanelRef}
-            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-2xl shadow-2xl w-[400px] max-h-[500px] flex flex-col overflow-hidden"
+            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-2xl shadow-2xl w-[min(400px,calc(100vw-2rem))] max-h-[min(500px,80dvh)] flex flex-col overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}

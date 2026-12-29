@@ -136,7 +136,7 @@ export const WordImportPanel: React.FC = () => {
     // El area principal de la aplicacion no tiene scroll propio: el panel
     // aporta el suyo, o en pantallas bajas el contenido se cortaba.
     <div className="flex-1 min-h-0 overflow-y-auto">
-      <div className="mx-auto max-w-3xl space-y-6 pt-4 pb-12">
+      <div className="mx-auto max-w-3xl space-y-6 px-4 pt-4 pb-12 sm:px-6">
       {/* Header */}
       <div className="flex items-center gap-4">
         <button
@@ -163,7 +163,7 @@ export const WordImportPanel: React.FC = () => {
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
           onClick={() => fileInputRef.current?.click()}
-          className={`cursor-pointer rounded-2xl border-2 border-dashed p-12 text-center transition-all ${
+          className={`cursor-pointer rounded-2xl border-2 border-dashed p-6 sm:p-12 text-center transition-all ${
             dragOver
               ? 'border-violet-500 bg-violet-500/10'
               : 'border-slate-700/60 bg-slate-900/40 hover:border-slate-600 hover:bg-slate-900/60'

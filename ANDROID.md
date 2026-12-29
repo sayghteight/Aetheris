@@ -46,27 +46,49 @@ El proyecto de Android ya está generado y versionado en
 
 ```powershell
 npm install
-npx tauri android build --debug --apk --target aarch64
+npx tauri android build --apk --target aarch64 --split-per-abi
 ```
 
-El APK sale en:
+> La versión de **release** es la que conviene instalar en el móvil: la
+> biblioteca nativa va optimizada y sin información de depuración. El APK
+> de depuración se lleva casi 600 MB porque el perfil `dev` de Rust se
+> guarda todo, y no es manejable ni para pasarlo por el cable.
 
+### Firmar el APK
+
+La compilación de release deja el APK **sin firmar** (no hay una clave de
+publicación configurada). Para poder instalarlo a mano hay que firmarlo con
+la clave de depuración de Android, que es pública:
+
+```powershell
+$bt = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0"
+$in = "src-tauri\gen\android\app\build\outputs\apk\arm64\release\app-arm64-release-unsigned.apk"
+
+# Primero se alinea, y despues se firma.
+& "$bt\zipalign.exe" -p -f 4 $in "$env:TEMP\aligned.apk"
+& "$bt\apksigner.bat" sign `
+  --ks "$env:USERPROFILE\.android\debug.keystore" `
+  --ks-pass pass:android --key-pass pass:android `
+  --ks-key-alias androiddebugkey `
+  --out src-tauri\gen\android\app\build\outputs\apk\arm64\release\aetheria-arm64-release.apk `
+  "$env:TEMP\aligned.apk"
 ```
-src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
-```
+
+El resultado son unos **33 MB**.
 
 Opciones útiles:
 
 ```powershell
 # Un solo ABI (mas rapido: solo compila el que se instala)
-npx tauri android build --debug --apk --target aarch64 --split-per-abi
-
-# Release (minificado, con el script de firma)
-npx tauri android build --apk --target aarch64
+npx tauri android build --apk --target aarch64 --split-per-abi
 
 # Con salida a un dispositivo conectado por USB
 npx tauri android dev
 ```
+
+> El APK es de ARM64, que es lo que llevan todos los móviles de los últimos
+> años. Para un dispositivo de 32 bits hay que compilar con
+> `--target armv7`.
 
 ---
 
@@ -87,7 +109,7 @@ La más cómoda durante el desarrollo: se reinstala con un comando.
 adb devices
 
 # 4. Instalar
-adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+adb install -r src-tauri/gen/android/app/build/outputs/apk/arm64/release/aetheria-arm64-release.apk
 ```
 
 Para recargar la aplicación sin reinstalar el APK entero:
@@ -104,14 +126,18 @@ npx tauri android dev
    darlo para la app que abre el archivo (Archivos de Google).
 4. Instalar y abrir.
 
-> El APK de debug está firmado con la clave de depuración de Android, que es
-> pública. Android no deja instalarlo sin pedir ese permiso, pero no hay
-> ningún problema de seguridad: la clave es del propio SDK.
+> El APK está firmado con la clave de depuración de Android, que es pública.
+> Android no deja instalarlo sin pedir ese permiso, pero no hay ningún
+> problema de seguridad: la clave es del propio SDK.
 
-### Ver los logs
+### Si algo va mal
 
 ```powershell
+# Los logs de la aplicacion
 adb logcat | Select-String "Aetheria|aetheria|tauri"
+
+# Limpiar los datos y empezar de cero (borra las novelas del movil)
+adb shell pm clear com.aetheria.editor
 ```
 
 ---
@@ -255,6 +281,18 @@ novela** desde la vista general de la saga.
 | Actualizaciones | instalador propio | desde la tienda o reinstalando el APK |
 | Abrir carpeta | explorador del sistema | no hay (los datos son privados) |
 | Tamaño de ventana | ajustable | lo pone el sistema |
+| Barra del sistema | la del escritorio | escondida (inmersivo) |
+
+La aplicación se abre en **modo inmersivo**: la barra de estado del móvil (la
+del reloj y la batería) y la de navegación no se ven, y la pantalla entera es
+para el texto. Un deslizamiento desde el borde las muestra un momento y se
+vuelven a esconder solas.
+
+> Eso se hace en `MainActivity.kt`, en el proyecto de Android: la aplicación
+> usa de borde a borde toda la pantalla y esconde las barras del sistema. La
+> web lleva `viewport-fit=cover` en el `viewport` para poder usar esa zona, y
+> el margen seguro (`env(safe-area-inset-*)`) aparta el contenido cuando las
+> barras aparecen un momento, para que nada quede debajo.
 
 El corrector nativo se activa en Android a propósito: con el dedo no hay
 tecla Ctrl, y las sugerencias del teclado del sistema son de las pocas ayudas

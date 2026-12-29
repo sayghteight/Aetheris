@@ -163,7 +163,7 @@ export const MentionSuggestionList = forwardRef<MentionSuggestionListRef, Mentio
     }
 
     return (
-      <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-xl shadow-2xl overflow-hidden max-h-[360px] flex flex-col">
+      <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border)] rounded-xl shadow-2xl overflow-hidden max-h-[min(360px,45dvh)] flex flex-col">
         <div className="overflow-y-auto">
           {groups.map((group) => (
             <div

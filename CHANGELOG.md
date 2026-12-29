@@ -46,6 +46,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are no Ctrl shortcuts, and the suggestions of the keyboard are one of the
   few things that make up for them. The desktop keeps its own engine.
 
+- **The layout now follows the width of the screen, not the platform.** A
+  window of 720 px or less is treated as narrow, whatever it is: the navigation
+  column becomes a drawer, the side panels open on top of the content, the
+  grids of three columns are stacked, and the tables that do not fit scroll
+  on their own. On the desktop nothing changes; a narrow desktop window now
+  behaves like a phone.
+
+- **Everything fits on a phone.** The licence that opens on the first launch
+  used to overflow the screen by 144 px and cut off the text: it is now a
+  sheet that opens from the bottom and can be read whole. The dialogs —the
+  settings, the export preview, the migration notice, the saga, the entry
+  wizard, merging and splitting scenes— follow the same pattern. The
+  formatting bar and the tab bar slide sideways with the finger without
+  moving the page, and the controls that only appeared when the mouse passed
+  over them are always visible.
+
+- **The mobile preview harness.** `npm run mobile:check` opens the
+  application in a headless browser at four phone widths, walks through
+  every view, saves the screenshots and reports what does not fit. It is how
+  the layout was checked without a phone in hand.
+
+### Fixed
+
+- **The link and the underline are no longer registered twice in the editor.**
+  Tiptap's starter kit already includes both, and Aetheria added them again,
+  so the editor was working with two copies of each.
+
+- **On Android the application opens in immersive mode.** The status bar of
+  the phone (the clock and the battery) was sitting on top of the content and
+  took a strip of the screen away. Now the whole screen belongs to the
+  text: the system bars are hidden and a swipe from the edge shows them for a
+  moment.
+
 ---
 
 ## [0.2.4] — December 24, 2026
