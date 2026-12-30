@@ -11,6 +11,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The manuscript can be written with the voice.** On Android a microphone
+  button appears next to the text fields of the manuscript, the timeline and
+  the universe, and what is said is written where the cursor is. While the
+  author dictates, a panel at the bottom of the screen shows what is being
+  heard. The recognition uses Android's own engine (`SpeechRecognizer`),
+  reached through a small Kotlin plugin, because the WebView does not expose
+  the browser's speech API. The microphone permission is requested the first
+  time it is used.
+
+- **Spoken commands.** Besides the text itself, the dictation understands
+  "new paragraph", "new line", "comma", "period", "question mark", "quote",
+  "delete", "delete word" and "delete all", in English and Spanish. A command
+  only counts when it makes up a whole sentence, so "the point of the
+  meeting" is still written as plain text.
+
+- **The microphone permission is asked for in the open.** Android never asks
+  for permissions when an application is installed, so the microphone is
+  requested the first time the author dictates, and Aetheria explains what it
+  is going to do with the audio before Android shows its own dialog. If the
+  author refuses twice and Android stops asking, the panel takes them to the
+  application settings, which is the only place where it can be granted
+  again.
+
 - **Aetheria runs on Android.** The application is built as a native APK from
   the same code: the same editor, the same universe, the same corkboard, the
   same metrics and the same export. The interface adapts to the phone: the

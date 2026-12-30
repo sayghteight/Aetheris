@@ -48,6 +48,13 @@ Keep all your worldbuilding organized in one place:
 - **Organizations** — Groups, factions, and institutions
 - **Notes & Research** — Freeform notes and research materials
 
+### 🎙 Voice Dictation
+- **Write with your voice** — on Android, the microphone button appears next to the text fields of the manuscript, the timeline and the universe, and what you say is written where the cursor is
+- **Live transcript** — while you dictate, a panel at the bottom of the screen shows what is being heard
+- **Spoken commands** — "new paragraph", "comma", "delete word" and the like are understood in English and Spanish, so the hands stay on the phone
+- **Uses the system engine** — the recognition is the one of Android, with no model to download and no data leaving the device unless the system's own service sends it
+- The interface is ready for a desktop engine: the voice module talks to an engine, not to a specific one
+
 ### ⏱️ Timeline
 - Create events with precise timestamps (year, month, day, hour, minute)
 - Link events to calendar systems
@@ -312,7 +319,8 @@ culto-guieditor/
 │   │   ├── import/              # Word import
 │   │   ├── manuscript/          # Manuscript tree view
 │   │   ├── project/             # Project setup, settings, universe, timeline, calendars
-│   │   └── saga/                # Saga overview: the container that groups several novels
+│   │   ├── saga/                # Saga overview: the container that groups several novels
+│   │   └── voice/               # Voice dictation: the engine, the commands, the targets
 │   ├── hooks/                    # Custom React hooks
 │   ├── i18n/                    # Internationalization (English & Spanish)
 │   ├── store/                   # Zustand state stores

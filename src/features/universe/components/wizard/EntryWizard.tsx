@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   X,
   ChevronRight,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useUniverseStore } from '../../store/universeStore';
 import { useI18n } from '../../../../i18n';
+import { VoiceControl, createFieldTarget } from '../../../voice';
 import type { EntryType, EntryWizardData } from '../../types';
 import { getEntryTypeColor } from '../../types';
 
@@ -67,6 +68,27 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
   const [selectedType, setSelectedType] = useState<EntryType>('character');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [isCreating, setIsCreating] = useState(false);
+
+  // ─── Dictado por voz ───────────────────────────────────────────────────────
+  //
+  // El nombre, los alias y la descripcion de la entrada nueva se pueden
+  // dictar: cada campo tiene su propio microfono.
+  const nombreRef = useRef<HTMLInputElement>(null);
+  const aliasRef = useRef<HTMLInputElement>(null);
+  const descripcionRef = useRef<HTMLTextAreaElement>(null);
+
+  const destinoNombre = useMemo(
+    () => createFieldTarget(() => nombreRef.current, (valor) => setName(valor)),
+    []
+  );
+  const destinoAlias = useMemo(
+    () => createFieldTarget(() => aliasRef.current, (valor) => setAliases(valor)),
+    []
+  );
+  const destinoDescripcion = useMemo(
+    () => createFieldTarget(() => descripcionRef.current, (valor) => setDescription(valor)),
+    []
+  );
 
   // Initialize category when wizard opens
   React.useEffect(() => {
@@ -180,6 +202,7 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
                   {t('universe.wizard.nameRequired')}
                 </label>
                 <input
+                  ref={nombreRef}
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -187,6 +210,9 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
                   className="w-full rounded-xl border border-slate-700/50 bg-slate-800/50 px-4 py-3 text-sm text-slate-200 placeholder-slate-600 outline-none transition focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30"
                   autoFocus
                 />
+                <div className="mt-2 flex justify-end">
+                  <VoiceControl target={destinoNombre} />
+                </div>
               </div>
 
               <div>
@@ -194,15 +220,19 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
                   {t('universe.wizard.aliases')}
                 </label>
                 <input
+                  ref={aliasRef}
                   type="text"
                   value={aliases}
                   onChange={(e) => setAliases(e.target.value)}
                   placeholder={t('universe.wizard.aliasesPlaceholder')}
                   className="w-full rounded-xl border border-slate-700/50 bg-slate-800/50 px-4 py-3 text-sm text-slate-200 placeholder-slate-600 outline-none transition focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30"
                 />
-                <p className="mt-1.5 text-xs text-slate-500">
-                  {t('universe.wizard.aliasesHint')}
-                </p>
+                <div className="mt-2 flex items-start justify-between gap-2">
+                  <p className="text-xs text-slate-500">
+                    {t('universe.wizard.aliasesHint')}
+                  </p>
+                  <VoiceControl target={destinoAlias} />
+                </div>
               </div>
 
               <div>
@@ -245,12 +275,16 @@ export const EntryWizard: React.FC<EntryWizardProps> = ({
                   {t('universe.wizard.description')}
                 </label>
                 <textarea
+                  ref={descripcionRef}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder={t('universe.wizard.descriptionPlaceholder')}
                   rows={3}
                   className="w-full rounded-xl border border-slate-700/50 bg-slate-800/50 px-4 py-3 text-sm text-slate-200 placeholder-slate-600 outline-none transition focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30 resize-none"
                 />
+                <div className="mt-2 flex justify-end">
+                  <VoiceControl target={destinoDescripcion} />
+                </div>
               </div>
 
               {!preselectedCategoryId && (

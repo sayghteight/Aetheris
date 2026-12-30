@@ -1102,5 +1102,29 @@
     "italicDesc": "Applies italic formatting",
     "underline": "Underline",
     "underlineDesc": "Applies underline formatting"
+  },
+  "voice": {
+    "start": "Dictate with your voice",
+    "stop": "Stop",
+    "listening": "Listening",
+    "waiting": "Say something…",
+    "hint": "Commands: {{commands}}. A command only counts when it makes up a whole sentence.",
+    "permission": {
+      "title": "Dictate with your voice",
+      "body": "Aetheria needs the microphone to write what you dictate. Android will ask for permission.",
+      "accept": "Continue",
+      "cancel": "Not now",
+      "denied": "The microphone permission is denied",
+      "deniedHint": "Android will not ask again: it has to be turned on in the app settings.",
+      "openSettings": "Open settings"
+    },
+    "error": {
+      "unsupported": "This device does not support voice dictation.",
+      "permission": "Aetheria needs permission to use the microphone.",
+      "noSpeech": "Nothing was heard.",
+      "network": "No connection to the speech service.",
+      "busy": "Another dictation is already running.",
+      "unknown": "Voice dictation was interrupted."
+    }
   }
 }

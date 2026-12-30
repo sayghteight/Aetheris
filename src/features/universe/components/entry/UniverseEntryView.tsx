@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   PencilLine,
   Trash2,
@@ -28,6 +28,7 @@ import { useUniverseStore } from '../../store/universeStore';
 import { useManuscriptStore } from '../../../../store/manuscriptStore';
 import { useI18n } from '../../../../i18n';
 import { BlockEditor } from '../editor/BlockEditor';
+import { VoiceControl, createFieldTarget } from '../../../voice';
 import type { UniverseEntry, EntryType, UniverseBlock, ArcBeat } from '../../types';
 import { getEntryTypeColor, normalizarCitas, normalizarReferencias, BLOCK_WIDTH } from '../../types';
 import { sanitizeHtml } from '../../../../utils/sanitize';
@@ -85,6 +86,42 @@ const EntryHeader: React.FC<EntryHeaderProps> = ({
   const { t } = useI18n();
   const Icon = typeIcons[entry.entryType] || FileText;
   const color = getEntryTypeColor(entry.entryType);
+
+  // ─── Dictado por voz ───────────────────────────────────────────────────────
+  //
+  // La descripcion breve y los alias de la entrada se pueden dictar. Los
+  // cambios se guardan con los mismos ejecutores que usa el resto de la
+  // ficha, de modo que el texto dictado se guarda igual que el tecleado.
+  const descripcionRef = useRef<HTMLTextAreaElement>(null);
+  const aliasRef = useRef<HTMLInputElement>(null);
+
+  const cambioDescripcionRef = useRef(onBriefDescriptionChange);
+  useEffect(() => {
+    cambioDescripcionRef.current = onBriefDescriptionChange;
+  }, [onBriefDescriptionChange]);
+
+  const cambioAliasRef = useRef(onAliasesChange);
+  useEffect(() => {
+    cambioAliasRef.current = onAliasesChange;
+  }, [onAliasesChange]);
+
+  const destinoDescripcion = useMemo(
+    () =>
+      createFieldTarget(
+        () => descripcionRef.current,
+        (valor) => cambioDescripcionRef.current(valor)
+      ),
+    []
+  );
+
+  const destinoAlias = useMemo(
+    () =>
+      createFieldTarget(
+        () => aliasRef.current,
+        (valor) => cambioAliasRef.current(valor)
+      ),
+    []
+  );
 
   return (
     <div className="border-b border-slate-800/60 bg-slate-900/50 px-6 py-4">
@@ -168,13 +205,17 @@ const EntryHeader: React.FC<EntryHeaderProps> = ({
 
       {/* Brief Description */}
       {isEditing ? (
-        <textarea
-          value={editedBriefDescription}
-          onChange={(e) => onBriefDescriptionChange(e.target.value)}
-          placeholder={t('universe.wizard.descriptionPlaceholder')}
-          rows={2}
-          className="mt-4 w-full rounded-lg border border-slate-700/50 bg-slate-800/50 px-3 py-2 text-sm text-slate-300 placeholder-slate-600 outline-none transition focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30 resize-none"
-        />
+        <div className="mt-4 flex items-start gap-2">
+          <textarea
+            ref={descripcionRef}
+            value={editedBriefDescription}
+            onChange={(e) => onBriefDescriptionChange(e.target.value)}
+            placeholder={t('universe.wizard.descriptionPlaceholder')}
+            rows={2}
+            className="flex-1 min-w-0 rounded-lg border border-slate-700/50 bg-slate-800/50 px-3 py-2 text-sm text-slate-300 placeholder-slate-600 outline-none transition focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30 resize-none"
+          />
+          <VoiceControl target={destinoDescripcion} />
+        </div>
       ) : editedBriefDescription ? (
         <div
           className="mt-4 text-sm text-slate-400 prose prose-invert prose-sm max-w-none"
@@ -189,15 +230,19 @@ const EntryHeader: React.FC<EntryHeaderProps> = ({
             {t('universe.wizard.aliases')}
           </label>
           <input
+            ref={aliasRef}
             type="text"
             value={editedAliases}
             onChange={(e) => onAliasesChange(e.target.value)}
             placeholder={t('universe.wizard.aliasesPlaceholder')}
             className="w-full rounded-lg border border-slate-700/50 bg-slate-800/50 px-3 py-2 text-sm text-slate-300 placeholder-slate-600 outline-none transition focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30"
           />
-          <p className="mt-1.5 text-xs text-slate-500">
-            {t('universe.wizard.aliasesHint')}
-          </p>
+          <div className="mt-1.5 flex items-start justify-between gap-2">
+            <p className="text-xs text-slate-500">
+              {t('universe.wizard.aliasesHint')}
+            </p>
+            <VoiceControl target={destinoAlias} />
+          </div>
         </div>
       ) : (
         entry.aliases &&

@@ -1102,5 +1102,29 @@
     "italicDesc": "Aplica formato de cursiva",
     "underline": "Subrayado",
     "underlineDesc": "Aplica formato de subrayado"
+  },
+  "voice": {
+    "start": "Dictar con la voz",
+    "stop": "Terminar",
+    "listening": "Escuchando",
+    "waiting": "Di algo…",
+    "hint": "Órdenes: {{commands}}. Una orden solo cuenta si ocupa ella sola una frase.",
+    "permission": {
+      "title": "Dictar con la voz",
+      "body": "Aetheria necesita el micrófono para escribir en el texto lo que dictes. Android te pedirá permiso.",
+      "accept": "Continuar",
+      "cancel": "Ahora no",
+      "denied": "El permiso del micrófono está denegado",
+      "deniedHint": "Android ya no vuelve a preguntar: hay que activarlo en los ajustes de la aplicación.",
+      "openSettings": "Abrir ajustes"
+    },
+    "error": {
+      "unsupported": "Este dispositivo no admite el dictado por voz.",
+      "permission": "Aetheria necesita permiso para usar el micrófono.",
+      "noSpeech": "No se ha oído nada.",
+      "network": "No hay conexión con el servicio de voz.",
+      "busy": "Ya hay un dictado en marcha.",
+      "unknown": "El dictado por voz se ha interrumpido."
+    }
   }
 }

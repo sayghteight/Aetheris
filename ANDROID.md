@@ -300,6 +300,84 @@ que compensan esa falta.
 
 ---
 
+## 🎙 Dictado por voz
+
+En Android se puede escribir de viva voz: en el manuscrito, en los eventos de
+la línea de tiempo y en las fichas del universo. El botón del micrófono está
+junto a los campos de texto y, mientras se dicta, abajo aparece lo que se está
+oyendo.
+
+**Por qué hay un plugin propio.** El WebView del sistema no trae la API de
+voz del navegador: Chromium la desactiva para los WebView
+([bug 41172064](https://issues.chromium.org/issues/41172064)), así que
+`webkitSpeechRecognition` existe pero no reconoce nada dentro de la
+aplicación. El reconocimiento se hace con el motor del sistema,
+`SpeechRecognizer`, desde una clase de Kotlin:
+
+```
+src-tauri/gen/android/app/src/main/java/com/aetheria/editor/SpeechPlugin.kt
+```
+
+El puente con Rust está en `src-tauri/src/speech.rs` (el plugin) y en
+`src-tauri/src/commands/speech.rs` (los comandos `speech_start` y
+`speech_stop`). La voz vuelve por un canal, que es lo que permite ver el
+texto mientras se habla.
+
+**El permiso.** `RECORD_AUDIO` está en el `AndroidManifest.xml` y lo pide el
+propio plugin la primera vez que se pulsa el micrófono. Si se deniega, el
+panel de abajo avisa y no hay que volver a pedirlo a mano.
+
+**Cuándo se pide.** En Android los permisos nunca se piden al instalar: se
+piden en el momento de usar la función, y solo la primera vez. Por eso
+Aetheria no pregunta nada al abrirse. El flujo es:
+
+1. Se pulsa el micrófono.
+2. Aetheria explica qué va a hacer con el audio y por qué lo necesita
+   («Dictar con la voz»).
+3. Al continuar, Android muestra su propio diálogo de permiso.
+4. Si el autor lo rechaza dos veces, Android deja de mostrarlo: Aetheria lo
+   lleva a los ajustes de la aplicación, que es el único sitio donde se
+   puede volver a dar.
+
+| Estado del permiso | Qué hace Aetheria |
+|---|---|
+| Concedido | Dicta directamente |
+| Sin pedir | Explica y pide |
+| Denegado | Enlaza a los ajustes de la aplicación |
+
+**Las órdenes.** Además del texto, se pueden decir órdenes. Una orden solo
+cuenta si ocupa ella sola una frase: «Punto» al final de una frase pone un
+punto, pero «El punto de la reunión» se escribe como texto normal.
+
+| Orden | Qué hace |
+|---|---|
+| «nuevo párrafo» / «new paragraph» | Cierra el párrafo y abre otro |
+| «nueva línea» / «new line» | Salta de línea en el mismo párrafo |
+| «coma», «punto», «punto y coma» | El signo, con su espacio |
+| «interrogación», «exclamación» | Abre la frase |
+| «comilla», «guion» | El signo |
+| «borrar» | Borra el último carácter |
+| «borrar palabra» | Borra la última palabra |
+| «borrar todo» | Borra todo lo escrito |
+
+El motor del sistema ya devuelve el texto con su puntuación, así que las
+órdenes de puntuación solo hacen falta cuando el autor habla muy rápido o el
+motor no las reconoce.
+
+**En el escritorio todavía no.** El botón no aparece: WebView2 no expone la
+API de voz. La estructura está preparada (el módulo de voz habla con un
+`VoiceProvider`, no con un motor concreto), así que añadir un motor de
+escritorio es cambiar la fábrica de `src/features/voice/provider.ts`.
+
+**Los permisos en Android, en general.** Android no pide nada al instalar
+una aplicación: los permisos se piden en el momento de usar la función
+correspondiente, y solo la primera vez. Es lo que hace el sistema con la
+cámara o con la ubicación, y es lo que hace Aetheria con el micrófono. Los
+permisos que se declaran en el `AndroidManifest.xml` son solo una
+declaración de intención: sin ellos, Android deniega la función.
+
+---
+
 ## ⚠️ Limitaciones conocidas
 
 - **El autoactualizador no funciona en Android.** `install_app_update` descarga

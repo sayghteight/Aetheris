@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import { useI18n } from '../../i18n';
 import { useEditor, EditorContent, useEditorState } from '@tiptap/react';
+import type { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import Typography from '@tiptap/extension-typography';
@@ -58,6 +59,7 @@ import {
   EDITOR_CONTEXT_MENU_ID,
   runEditorContextMenuAction,
 } from './editorContextMenu';
+import { VoiceControl, createEditorTarget } from '../voice';
 
 /** Alineaciones que ofrece la barra de formato. */
 const TEXT_ALIGNMENTS: EditorTextAlign[] = ['left', 'center', 'right', 'justify'];
@@ -501,10 +503,20 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
     },
   });
 
+  // ─── Dictado por voz ───────────────────────────────────────────────────────
+  //
+  // El editor se guarda en una referencia para que el destino del dictado
+  // use siempre el editor de ahora, no el que habia cuando se creo.
+  const editorRef = useRef<Editor | null>(null);
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
+
+  const voiceTarget = useMemo(() => createEditorTarget(() => editorRef.current), []);
+
   // Registra el ambito del menu contextual propio del editor. El proveedor
   // global lo consulta en cada clic derecho dentro de la zona editable.
-  useEffect(() => {
-    if (!editor) return;
+  useEffect(() => {    if (!editor) return;
 
     return registerScope({
       id: EDITOR_CONTEXT_MENU_ID,
@@ -714,6 +726,11 @@ export const TiptapEditor: React.FC<TiptapEditorProps> = ({
             <Divider />
           </>
         )}
+
+        {/* Dictado por voz: lo que se dice se escribe en el cursor. */}
+        <VoiceControl target={voiceTarget} />
+
+        <Divider />
 
         {/* Text Formatting */}
         <ToolbarButton

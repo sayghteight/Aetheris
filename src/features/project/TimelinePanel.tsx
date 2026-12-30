@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useI18n } from '../../i18n';
 import { useManuscriptStore } from '../../store/manuscriptStore';
 import { EmptyState } from '../../components/EmptyState';
+import { VoiceControl, createFieldTarget } from '../voice';
 import {
   Calendar,
   Plus,
@@ -53,6 +54,31 @@ export const TimelinePanel: React.FC = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  // ─── Dictado por voz ───────────────────────────────────────────────────────
+  //
+  // El titulo y la descripcion del evento se pueden dictar. Cada campo tiene
+  // su propio microfono: el destino escribe en el campo que le toca.
+  const tituloRef = useRef<HTMLInputElement>(null);
+  const descripcionRef = useRef<HTMLTextAreaElement>(null);
+
+  const destinoTitulo = useMemo(
+    () =>
+      createFieldTarget(
+        () => tituloRef.current,
+        (valor) => setFormData((actual) => ({ ...actual, title: valor }))
+      ),
+    []
+  );
+
+  const destinoDescripcion = useMemo(
+    () =>
+      createFieldTarget(
+        () => descripcionRef.current,
+        (valor) => setFormData((actual) => ({ ...actual, description: valor }))
+      ),
+    []
+  );
 
   const loadData = async () => {
     try {
@@ -228,14 +254,18 @@ export const TimelinePanel: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
                   {t('timeline.eventTitle')} *
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder={t('timeline.eventTitlePlaceholder')}
-                  className="w-full h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white placeholder-slate-600 outline-none focus:border-violet-500"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={tituloRef}
+                    type="text"
+                    required
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder={t('timeline.eventTitlePlaceholder')}
+                    className="flex-1 min-w-0 h-11 sm:h-auto bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white placeholder-slate-600 outline-none focus:border-violet-500"
+                  />
+                  <VoiceControl target={destinoTitulo} />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -328,13 +358,17 @@ export const TimelinePanel: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
                   {t('timeline.description')}
                 </label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder={t('timeline.descriptionPlaceholder')}
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white placeholder-slate-600 outline-none focus:border-violet-500 resize-none"
-                />
+                <div className="flex items-start gap-2">
+                  <textarea
+                    ref={descripcionRef}
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder={t('timeline.descriptionPlaceholder')}
+                    rows={3}
+                    className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white placeholder-slate-600 outline-none focus:border-violet-500 resize-none"
+                  />
+                  <VoiceControl target={destinoDescripcion} />
+                </div>
               </div>
 
               <div className="flex gap-3 pt-2">

@@ -7,6 +7,7 @@ mod backup;
 mod mentions;
 mod paths;
 mod filepick;
+mod speech;
 
 use state::AppState;
 use tauri::Manager;
@@ -106,6 +107,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(speech::init())
         .setup(|app| {
             // Carpeta de datos de la aplicacion. En el escritorio es la de
             // configuracion del usuario, como siempre; en Android es el
@@ -269,6 +271,11 @@ pub fn run() {
             commands::export_preview,
             // Busqueda global
             commands::search_all,
+            // Dictado por voz
+            commands::speech_start,
+            commands::speech_stop,
+            commands::speech_status,
+            commands::speech_open_settings,
             // Recursos adjuntos
             commands::upload_asset,
             commands::get_asset,
